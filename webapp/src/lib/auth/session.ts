@@ -5,8 +5,9 @@ import { canS } from './roles';
 import { headers } from 'next/headers';
 import { db } from '../db/prisma';
 import { scanOnlyRoles, lastRateOnlyRoles } from './pin';
+import { builtinOverride } from './builtin-perms';
 
-export interface Session { uid: string; name: string; role: Role; scanOnly?: boolean; lastRateOnly?: boolean; scanner?: boolean; perms?: Permission[] | null; roleName?: string | null }
+export interface Session { uid: string; name: string; role: Role; scanOnly?: boolean; lastRateOnly?: boolean; scanner?: boolean; free?: boolean; perms?: Permission[] | null; roleName?: string | null }
 const COOKIE = 'av_session';
 const key = () => {
   const s = process.env.AUTH_SECRET;
@@ -28,11 +29,12 @@ export async function getSession(): Promise<Session | null> {
     const u = await db.user.findUnique({ where: { id: String(payload.uid) }, select: { id: true, name: true, role: true, active: true, customRole: true } });
     if (!u || !u.active) return null;
     const so = u.role !== 'OWNER' && (await scanOnlyRoles()).includes(u.role); const lo = u.role !== 'OWNER' && (so || (await lastRateOnlyRoles()).includes(u.role));
-    let perms: Permission[] | null = null;
+    let perms: Permission[] | null = null; let free = false;
     if (u.customRole && u.role !== 'OWNER') { const cr = await db.customRole.findUnique({ where: { name: u.customRole } }); if (cr) { try { perms = (JSON.parse(cr.perms) as Permission[]).filter(x => x !== 'user.manage'); } catch { perms = []; } } else perms = ['record.read']; }
+    else if (u.role !== 'OWNER') { const o = await builtinOverride(u.role); if (o) { perms = o; free = true; } } // Owner ticked this built-in role's permissions
     // A role made with the "scan only" marker: only the Decode screen, with the full product details and its Last Rate.
     const scanner = u.role !== 'OWNER' && !!(perms as string[] | null)?.includes('scan.only');
-    return { uid: u.id, name: u.name, role: u.role as Role, scanOnly: so || scanner, lastRateOnly: scanner ? false : lo, scanner, perms, roleName: u.customRole };
+    return { uid: u.id, name: u.name, role: u.role as Role, scanOnly: so || scanner, lastRateOnly: scanner ? false : lo, scanner, perms, free, roleName: u.customRole };
   } catch { return null; }
 }
 /** For API routes: returns the session or throws a Response (401/403). */

@@ -11,7 +11,8 @@ export const PERMISSIONS: Record<Role, Permission[]> = {
 export const can = (role: Role, p: Permission): boolean => PERMISSIONS[role].includes(p);
 
 /** Permission check for a signed-in user: a custom role narrows the base role to its own list. */
-export const canS = (s: { role: Role; perms?: Permission[] | null }, p: Permission): boolean => (s.perms ? s.perms.includes(p) && can(s.role, p) : can(s.role, p));
+/** A custom role never exceeds its base role; a built-in role the Owner ticked by hand (`free`) is exactly what was ticked. */
+export const canS = (s: { role: Role; perms?: Permission[] | null; free?: boolean }, p: Permission): boolean => (s.perms ? s.perms.includes(p) && (!!s.free || can(s.role, p)) : can(s.role, p));
 export const ALL_PERMISSIONS = ALL;
 /** Module-wise view of the permissions (what the Roles screen shows). */
 export const PERM_GROUPS: { module: string; items: { key: Permission; label: string }[] }[] = [

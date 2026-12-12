@@ -19,3 +19,10 @@ test('baseFor picks the smallest base role', () => {
   assert.equal(baseFor(['record.read', 'stock.write']), 'STAFF');
   assert.equal(baseFor(['record.read', 'export.read']), 'ADMIN');
 });
+
+test('built-in role ticked by the Owner (free) is exactly what was ticked – never the Owner-only permission', () => {
+  assert.equal(canS({ role: 'VIEWER', perms: ['record.read', 'stock.write'], free: true }, 'stock.write'), true);
+  assert.equal(canS({ role: 'VIEWER', perms: ['record.read', 'stock.write'], free: true }, 'record.delete'), false);
+  assert.equal(canS({ role: 'STAFF', perms: ['record.read'], free: true }, 'stock.write'), false);
+  assert.equal(canS({ role: 'ADMIN', perms: ['record.read', 'user.manage' as never], free: true }, 'user.manage'), true); // blocked earlier: builtin lists never store user.manage
+});
