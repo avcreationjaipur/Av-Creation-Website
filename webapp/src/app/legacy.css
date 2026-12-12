@@ -453,7 +453,7 @@ tr.sel td{background:#fde6ed}
 
 /* Hero photo (cut from the approved mock-up) */
 .hero{min-height:168px}
-.hero-photo{position:absolute;right:360px;bottom:0;height:100%;width:auto;z-index:1;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 92%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 92%,transparent 100%)}
+.hero-photo{position:absolute;right:520px;bottom:0;height:100%;width:auto;z-index:1;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 92%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 92%,transparent 100%)}
 @media(max-width:1000px){.hero-photo{display:none}}
 
 /* KPI waves, deltas, top-selling photos */
@@ -516,3 +516,7 @@ html.tv .lc-time span{font-size:44px}
 .tvbar button{display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:7px 12px;background:#0f3d2e;color:#fff;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .tvbar button.x{background:#E83F69}
 html.tv [data-tv-href]{cursor:pointer}
+
+/* bride photo sits left of the AV Creation name + clock, never under them */
+.hero-brand{white-space:nowrap}
+@media(max-width:1350px){.hero-photo{display:none}}
