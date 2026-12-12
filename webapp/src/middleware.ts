@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 export function middleware(req: NextRequest) {
   const has = req.cookies.get('av_session');
   const p = req.nextUrl.pathname;
+  if (p.startsWith('/api/') && ['GET', 'HEAD', 'OPTIONS'].includes(req.method)) { const g = new Headers(req.headers); g.set('x-av-path', p); return NextResponse.next({ request: { headers: g } }); } // scan-only roles are checked against this path on reads too
   // CSRF: browser-sent writes to /api must come from this same site (cookie is also SameSite=Lax).
   if (p.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     const origin = req.headers.get('origin');

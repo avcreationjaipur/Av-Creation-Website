@@ -64,7 +64,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
         <div className="brand brand-img"><img src="/api/logo" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /><small>Create • Print • Manage</small></div>
         <nav className="nav">
-          {PAGES.filter(p => !p.hidden && (!p.owner || role === 'OWNER') && (!p.admin || role === 'OWNER' || role === 'ADMIN') && (!scanOnly || p.href === '/decode' || p.href === '/settings')).map(p => {
+          {PAGES.filter(p => !p.hidden && (!p.owner || role === 'OWNER') && (!p.admin || role === 'OWNER' || role === 'ADMIN') && (!scanOnly || p.href === '/decode') && (p.href !== '/settings' || role === 'OWNER' || role === 'ADMIN')).map(p => {
             return [<Link key={p.href} href={p.href} className={path.startsWith(p.href) || p.also?.some(h => path.startsWith(h)) ? 'active' : ''} onClick={() => setOpen(false)}><Icon name={p.ico} size={18} /><span>{p.title}</span>{p.pin && <span className="pin">PIN</span>}</Link>];
           })}
         </nav>
@@ -87,7 +87,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
                 <div className="menu-head"><b>{name}</b><small>{role === 'OWNER' ? 'Owner' : role === 'ADMIN' ? 'Admin' : role === 'STAFF' ? 'Staff' : 'Viewer'}</small></div>
                 <button role="menuitem" onClick={() => { setMenu(false); chip(); }}><Icon name="lock" size={16} />{unlocked ? 'PIN unlocked – tap to lock' : 'PIN locked – enter PIN'}</button>
                 <button role="menuitem" onClick={() => { setMenu(false); setCam(true); }}><Icon name="scan" size={16} />Scan with camera</button>
-                <Link role="menuitem" href="/settings" onClick={() => setMenu(false)}><Icon name="settings" size={16} />Settings &amp; password</Link>
+                <Link role="menuitem" href="/settings" onClick={() => setMenu(false)}><Icon name="settings" size={16} />{role === 'OWNER' || role === 'ADMIN' ? 'Settings & password' : 'Change password'}</Link>
                 <a role="menuitem" href="tel:+919529505211"><Icon name="help" size={16} />Need help? +91 9529505211</a>
                 <button role="menuitem" className="danger" onClick={signOut}><Icon name="logout" size={16} />Sign out</button>
               </div></>}

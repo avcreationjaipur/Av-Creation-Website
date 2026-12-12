@@ -11,7 +11,7 @@ type Tab = 'business' | 'system' | 'label' | 'numbering' | 'branch' | 'backup' |
 const TABS: [Tab, string][] = [['business', 'Business Setup'], ['system', 'System Settings'], ['label', 'Barcode & Label'], ['numbering', 'Numbering'], ['branch', 'Branch / Store'], ['backup', 'Data & Backup'], ['integrations', 'Integrations'], ['security', 'Security & Access'], ['other', 'Other Settings']];
 const Later = ({ children }: { children: React.ReactNode }) => <div className="later"><Icon name="lock" size={15} /> {children} <span className="pill">Baad mein</span></div>;
 
-export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: boolean }) {
+export function SettingsView({ canEdit, isOwner, limited = false }: { canEdit: boolean; isOwner: boolean; limited?: boolean }) {
   const [shop, setShop] = useState(''); const [hide, setHide] = useState(false); const [auto, setAuto] = useState('5');
   const [pwOld, setPwOld] = useState(''); const [pwNew, setPwNew] = useState(''); const [wmsg, setWmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
   const [roles, setRoles] = useState<string[]>(['ADMIN']); const [scanOnly, setScanOnly] = useState<string[]>([]); const [lastOnly, setLastOnly] = useState<string[]>([]); const [oldPin, setOldPin] = useState(''); const [newPin, setNewPin] = useState('');
@@ -32,7 +32,7 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
     if (r.ok) { setPwOld(''); setPwNew(''); setWmsg({ k: 'success', t: 'Password changed.' }); } else setWmsg({ k: 'error', t: j.error ?? 'Could not change password.' });
   }
   const dis = !canEdit;
-  const [tab, setTab] = useState<Tab>('business');
+  const [tab, setTab] = useState<Tab>(limited ? 'security' : 'business'); // limited = viewer / staff: only "My password"
   const [biz, setBiz] = useState({ gstin: '', mobile: '', email: '', address: '' });
   useEffect(() => { fetch('/api/settings').then(r => r.json()).then(j => { if (j.business) setBiz(b => ({ ...b, ...j.business })); }); }, []);
   const [locs, setLocs] = useState<Loc[]>([]); const [ln, setLn] = useState(''); const [lc, setLc] = useState(''); const [lmsg, setLmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
@@ -50,11 +50,11 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
   }
   const H = (t: Tab) => tab !== t;
   return (<>
-    <PageActions><button className="btn btn-soft" onClick={() => setTab('backup')}><Icon name="shield" size={16} /> System Info</button></PageActions>
-    <div className="tabs wide" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+    {!limited && <PageActions><button className="btn btn-soft" onClick={() => setTab('backup')}><Icon name="shield" size={16} /> System Info</button></PageActions>}
+    <div className="tabs wide" role="tablist">{(limited ? [] : TABS).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
     {msg && <div className={'msg show ' + msg.k}>{msg.t}</div>}
     <div className="g2" style={{ alignItems: 'start' }}>
-      <div className="card" hidden={H('business')}><h2>Business Profile</h2><p className="sub">Saved for your records. The shop name above is the one printed on labels.</p>
+      <div className="card" hidden={H('business') || limited}><h2>Business Profile</h2><p className="sub">Saved for your records. The shop name above is the one printed on labels.</p>
         <div className="fields">
           <div className="field"><label htmlFor="bGst">GSTIN</label><input id="bGst" autoComplete="off" name="biz-bGst" maxLength={20} disabled={dis} value={biz.gstin} onChange={e => setBiz({ ...biz, gstin: e.target.value.toUpperCase() })} /></div>
           <div className="field"><label htmlFor="bMob">Mobile</label><input id="bMob" autoComplete="off" name="biz-bMob" inputMode="tel" maxLength={20} disabled={dis} value={biz.mobile} onChange={e => setBiz({ ...biz, mobile: e.target.value })} /></div>
@@ -63,14 +63,14 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
         </div>
         {canEdit && <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => put({ business: biz }, 'Business profile saved.')}>Save</button>}
         <LogoCard canEdit={canEdit} /></div>
-      <div className="card" hidden={H('system')}><h2>System rules</h2><p className="sub">These are fixed on purpose, to keep stock and codes correct.</p>
+      <div className="card" hidden={H('system') || limited}><h2>System rules</h2><p className="sub">These are fixed on purpose, to keep stock and codes correct.</p>
         <ul className="rules"><li>Stock can <b>never go below zero</b> (checked per location).</li><li>A code or serial is <b>never reused</b>, even after delete.</li><li>A code that has stock history <b>cannot be deleted</b>; wrong entries are fixed with <b>Reverse</b>.</li><li>Every action is written to the Activity Log with user, time, IP and device.</li><li>Several users can sign in at the same time.</li></ul></div>
-      <div className="card" hidden={H('label')}><h2>Barcode &amp; Label</h2><p className="sub">Label size, barcode type, QR, copies and the label designer.</p>
+      <div className="card" hidden={H('label') || limited}><h2>Barcode &amp; Label</h2><p className="sub">Label size, barcode type, QR, copies and the label designer.</p>
         <Link className="btn btn-rose" href="/labels"><Icon name="labels" size={16} /> Open Label Designer &amp; Settings</Link></div>
-      <div className="card" hidden={H('numbering')}><h2>Numbering</h2><p className="sub">The code format is fixed so old and new labels always match.</p>
+      <div className="card" hidden={H('numbering') || limited}><h2>Numbering</h2><p className="sub">The code format is fixed so old and new labels always match.</p>
         <p className="mono" style={{ fontSize: 15 }}>ITEM(3 letters) + MONTH(2) + YEAR(2) + SERIAL(1–5 digits) + RATE CODE</p>
         <p className="sub">Example: <b className="mono">BLS12260006HH</b> = Blouse · Dec · 2026 · serial 6 · rate 00 → HH. Serial is typed by you per item/month/year and can’t repeat.</p></div>
-      <div className="card" hidden={H('branch')}><h2>Branch / Store</h2><p className="sub">Stock is tracked per location. “Main Store” always exists.</p>
+      <div className="card" hidden={H('branch') || limited}><h2>Branch / Store</h2><p className="sub">Stock is tracked per location. “Main Store” always exists.</p>
         <div className="tbl-wrap"><table className="stack"><thead><tr><th>Name</th><th>Code</th><th>Status</th><th>Stock entries</th><th></th></tr></thead><tbody>
           {locs.map(l => <tr key={l.name}><td data-l="Name"><b>{l.name}</b>{l.isDefault && <span className="pill green" style={{ marginLeft: 6 }}>Default</span>}</td><td data-l="Code" className="mono">{l.code}</td><td data-l="Status">{l.active ? <span className="pill green">Active</span> : <span className="pill rose">Off</span>}</td><td data-l="Entries">{l.moves}</td>
             <td>{canEdit && !l.isDefault && <div className="row" style={{ gap: 4 }}><button className="iconbtn" title={l.active ? 'Switch off' : 'Switch on'} aria-label="Toggle" onClick={() => locCall('/api/locations?name=' + encodeURIComponent(l.name), 'PATCH', { active: !l.active }, 'Saved.')}><Icon name="lock" size={16} /></button>
@@ -78,15 +78,15 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
         {canEdit && <div className="fields" style={{ marginTop: 12 }}><div className="field"><label htmlFor="lN">New location name</label><input id="lN" maxLength={60} value={ln} onChange={e => setLn(e.target.value)} /></div><div className="field"><label htmlFor="lC">Code (1–6)</label><input id="lC" maxLength={6} value={lc} onChange={e => setLc(e.target.value.toUpperCase())} /></div></div>}
         {canEdit && <button className="btn btn-rose" style={{ marginTop: 12 }} onClick={async () => { if (await locCall('/api/locations', 'POST', { name: ln, code: lc }, 'Location added.')) { setLn(''); setLc(''); } }}><Icon name="plus" size={15} /> Add Location</button>}
         {lmsg && <div className={'msg show ' + lmsg.k}>{lmsg.t}</div>}</div>
-      <div className="card" hidden={H('backup')}><h2>Data &amp; Backup</h2><p className="sub">Download all items, designs, codes, stock entries, locations and users (no passwords/PIN, no photos) as one file. Keep it safe.</p>
+      <div className="card" hidden={H('backup') || limited}><h2>Data &amp; Backup</h2><p className="sub">Download all items, designs, codes, stock entries, locations and users (no passwords/PIN, no photos) as one file. Keep it safe.</p>
         {isOwner ? <button className="btn btn-rose" onClick={download}><Icon name="download" size={16} /> Download Backup</button> : <p className="hint">Only the Owner can download a backup.</p>}
         <p className="sub" style={{ marginTop: 12 }}>Import / export of codes: <Link href="/items">Item Master</Link> (CSV import) and <Link href="/records">Saved Codes</Link> (Export Excel).</p>
         {isOwner && <BackupPanel />}</div>
-      <div className="card" hidden={H('integrations')}><h2>Integrations</h2><p className="sub">These need outside accounts, so they are not part of this version.</p>
+      <div className="card" hidden={H('integrations') || limited}><h2>Integrations</h2><p className="sub">These need outside accounts, so they are not part of this version.</p>
         <Later>TallyPrime</Later><Later>WhatsApp alerts</Later><Later>Email alerts</Later><Later>SMS alerts</Later><Later>OTP / 2-factor login</Later></div>
-      <div className="card" hidden={H('other')}><h2>Other Settings</h2><p className="sub">Currency ₹ (INR), dates in India time, theme Dark Green + Rose Pink. These are fixed for now.</p>
+      <div className="card" hidden={H('other') || limited}><h2>Other Settings</h2><p className="sub">Currency ₹ (INR), dates in India time, theme Dark Green + Rose Pink. These are fixed for now.</p>
         <p className="sub">Session: you are signed out automatically after 12 hours. After 5 wrong passwords a short wait is applied.</p></div>
-      <div className="card" hidden={H('business')}><h2>Shop</h2><p className="sub">The shop name printed on labels.</p>
+      <div className="card" hidden={H('business') || limited}><h2>Shop</h2><p className="sub">The shop name printed on labels.</p>
         <div className="field"><label htmlFor="sShop">Shop name</label><input id="sShop" maxLength={40} disabled={dis} value={shop} onChange={e => setShop(e.target.value)} /></div>
         {canEdit && <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => put({ shopName: shop }, 'Shop name saved.')}>Save</button>}
       </div>
@@ -98,13 +98,13 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
         <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={changePw}>Change password</button>
         {wmsg && <div className={'msg show ' + wmsg.k}>{wmsg.t}</div>}
       </div>
-      <div className="card" hidden={H('system')}><h2>Who can see actual rates</h2><p className="sub">The Owner always can. Others see ₹ ••• for the rate; they still see the rate code, MRP and stock.</p>
+      <div className="card" hidden={H('system') || limited}><h2>Who can see actual rates</h2><p className="sub">The Owner always can. Others see ₹ ••• for the rate; they still see the rate code, MRP and stock.</p>
         {(['ADMIN', 'STAFF', 'VIEWER'] as const).map(r => (
           <label className="check" key={r} style={{ display: 'block', marginBottom: 8 }}><input type="checkbox" disabled={!isOwner} checked={roles.includes(r)}
             onChange={e => { const n = e.target.checked ? [...roles, r] : roles.filter(x => x !== r); setRoles(n); put({ rateRoles: n }, 'Saved.'); }} /> {r === 'ADMIN' ? 'Admin' : r === 'STAFF' ? 'Staff' : 'Viewer'}</label>))}
         {!isOwner && <p className="hint">Only the Owner can change this.</p>}
       </div>
-      <div className="card" hidden={H('system')}><h2>Role-wise screen access</h2><p className="sub">Tick what each role gets. The Owner always has full access.</p>
+      <div className="card" hidden={H('system') || limited}><h2>Role-wise screen access</h2><p className="sub">Tick what each role gets. The Owner always has full access.</p>
         <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Role</th><th>Only Last Rate on scan</th><th>Only Scan screen</th></tr></thead><tbody>
           {(['ADMIN', 'STAFF', 'VIEWER'] as const).map(r => (
             <tr key={r}><td>{r === 'ADMIN' ? 'Admin' : r === 'STAFF' ? 'Staff' : 'Viewer'}</td>
@@ -116,7 +116,7 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
         <p className="hint"><b>Only Last Rate:</b> scanning shows just the item name and Last Rate (no month, serial, MRP or stock). <b>Only Scan screen:</b> the person sees only the Scan screen (this also shows only Last Rate). The Last Rate itself still follows “Who can see actual rates” and the PIN lock.</p>
         {!isOwner && <p className="hint">Only the Owner can change this.</p>}
       </div>
-      <div className="card" hidden={H('security')}><h2>PIN lock</h2><p className="sub">The PIN protects the BLACKSMITH chart, and the actual rates if you turn that on below.</p>
+      <div className="card" hidden={H('security') || limited}><h2>PIN lock</h2><p className="sub">The PIN protects the BLACKSMITH chart, and the actual rates if you turn that on below.</p>
         <div className="fields">
           <div className="field"><label htmlFor="pOld">Current PIN</label><input id="pOld" type="password" inputMode="numeric" maxLength={8} disabled={dis} value={oldPin} onChange={e => setOldPin(e.target.value)} /></div>
           <div className="field"><label htmlFor="pNew">New PIN <small>(4–8 digits)</small></label><input id="pNew" type="password" inputMode="numeric" maxLength={8} disabled={dis} value={newPin} onChange={e => setNewPin(e.target.value)} /></div>
