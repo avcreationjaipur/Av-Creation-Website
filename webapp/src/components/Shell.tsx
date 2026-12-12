@@ -17,8 +17,9 @@ const PAGES = [
   { href: '/rate-chart', title: 'BLACKSMITH Rate Chart', sec: 'Masters', pin: true },
   { href: '/tests', title: 'Sample Test Cases', sec: 'Checks' },
   { href: '/rate-checks', title: 'Rate Code Checks', sec: 'Checks' },
+  { href: '/users', title: 'Users & Roles', sec: 'Settings', owner: true },
   { href: '/settings', title: 'Settings', sec: 'Settings' },
-] as { href: string; title: string; sec: string; pin?: boolean }[];
+] as { href: string; title: string; sec: string; pin?: boolean; owner?: boolean }[];
 
 export function Shell({ name, role, children }: { name: string; role: string; children: React.ReactNode }) {
   const path = usePathname(); const router = useRouter();
@@ -38,7 +39,7 @@ export function Shell({ name, role, children }: { name: string; role: string; ch
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
         <div className="brand"><div className="logo">AV</div><div><b>AV Creation</b><small>Smart Item Code System</small></div></div>
         <nav className="nav">
-          {PAGES.map(p => {
+          {PAGES.filter(p => !p.owner || role === 'OWNER').map(p => {
             const sec = p.sec !== last ? <div className="sec" key={'s' + p.sec}>{p.sec}</div> : null; last = p.sec;
             return [sec, <Link key={p.href} href={p.href} className={path.startsWith(p.href) ? 'active' : ''} onClick={() => setOpen(false)}>{p.title}{p.pin && <span className="pin">PIN</span>}</Link>];
           })}

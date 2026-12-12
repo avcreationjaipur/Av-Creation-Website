@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import type { Role, Permission } from './roles';
 import { can } from './roles';
+import { db } from '../db/prisma';
 
 export interface Session { uid: string; name: string; role: Role }
 const COOKIE = 'av_session';
@@ -19,8 +20,13 @@ export async function destroySession(): Promise<void> { (await cookies()).delete
 export async function getSession(): Promise<Session | null> {
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
-  try { const { payload } = await jwtVerify(t, key()); return { uid: String(payload.uid), name: String(payload.name), role: payload.role as Role }; }
-  catch { return null; }
+  try {
+    const { payload } = await jwtVerify(t, key());
+    // Always trust the database for role / active, so a deactivated user or a role change takes effect at once.
+    const u = await db.user.findUnique({ where: { id: String(payload.uid) }, select: { id: true, name: true, role: true, active: true } });
+    if (!u || !u.active) return null;
+    return { uid: u.id, name: u.name, role: u.role as Role };
+  } catch { return null; }
 }
 /** For API routes: returns the session or throws a Response (401/403). */
 export async function requirePermission(p: Permission): Promise<Session> {

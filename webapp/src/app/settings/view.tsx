@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: boolean }) {
   const [shop, setShop] = useState(''); const [hide, setHide] = useState(false); const [auto, setAuto] = useState('5');
+  const [pwOld, setPwOld] = useState(''); const [pwNew, setPwNew] = useState(''); const [wmsg, setWmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
   const [roles, setRoles] = useState<string[]>(['ADMIN']); const [oldPin, setOldPin] = useState(''); const [newPin, setNewPin] = useState('');
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null); const [pmsg, setPmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
   useEffect(() => { fetch('/api/settings').then(r => r.json()).then(j => { setShop(j.shopName); setHide(!!j.hideRates); setAuto(String(j.autoLock)); setRoles((j.rateRoles as string[]).filter(r => r !== 'OWNER')); }); }, []);
@@ -15,12 +16,25 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
     const j = await r.json().catch(() => ({}));
     if (r.ok) { setOldPin(''); setNewPin(''); setPmsg({ k: 'success', t: 'PIN changed.' }); } else setPmsg({ k: 'error', t: j.error ?? 'Could not change PIN.' });
   }
+  async function changePw() {
+    const r = await fetch('/api/auth/password', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ old: pwOld, new: pwNew }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { setPwOld(''); setPwNew(''); setWmsg({ k: 'success', t: 'Password changed.' }); } else setWmsg({ k: 'error', t: j.error ?? 'Could not change password.' });
+  }
   const dis = !canEdit;
   return (
     <div className="g2" style={{ alignItems: 'start' }}>
       <div className="card"><h2>Shop</h2><p className="sub">The shop name printed on labels.</p>
         <div className="field"><label htmlFor="sShop">Shop name</label><input id="sShop" maxLength={40} disabled={dis} value={shop} onChange={e => setShop(e.target.value)} /></div>
         {canEdit && <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => put({ shopName: shop }, 'Shop name saved.')}>Save</button>}
+      </div>
+      <div className="card"><h2>My password</h2><p className="sub">Change the password you sign in with.</p>
+        <div className="fields">
+          <div className="field"><label htmlFor="wOld">Current password</label><input id="wOld" type="password" autoComplete="current-password" value={pwOld} onChange={e => setPwOld(e.target.value)} /></div>
+          <div className="field"><label htmlFor="wNew">New password <small>(8+ characters)</small></label><input id="wNew" type="password" autoComplete="new-password" value={pwNew} onChange={e => setPwNew(e.target.value)} /></div>
+        </div>
+        <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={changePw}>Change password</button>
+        {wmsg && <div className={'msg show ' + wmsg.k}>{wmsg.t}</div>}
       </div>
       <div className="card"><h2>Who can see actual rates</h2><p className="sub">The Owner always can. Others see ₹ ••• for the rate; they still see the rate code, MRP and stock.</p>
         {(['ADMIN', 'STAFF', 'VIEWER'] as const).map(r => (

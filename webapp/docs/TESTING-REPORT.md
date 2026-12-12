@@ -27,6 +27,9 @@ Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). 
 - Camera scanner (📷 Scan in the top bar) uses the browser's BarcodeDetector: needs Chrome/Edge/Android; not available on iPhone Safari or Firefox. Not tested on a real phone. USB/Bluetooth scanners work through the Scan box.
 - Role-based rate access (Settings → Who can see actual rates; default Owner + Admin): not tested with a Staff login yet.
 
+- Users & Roles screen (Owner only: add user, change role, switch off, reset password) and "My password" in Settings: new, not tested in a browser. Sessions now re-check the database, so a switched-off user is blocked at once.
+- Old tool backup: not needed (fresh start, decided by the shop owner).
+
 ## Known differences from the old tool (intentional)
 - Item add/remove needs Owner/Admin.
 - Data lives in MySQL on the server (replaces Google Sheet sync).
