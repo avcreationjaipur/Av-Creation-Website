@@ -5,5 +5,5 @@ import { TestsView } from './view';
 export const dynamic = 'force-dynamic';
 export default async function Page() {
   const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
-  return <Shell name={s.name} role={s.role}><section className="page"><TestsView /></section></Shell>;
+  return <Shell name={s.name} role={s.role}><section className="page dash"><TestsView /></section></Shell>;
 }
