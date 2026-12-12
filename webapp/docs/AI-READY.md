@@ -1,0 +1,2 @@
+# AI-ready design
+AI (OpenAI / Claude) never touches the DB. A server-only `src/lib/ai/` layer will call the **same permission-checked business functions/APIs** (e.g. read stock, decode code, draft a restock note) on behalf of the logged-in user's role. API keys only in server env. Every AI-triggered write goes through the normal API + AuditLog and requires user confirmation. Not implemented yet – integration points only.

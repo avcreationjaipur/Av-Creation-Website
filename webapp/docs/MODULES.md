@@ -1,0 +1,16 @@
+# Module map (old app → new app)
+| Old page | New | Status |
+|---|---|---|
+| Sign-in + PIN lock | `/login`, roles | scaffold (PIN lock → re-auth for rate chart: TODO) |
+| Dashboard | `/dashboard`, `/api/dashboard` | basic counts |
+| Generate | `/generate`, `/api/records` (+ `?next=` serial), `/api/stock` | scaffold: generate, auto/manual serial, MRP, separate "Add to stock", barcode |
+| Decode | `/api/decode` | API only, UI TODO |
+| Stock | `/api/stock` GET | API only, UI TODO |
+| Bulk print (+MRP column) | – | TODO (needs label engine port) |
+| Records | `/api/records` GET | API only, UI TODO |
+| Labels (print/PDF, TVS printer) | – | TODO |
+| BLACKSMITH rate chart (PIN) | – | TODO |
+| Items | `/api/items` GET | create/edit TODO |
+| Tests / Rate checks | `tests/` (node) | logic tests done; in-app page TODO |
+| Settings (Sheet URL/SYNC_KEY) | `Setting` table | TODO (Sheet sync replaced by DB) |
+Purchase / Sales / Payment: do not exist in the old tool → later phase (as agreed).

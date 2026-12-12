@@ -1,0 +1,39 @@
+{
+  "name": "av-creation-webapp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AV Creation – Barcode & Item Code Web App (Next.js + TypeScript + Prisma/PostgreSQL). Scaffold – NOT yet built/tested.",
+  "engines": { "node": ">=20.9" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "test:original": "node scripts/extract-original.mjs \"$ORIGINAL_HTML\" tests/.original.cjs && npm test",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "node --experimental-strip-types prisma/seed.ts",
+    "import:backup": "node --experimental-strip-types scripts/import-backup.ts"
+  },
+  "dependencies": {
+    "next": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "@prisma/client": "latest",
+    "jose": "latest",
+    "bcryptjs": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "typescript": "latest",
+    "prisma": "latest",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@types/bcryptjs": "latest",
+    "tailwindcss": "latest",
+    "@tailwindcss/postcss": "latest",
+    "postcss": "latest"
+  }
+}
