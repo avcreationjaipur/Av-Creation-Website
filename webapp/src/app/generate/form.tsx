@@ -4,6 +4,7 @@ import { MONTH_NAMES, barcodeSVG, encodeRate, generateCode, isValidRate, isValid
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
 import { allPresets, getPreset, linkOrigin, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
 import { DesignPicker } from '@/components/DesignPicker';
+import { resizeToJpeg } from '@/lib/resize-photo';
 import { Icon } from '@/components/icons';
 import { formatINR } from '@/lib/core/helpers';
 
@@ -18,6 +19,8 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
   const [month, setMonth] = useState(pad(now.getMonth() + 1, 2)); const [year, setYear] = useState(String(thisYear));
   const [serial, setSerial] = useState(''); const [serialAuto, setSerialAuto] = useState(true);
   const [rate, setRate] = useState(''); const [mrp, setMrp] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null); const [photoUrl, setPhotoUrl] = useState('');
+  const choosePhoto = (f: File | null) => { setPhotoUrl(old => { if (old) URL.revokeObjectURL(old); return f ? URL.createObjectURL(f) : ''; }); setPhoto(f); };
   const [addStock, setAddStock] = useState(canStock); const [qty, setQty] = useState('1');
   const [err, setErr] = useState<string[]>([]); const [info, setInfo] = useState('');
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -62,10 +65,18 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
       const sr = await fetch('/api/stock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: j.code, type: 'IN', qty: n, note: 'On generate' }) });
       t += sr.ok ? ` ${n} pieces added to stock.` : ' Stock could not be added: ' + ((await sr.json().catch(() => ({}))).error ?? 'error') + '.';
     }
+    if (photo) {
+      try {
+        const b = await resizeToJpeg(photo);
+        const pr = await fetch('/api/photos?code=' + encodeURIComponent(j.code), { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: b });
+        t += pr.ok ? ' Photo saved.' : ' Photo could not be saved: ' + ((await pr.json().catch(() => ({}))).error ?? 'error') + '. Add it later from Saved Codes.';
+      } catch (e) { t += ' Photo could not be saved: ' + (e instanceof Error ? e.message : 'error') + '. Add it later from Saved Codes.'; }
+      choosePhoto(null);
+    }
     setInfo(t); setSerialAuto(true); loadSerial(); loadRecent();
   }
-  function another() { setSaved(null); setErr([]); setInfo(''); }
-  function reset() { setSaved(null); setErr([]); setInfo(''); setRate(''); setMrp(''); setDesign(''); setQty('1'); setSerialAuto(true); }
+  function another() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); }
+  function reset() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); setRate(''); setMrp(''); setDesign(''); setQty('1'); setSerialAuto(true); }
   async function copy(code: string) { try { await navigator.clipboard.writeText(code); setInfo('Copied ' + code); } catch { setInfo('Copy is not allowed here.'); } }
   function download() { if (!shown) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([barcodeSVG(shown.code, 0.5, 18)], { type: 'image/svg+xml' })); a.download = shown.code + '.svg'; a.click(); URL.revokeObjectURL(a.href); }
   async function del(code: string) {
@@ -102,6 +113,16 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
             {canStock && <div className="field"><label htmlFor="gQty">Quantity (Stock)</label><input id="gQty" type="number" min={1} max={1000000} disabled={!addStock} value={qty} onChange={e => setQty(e.target.value.replace(/\D/g, ''))} /></div>}
           </div>
           {canStock && <label className="switch" style={{ marginTop: 14 }}><input type="checkbox" checked={addStock} onChange={e => setAddStock(e.target.checked)} /><i /> <span>Add to stock after generation</span></label>}
+          <div className="field" style={{ marginTop: 14 }}>
+            <label htmlFor="gPhoto">Photo (optional)</label>
+            <div className="row" style={{ alignItems: 'center', gap: 12 }}>
+              {photoUrl ? <img src={photoUrl} alt="Selected photo" className="thumb big" /> : <div className="nophoto" style={{ width: 64, height: 64 }}>No photo</div>}
+              <label className="btn btn-outline btn-sm" htmlFor="gPhoto" style={{ cursor: 'pointer', margin: 0 }}>{photo ? 'Change photo' : '📷 Add photo'}</label>
+              {photo && <button type="button" className="btn btn-outline btn-sm" onClick={() => choosePhoto(null)}>Remove</button>}
+              <input id="gPhoto" type="file" accept="image/*" hidden onChange={e => { choosePhoto(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+            </div>
+            <div className="hint">Saved together with the code when you press Generate.</div>
+          </div>
           <div className="row" style={{ marginTop: 16 }}>
             <button className="btn btn-rose btn-big" style={{ flex: 1, marginTop: 0 }} onClick={generate} disabled={!canCreate}><Icon name="generate" size={18} /> Generate Code</button>
             <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} onClick={reset}><Icon name="refresh" size={16} /> Reset</button>
