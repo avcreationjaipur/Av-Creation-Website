@@ -2,6 +2,8 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/icons';
+import { Donut } from '@/components/Donut';
+import { PageActions } from '@/components/PageActions';
 import { StockChart } from '@/components/StockChart';
 import { downloadCsv } from '@/lib/csv';
 import { printReport } from '@/lib/report-print';
@@ -28,7 +30,11 @@ function Bars({ days }: { days: { label: string; codes: number }[] }) {
   );
 }
 
+type Tab = 'overview' | 'stock' | 'barcode' | 'design' | 'move' | 'custom';
+const TABS: [Tab, string][] = [['overview', 'Overview'], ['stock', 'Stock Reports'], ['barcode', 'Barcode Reports'], ['design', 'Item / Design Reports'], ['move', 'Movement Reports'], ['custom', 'Custom Report']];
+
 export function ReportsView() {
+  const [tab, setTab] = useState<Tab>('overview'); const [pick, setPick] = useState('items');
   const [from, setFrom] = useState(ymd(Date.now() - 29 * DAY)); const [to, setTo] = useState(ymd(Date.now()));
   const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState('');
   const load = useCallback(async (f: string, t: string) => { setErr(''); const r = await fetch(`/api/reports?from=${f}&to=${t}`); if (r.ok) setD(await r.json()); else setErr('Could not load the report.'); }, []);
@@ -44,12 +50,19 @@ export function ReportsView() {
     { c: 'p', ico: 'labels', l: 'Stock Value (Last Rate)', v: k.rateValue === null ? '₹ •••' : formatINR(k.rateValue) },
     { c: 'g', ico: 'alert', l: 'Low Stock Items', v: String(k.low) },
   ] : [];
+  const V = (...t: Tab[]) => !t.includes(tab);
   const range = d ? `${d.from} to ${d.to}` : '';
   const itemHead = ['Item', 'Codes', 'Pieces', 'Value (MRP)', ...(d?.ratesShown ? ['Value (Last Rate)'] : [])];
   const itemRows = () => (d?.byItem ?? []).map(i => [i.name, i.codes, i.pieces, i.mrp, ...(d?.ratesShown ? [i.rate ?? ''] : [])]);
+  const custom = (): { title: string; head: string[]; rows: (string | number)[][] } => pick === 'days' ? { title: 'Daily movement', head: ['Date', 'Codes made', 'Stock in', 'Stock out'], rows: moveRows() }
+    : pick === 'design' ? { title: 'Stock by design', head: ['Design', 'Pieces'], rows: (d?.byDesign ?? []).map(x => [x.name, x.pieces]) }
+    : pick === 'low' ? { title: 'Low stock', head: ['Code', 'Item', 'Stock', 'Minimum'], rows: (d?.low ?? []).map(x => [x.code, x.name, x.stock, x.min]) }
+    : { title: 'Stock by item', head: itemHead, rows: itemRows() };
   const moveRows = () => (d?.days ?? []).map(x => [x.date, x.codes, x.in, x.out]);
   return (
     <>
+      <PageActions><button className="btn btn-soft" disabled={!d} onClick={() => { setPick('items'); setTab('custom'); }}><Icon name="download" size={16} /> Export Report</button></PageActions>
+      <div className="tabs wide" role="tablist">{TABS.map(([kk, l]) => <button key={kk} role="tab" aria-selected={tab === kk} className={tab === kk ? 'on' : ''} onClick={() => setTab(kk)}>{l}</button>)}</div>
       <div className="card">
         <div className="toolbar">
           <div className="field"><label htmlFor="rFrom">From</label><input id="rFrom" type="date" value={from} max={to} onChange={e => setFrom(e.target.value)} /></div>
@@ -61,29 +74,35 @@ export function ReportsView() {
         {err && <div className="msg error show">{err}</div>}
       </div>
       {!d ? <div className="card"><p className="sub">{err || 'Loading…'}</p></div> : <>
-        <div className="kpis">{cards.map(c => <div className={'kpi ' + c.c} key={c.l}><div className="kico"><Icon name={c.ico} size={26} /></div><div><small>{c.l}</small><b>{c.v}</b></div></div>)}</div>
+        <div className="kpis" hidden={V('overview', 'stock')}>{cards.map(c => <div className={'kpi ' + c.c} key={c.l}><div className="kico"><Icon name={c.ico} size={26} /></div><div><small>{c.l}</small><b>{c.v}</b></div></div>)}</div>
         <div className="kpis">
           {[['Barcodes made', k!.made], ['Stock In (pcs)', k!.inQty], ['Stock Out (pcs)', k!.outQty], ['Item names', k!.items]].map(([l, v], i) => <div className={'kpi ' + (i % 2 ? 'p' : 'g')} key={String(l)}><div><small>{l} {i < 3 ? '· selected dates' : ''}</small><b>{Number(v).toLocaleString('en-IN')}</b></div></div>)}
         </div>
-        <div className="two">
+        <div className="two" hidden={V('overview', 'barcode', 'move')}>
           <div className="card"><div className="row" style={{ justifyContent: 'space-between' }}><h2>Stock In / Out</h2><button className="btn btn-outline btn-sm" onClick={() => downloadCsv(`av-movement-${d.from}-${d.to}.csv`, ['Date', 'Barcodes made', 'Stock In', 'Stock Out'], moveRows())}>Export CSV</button></div>
             <StockChart days={d.days} fixed /></div>
           <div className="card"><h2>Barcodes generated</h2><Bars days={d.days} /></div>
         </div>
-        <div className="two">
+        <div className="card" hidden={V('overview', 'design')}><h2>Stock by Category</h2><Donut data={d.byItem.filter(i => i.pieces > 0).map(i => ({ label: i.name, value: i.pieces }))} centre={k!.pieces.toLocaleString('en-IN')} /></div>
+        <div className="card" hidden={V('custom')}><h2>Custom Report</h2><p className="sub">Pick what you need for the dates above, then export or print it.</p>
+          <div className="field" style={{ maxWidth: 320 }}><label htmlFor="cuR">Report</label><select id="cuR" value={pick} onChange={e => setPick(e.target.value)}><option value="items">Stock by item</option><option value="days">Daily movement (codes made, stock in, stock out)</option><option value="design">Stock by design</option><option value="low">Low stock list</option></select></div>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button className="btn btn-rose" onClick={() => { const c = custom(); downloadCsv(`av-${pick}-${d.to}.csv`, c.head, c.rows); }}><Icon name="download" size={16} /> Export Excel (CSV)</button>
+            <button className="btn btn-soft" onClick={() => { const c = custom(); printReport(c.title + ' ' + range, c.head, c.rows, 'AV Creation'); }}><Icon name="print" size={16} /> Print / PDF</button></div></div>
+        <div className="two" hidden={V('overview', 'design', 'move')}>
           <div className="card"><h2>Top 5 selling items <small className="sub">(stock out, selected dates)</small></h2>
             {d.top.length ? <ol className="toplist">{d.top.map(t => <li key={t.name}><span>{t.name}</span><b>{t.qty} pcs</b></li>)}</ol> : <p className="sub">No stock out in this period.</p>}</div>
           <div className="card"><h2>Stock by design</h2>
             {d.byDesign.length ? <ol className="toplist">{d.byDesign.slice(0, 8).map(t => <li key={t.name}><span>{t.name}</span><b>{t.pieces} pcs</b></li>)}</ol> : <p className="sub">No stock yet.</p>}</div>
         </div>
-        <div className="card">
+        <div className="card" hidden={V('overview', 'stock', 'design')}>
           <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><h2>Stock by item</h2>
             <div className="row"><button className="btn btn-rose btn-sm" onClick={() => downloadCsv(`av-stock-by-item-${d.to}.csv`, itemHead, itemRows())}>Export CSV</button> <button className="btn btn-outline btn-sm" onClick={() => printReport('Stock by Item (' + range + ')', itemHead, itemRows(), 'AV Creation')}>Print / PDF</button></div></div>
           <div className="tbl-wrap"><table className="stack"><thead><tr><th>Item</th><th className="num">Codes</th><th className="num">Pieces</th><th className="num">Value (MRP)</th>{d.ratesShown && <th className="num">Value (Last Rate)</th>}</tr></thead>
             <tbody>{d.byItem.map(i => <tr key={i.name}><td data-l="Item">{i.name}</td><td className="num" data-l="Codes">{i.codes}</td><td className="num" data-l="Pieces">{i.pieces}</td><td className="num" data-l="MRP value">{formatINR(i.mrp)}</td>{d.ratesShown && <td className="num" data-l="Rate value">{formatINR(i.rate)}</td>}</tr>)}
               {!d.byItem.length && <tr className="empty-row"><td colSpan={5}>No items yet.</td></tr>}</tbody></table></div>
         </div>
-        <div className="card">
+        <div className="card" hidden={V('overview', 'stock')}>
           <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}><h2>Low stock ({k!.low})</h2><Link className="btn btn-outline btn-sm" href="/current-stock?status=low">Open in Current Stock</Link></div>
           <div className="tbl-wrap"><table className="stack"><thead><tr><th>Code</th><th>Item</th><th className="num">Stock</th><th className="num">Minimum</th><th></th></tr></thead>
             <tbody>{d.low.map(l => <tr key={l.code}><td className="mono" data-l="Code">{l.code}</td><td data-l="Item">{l.name}</td><td className="num" data-l="Stock"><span className="stockbadge low">{l.stock}</span></td><td className="num" data-l="Min">{l.min}</td><td><Link className="iconbtn" title="View details" href={'/decode?code=' + l.code}><Icon name="decode" size={16} /></Link></td></tr>)}
