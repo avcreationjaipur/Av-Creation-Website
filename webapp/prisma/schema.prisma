@@ -53,6 +53,7 @@ model ItemRecord {                          // old "Records" tab: one generated 
   mrp       Decimal? @db.Decimal(9, 2)      // never part of the code
   design    String?                         // optional Design / Type (extra info, not part of the code)
   printCount Int     @default(0)             // how many times a label was printed
+  branch    String?                         // branch / store where the code was made (empty = Main Store)
   keyVer    Int?                            // rate-letter version used when this code was made (empty = version 1, original BLACKSMITH)
   minStock  Int?                            // low-stock level for this code (empty = the item's level)
   unit      String?                         // Pcs, Meter, Set ...

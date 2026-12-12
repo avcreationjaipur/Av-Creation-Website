@@ -6,6 +6,7 @@ import { getRateMap, getRateKeyVer } from '@/lib/rate-key';
 import { nextSerial, parseMrp, stockTotals, stockOf } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
 import { ratesVisible } from '@/lib/auth/pin';
+import { branchForNew, branchScope } from '@/lib/branch';
 import { audit } from '@/lib/audit';
 
 /** Every serial ever issued for item+month+year: saved codes plus deleted ones (a serial is never reused). */
@@ -24,11 +25,11 @@ export const GET = route(async (req: Request) => {
     return Response.json({ serial: nextSerial(rows, q.get('next')!, q.get('month') ?? '', q.get('year') ?? '') });
   }
   const recent = Math.min(50, Math.max(0, Number(q.get('recent')) || 0));
-  const [recs, moves, photos] = await Promise.all([db.itemRecord.findMany({ orderBy: { createdAt: 'desc' }, take: recent || 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } }), db.itemPhoto.findMany({ select: { code: true } })]);
+  const [recs, moves, photos] = await Promise.all([db.itemRecord.findMany({ orderBy: { createdAt: 'desc' }, take: recent || 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true, location: true } }), db.itemPhoto.findMany({ select: { code: true } })]);
   const hasPhoto = new Set(photos.map(p => p.code));
-  const t = stockTotals(moves);
+  const sc = await branchScope(moves); const t = stockTotals(moves.filter(sc.move));
   const show = await ratesVisible(sess);
-  return Response.json(recs.map(r => ({ ...r, rate: show ? r.rate : null, hasPhoto: hasPhoto.has(r.code), mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
+  return Response.json(recs.filter(sc.rec).map(r => ({ ...r, rate: show ? r.rate : null, hasPhoto: hasPhoto.has(r.code), mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
 });
 
 const Body = z.object({ itemCode: z.string(), month: z.coerce.number(), year: z.union([z.string(), z.number()]), serial: z.union([z.string(), z.number()]), rate: z.union([z.string(), z.number()]), mrp: z.union([z.string(), z.number()]).optional(), design: z.string().max(40).optional(), device: z.string().max(60).optional() });
@@ -50,7 +51,7 @@ export const POST = route(async (req: Request) => {
   if (design && !(await db.design.findUnique({ where: { name: design } }))) return Response.json({ errors: ['Unknown design. Add it first.'] }, { status: 422 });
   const clash = (await usedSerials(g.parts.itemCode, g.parts.month, g.parts.year)).find(r => Number(r.serial) === Number(g.parts.serial));
   if (clash) return Response.json({ errors: [`Serial ${g.parts.serial} is already used for this item and month (${clash.code}). A serial is never reused – use the next one.`] }, { status: 409 });
-  const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, design: design || null, device: b.data.device, createdBy: s.uid, keyVer: await getRateKeyVer() } });
+  const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, design: design || null, device: b.data.device, createdBy: s.uid, keyVer: await getRateKeyVer(), branch: await branchForNew() } });
   await audit(s.uid, 'record.create', { code: rec.code });
   return Response.json(rec, { status: 201 });
 });

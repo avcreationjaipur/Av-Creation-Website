@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PinDialog } from './PinDialog';
 import { extractCode } from '@/lib/core/scan';
 import { ScannerModal } from './ScannerModal';
+import { BranchPicker } from './BranchPicker';
 import { Icon } from './icons';
 import { Skyline } from './Skyline';
 
@@ -76,6 +77,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
           <button className="menu-btn" aria-label="Open menu" onClick={() => setOpen(!open)}><span /><span /><span /></button>
           <h1>AV Creation – Barcode Generator</h1>
           <div className="top-right">
+            {!scanOnly && <BranchPicker />}
             <label className="searchpill"><Icon name="search" size={18} /><input className="quickscan" placeholder="Scan / Type Code" autoComplete="off" spellCheck={false} aria-label="Scan or type an item code" value={scan}
               onChange={e => setScan(extractCode(e.target.value))}
               onKeyDown={e => { if (e.key === 'Enter' && scan.trim()) { router.push('/decode?code=' + encodeURIComponent(scan.trim()) + '&t=' + Date.now()); setScan(''); } }} />

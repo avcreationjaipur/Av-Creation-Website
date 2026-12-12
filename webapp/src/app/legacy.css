@@ -487,3 +487,8 @@ button.addphoto:disabled{opacity:.6;cursor:wait}
 .yp-grid button.on{background:#0f3d2e;color:#fff}
 .yp-grid button:disabled{opacity:.35;cursor:default}
 .yp-today{margin-top:10px;width:100%;padding:8px;border-radius:9px;border:0;background:#fbe6ea;color:#a3405d;font:inherit;font-weight:600;cursor:pointer}
+/* Branch switch (top bar) */
+.branchpick{display:flex;align-items:center;gap:6px;padding:0 10px;height:44px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:#0f3d2e}
+.branchpick select{border:0;background:transparent;min-height:0;padding:6px 2px;font-size:14px;font-weight:600;color:#0f3d2e;width:auto;max-width:150px;cursor:pointer}
+.branchpick select:focus{outline:none;box-shadow:none}
+@media(max-width:640px){.branchpick{height:38px;padding:0 6px}.branchpick select{max-width:96px;font-size:13px}}

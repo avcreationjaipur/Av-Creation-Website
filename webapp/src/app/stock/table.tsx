@@ -18,6 +18,7 @@ export function StockView({ canWrite, initialCode, initialMode }: { canWrite: bo
   const [fast, setFast] = useState(false);
   const [locList, setLocList] = useState<string[]>(['Main Store']); const [loc, setLoc] = useState('Main Store'); const [fLoc, setFLoc] = useState('');
   useEffect(() => { fetch('/api/locations').then(r => r.ok ? r.json() : []).then((l: { name: string; active: boolean }[]) => { const a = l.filter(x => x.active).map(x => x.name); if (a.length) setLocList(a); }); }, []);
+  useEffect(() => { fetch('/api/branch').then(r => r.ok ? r.json() : null).then(j => { if (j?.current) setLoc(j.current); }).catch(() => {}); }, []); // Stock In / Out starts at the branch chosen in the top bar
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
   const [fType, setFType] = useState(''); const [fFrom, setFFrom] = useState(''); const [fTo, setFTo] = useState(''); const [fCode, setFCode] = useState(initialCode.toUpperCase());
 

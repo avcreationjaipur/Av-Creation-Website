@@ -3,6 +3,7 @@ import { requirePermission } from '@/lib/auth/session';
 import { ratesVisible } from '@/lib/auth/pin';
 import { stockTotals, stockOf } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
+import { branchScope } from '@/lib/branch';
 
 const IST = 5.5 * 3600 * 1000, DAY = 86400000;
 const key = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
@@ -20,11 +21,12 @@ export const GET = route(async (req: Request) => {
   if ((Date.parse(to) - Date.parse(from)) / DAY > 91) from = key(Date.parse(to) - 91 * DAY);
   const a = startOf(from), b = new Date(startOf(to).getTime() + DAY);
 
-  const [recs, moves, items] = await Promise.all([
-    db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, rate: true, mrp: true, design: true, minStock: true, createdAt: true } }),
-    db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true } }),
+  const [recsAll, movesAll, items] = await Promise.all([
+    db.itemRecord.findMany({ select: { code: true, branch: true, itemCode: true, itemName: true, rate: true, mrp: true, design: true, minStock: true, createdAt: true } }),
+    db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true, location: true } }),
     db.item.findMany({ select: { code: true, minStock: true } }),
   ]);
+  const sc = await branchScope(movesAll); const recs = recsAll.filter(sc.rec), moves = movesAll.filter(sc.move); // only the branch chosen in the top bar
   const minOf = new Map(items.map(i => [i.code, i.minStock]));
   const t = stockTotals(moves);
   const nameOf = new Map(recs.map(r => [r.code, r.itemName]));

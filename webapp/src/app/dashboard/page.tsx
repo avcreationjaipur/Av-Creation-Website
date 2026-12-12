@@ -9,6 +9,7 @@ import { Spark } from '@/components/Spark';
 import { ScanTile } from '@/components/ScanTile';
 import { StockChart, type Day } from '@/components/StockChart';
 import { stockTotals, stockOf, formatINR } from '@/lib/core/helpers';
+import { branchScope } from '@/lib/branch';
 export const dynamic = 'force-dynamic';
 
 const IST = 5.5 * 3600 * 1000, DAY = 86400000;
@@ -22,15 +23,16 @@ export default async function Dashboard() {
   const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
   const showRates = await ratesVisible(s);
   const today = startOfTodayIST(); const monthStart = new Date(Date.UTC(new Date(Date.now() + IST).getUTCFullYear(), new Date(Date.now() + IST).getUTCMonth(), 1) - IST);
-  const [recs, moves, itemNames, logs, users, itemRows, photoRows] = await Promise.all([
-    db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, rate: true, minStock: true, createdAt: true } }),
-    db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true } }),
+  const [recsAll, movesAll, itemNames, logs, users, itemRows, photoRows] = await Promise.all([
+    db.itemRecord.findMany({ select: { code: true, branch: true, itemCode: true, itemName: true, rate: true, minStock: true, createdAt: true } }),
+    db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true, location: true } }),
     db.item.count({ where: { active: true } }),
     db.auditLog.findMany({ where: { action: { in: Object.keys(ACTS) } }, orderBy: { createdAt: 'desc' }, take: 6 }),
     db.user.findMany({ select: { id: true, name: true } }),
     db.item.findMany({ select: { code: true, minStock: true } }),
     db.itemPhoto.findMany({ select: { code: true } }),
   ]);
+  const sc = await branchScope(movesAll); const recs = recsAll.filter(sc.rec), moves = movesAll.filter(sc.move); // the branch chosen in the top bar
   const photoOf = new Map<string, string>(); { const has = new Set(photoRows.map(p => p.code)); for (const r of recs) if (has.has(r.code) && !photoOf.has(r.itemName)) photoOf.set(r.itemName, r.code); }
   const minOf = new Map(itemRows.map(i => [i.code, i.minStock]));
   const t = stockTotals(moves); const nameOf = new Map(recs.map(r => [r.code, r.itemName]));
