@@ -4,6 +4,7 @@ import { requirePermission } from '@/lib/auth/session';
 import { generateCode } from '@/lib/core/coding';
 import { nextSerial, parseMrp } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
+import { audit } from '@/lib/audit';
 
 export const GET = route(async (req: Request) => {
   await requirePermission('record.read');
@@ -32,6 +33,6 @@ export const POST = route(async (req: Request) => {
   const exists = await db.itemRecord.findUnique({ where: { code: g.code } });
   if (exists) return Response.json({ errors: [`Code ${g.code} already exists.`] }, { status: 409 });
   const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, device: b.data.device, createdBy: s.uid } });
-  await db.auditLog.create({ data: { userId: s.uid, action: 'record.create', detail: { code: rec.code } } });
+  await audit(s.uid, 'record.create', { code: rec.code });
   return Response.json(rec, { status: 201 });
 });

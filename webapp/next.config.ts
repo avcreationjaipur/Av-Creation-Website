@@ -1,6 +1,5 @@
 import type { NextConfig } from 'next';
 const config: NextConfig = {
-  output: 'standalone', // smaller deploy for Node hosting
   poweredByHeader: false,
   headers: async () => [{ source: '/(.*)', headers: [
     { key: 'X-Frame-Options', value: 'DENY' },

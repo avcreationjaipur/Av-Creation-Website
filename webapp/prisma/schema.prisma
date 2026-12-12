@@ -1,9 +1,8 @@
-// PostgreSQL (Neon / Supabase). Mirrors the original app's data: Items, Records, Stock, Settings (+ users & audit).
+// MySQL (Hostinger, staging). Tables are also created idempotently at startup by src/lib/db/bootstrap.ts (keep both in sync). Mirrors the original app's data: Items, Records, Stock, Settings (+ users & audit).
 generator client { provider = "prisma-client-js" }
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 enum Role { OWNER ADMIN STAFF VIEWER }
@@ -62,7 +61,7 @@ model StockMove {                           // old "Stock" tab: IN/OUT rows; sto
 
 model Setting {                             // old "Settings" tab (shopName, label layout, ...)
   key   String @id
-  value Json
+  value String @db.Text                     // JSON text
 }
 
 model AuditLog {
@@ -70,7 +69,7 @@ model AuditLog {
   userId    String?
   user      User?    @relation(fields: [userId], references: [id])
   action    String                          // e.g. "record.create", "stock.in", "login.fail"
-  detail    Json?
+  detail    String?  @db.Text                // JSON text
   createdAt DateTime @default(now())
   @@index([createdAt])
 }

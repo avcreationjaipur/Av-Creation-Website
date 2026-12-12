@@ -2,8 +2,10 @@
   "name": "av-creation-webapp",
   "version": "0.1.0",
   "private": true,
-  "description": "AV Creation – Barcode & Item Code Web App (Next.js + TypeScript + Prisma/PostgreSQL). Scaffold – NOT yet built/tested.",
-  "engines": { "node": ">=20.9" },
+  "description": "AV Creation \u2013 Barcode & Item Code Web App (Next.js + TypeScript + Prisma/PostgreSQL). Scaffold \u2013 NOT yet built/tested.",
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
@@ -14,26 +16,24 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "node --experimental-strip-types prisma/seed.ts",
-    "import:backup": "node --experimental-strip-types scripts/import-backup.ts"
+    "import:backup": "node --experimental-strip-types scripts/import-backup.ts",
+    "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json"
   },
   "dependencies": {
-    "next": "latest",
-    "react": "latest",
-    "react-dom": "latest",
-    "@prisma/client": "latest",
-    "jose": "latest",
-    "bcryptjs": "latest",
-    "zod": "latest"
-  },
-  "devDependencies": {
-    "typescript": "latest",
-    "prisma": "latest",
-    "@types/node": "latest",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
-    "@types/bcryptjs": "latest",
-    "tailwindcss": "latest",
-    "@tailwindcss/postcss": "latest",
-    "postcss": "latest"
+    "next": "^15.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@prisma/client": "^6.0.0",
+    "prisma": "^6.0.0",
+    "jose": "^5.9.0",
+    "bcryptjs": "^3.0.0",
+    "zod": "^3.23.0",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.0.0",
+    "@tailwindcss/postcss": "^4.0.0",
+    "postcss": "^8.4.0"
   }
 }

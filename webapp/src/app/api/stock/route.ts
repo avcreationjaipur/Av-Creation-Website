@@ -3,6 +3,7 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { stockTotals, stockOf } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
+import { audit } from '@/lib/audit';
 
 export const GET = route(async () => {
   await requirePermission('stock.read');
@@ -19,6 +20,6 @@ export const POST = route(async (req: Request) => {
   if (!b.success) return Response.json({ error: 'Enter a quantity of 1 or more.' }, { status: 422 });
   if (!await db.itemRecord.findUnique({ where: { code: b.data.code } })) return Response.json({ error: 'Unknown code' }, { status: 404 });
   const m = await db.stockMove.create({ data: { ...b.data, createdBy: s.uid } });
-  await db.auditLog.create({ data: { userId: s.uid, action: 'stock.' + b.data.type.toLowerCase(), detail: { code: b.data.code, qty: b.data.qty } } });
+  await audit(s.uid, 'stock.' + b.data.type.toLowerCase(), { code: b.data.code, qty: b.data.qty });
   return Response.json(m, { status: 201 });
 });
