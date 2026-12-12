@@ -11,13 +11,13 @@ export interface Snapshot { id: string; createdAt: string; kind: string; counts:
 
 /** All business data (no password hashes, no PIN, no photos). */
 export async function buildBackup() {
-  const [items, designs, records, stockMoves, locations, deleted, users, settings, roles] = await Promise.all([
+  const [items, designs, records, stockMoves, locations, deleted, users, settings, roles, keyHistory] = await Promise.all([
     db.item.findMany(), db.design.findMany(), db.itemRecord.findMany(), db.stockMove.findMany(), db.location.findMany(), db.deletedRecord.findMany(),
     db.user.findMany({ select: { loginId: true, name: true, role: true, customRole: true, email: true, active: true, createdAt: true } }),
-    db.setting.findMany(), db.customRole.findMany(),
+    db.setting.findMany(), db.customRole.findMany(), db.rateKeyHistory.findMany(),
   ]);
   const counts: Counts = { items: items.length, designs: designs.length, records: records.length, stockMoves: stockMoves.length, locations: locations.length, roles: roles.length };
-  return { app: 'AV Creation Barcode', exportedAt: new Date().toISOString(), counts, items, designs, records, stockMoves, locations, deletedRecords: deleted, users, roles,
+  return { app: 'AV Creation Barcode', exportedAt: new Date().toISOString(), counts, items, designs, records, stockMoves, locations, deletedRecords: deleted, users, roles, rateKeyHistory: keyHistory,
     settings: settings.filter(x => !/pin|hash|secret|password/i.test(x.key)) };
 }
 
@@ -91,6 +91,8 @@ export async function applyRestore(b: Record<string, unknown>): Promise<RestoreP
     if (p.locations.length) await tx.location.createMany({ data: p.locations.map(r => ({ ...fix(r), isDefault: false })) as never, skipDuplicates: true });
     if (p.roles.length) await tx.customRole.createMany({ data: p.roles.map(fix) as never, skipDuplicates: true });
     if (p.records.length) await tx.itemRecord.createMany({ data: p.records.map(fix) as never, skipDuplicates: true });
+    const kh = arr(b.rateKeyHistory).filter(r => typeof r.version === 'number' && typeof r.letters === 'string').map(r => ({ version: r.version as number, letters: r.letters as string, createdBy: (r.createdBy as string | null) ?? null }));
+    if (kh.length) await tx.rateKeyHistory.createMany({ data: kh, skipDuplicates: true }); // old rate-letter versions (only missing ones are added)
     if (p.stockMoves.length) await tx.stockMove.createMany({ data: p.stockMoves.map(fix) as never, skipDuplicates: true });
   }, { timeout: 60_000 });
   return { items: p.items.length, designs: p.designs.length, locations: p.locations.length, roles: p.roles.length, records: p.records.length, stockMoves: p.stockMoves.length };

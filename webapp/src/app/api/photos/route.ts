@@ -6,10 +6,12 @@ import { audit } from '@/lib/audit';
 const MAX = 400 * 1024;
 const isExtra = (k: string) => k.startsWith('CAT~') || k.startsWith('DES~');
 const codeOf = (req: Request) => (new URL(req.url).searchParams.get('code') ?? '').toUpperCase();
+const reserved = (k: string) => k.startsWith('__'); // __LOGO__ is managed only by /api/logo
 
 /** GET ?code= – the photo (JPEG). */
 export const GET = route(async (req: Request) => {
   await requirePermission('record.read');
+  if (reserved(codeOf(req))) return Response.json({ error: 'No photo' }, { status: 404 });
   const p = await db.itemPhoto.findUnique({ where: { code: codeOf(req) } });
   if (!p) return Response.json({ error: 'No photo' }, { status: 404 });
   return new Response(new Uint8Array(p.data), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=60', 'x-content-type-options': 'nosniff' } });
@@ -17,6 +19,7 @@ export const GET = route(async (req: Request) => {
 /** PUT ?code= – raw JPEG body (the browser resizes it first, max 400 KB). */
 export const PUT = route(async (req: Request) => {
   const code = codeOf(req);
+  if (reserved(code)) return Response.json({ error: 'Unknown code' }, { status: 404 });
   const s = await requirePermission(isExtra(code) ? 'item.manage' : 'record.create');
   if (code.startsWith('CAT~')) { if (!(await db.item.findUnique({ where: { code: code.slice(4) }, select: { code: true } }))) return Response.json({ error: 'Unknown category' }, { status: 404 }); }
   else if (code.startsWith('DES~')) { if (!(await db.design.findMany()).some(d => 'DES~' + d.name.toUpperCase() === code)) return Response.json({ error: 'Unknown design' }, { status: 404 }); }
@@ -30,6 +33,7 @@ export const PUT = route(async (req: Request) => {
 });
 /** DELETE ?code= */
 export const DELETE = route(async (req: Request) => {
+  if (reserved(codeOf(req))) return Response.json({ error: 'Unknown code' }, { status: 404 });
   const s = await requirePermission(isExtra(codeOf(req)) ? 'item.manage' : 'record.delete');
   await db.itemPhoto.deleteMany({ where: { code: codeOf(req) } });
   await audit(s.uid, 'photo.delete', { code: codeOf(req) });
