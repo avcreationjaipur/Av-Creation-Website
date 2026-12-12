@@ -57,7 +57,7 @@ export function Shell({ name, role, children }: { name: string; role: string; ch
               onKeyDown={e => { if (e.key === 'Enter' && scan.trim()) { router.push('/decode?code=' + encodeURIComponent(scan.trim())); setScan(''); } }} />
             <button className={'chip' + (unlocked ? ' unlocked' : '')} title="PIN lock" onClick={chip}>{unlocked ? 'Unlocked · tap to lock' : 'Locked'}</button>
             <button className="chip" title="Scan with camera" onClick={() => setCam(true)}>📷 Scan</button>
-            <span className="chip" title="Signed in as">{name} · {role}</span>
+            <span className="chip chip-user" title="Signed in as">{name} · {role}</span>
             <button className="chip" onClick={signOut}>Sign out</button>
           </div>
         </header>

@@ -5,4 +5,4 @@ export const metadata: Metadata = { title: 'AV Creation – Item Code System', m
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en"><body>{children}<style id="printPageStyle" /><RegisterSW /><div id="printArea" /></body></html>;
 }
-export const viewport = { themeColor: '#102D24' };
+export const viewport = { themeColor: '#102D24', viewportFit: 'cover' as const };
