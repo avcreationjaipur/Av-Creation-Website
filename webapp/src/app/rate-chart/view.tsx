@@ -1,10 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { DIGIT_TO_LETTER, encodeRate, isValidRate } from '@/lib/core/coding';
+import { DIGIT_TO_LETTER, decodeRate, encodeRate, isValidRate } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 
 export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: boolean }) {
-  const [rate, setRate] = useState('');
+  const [rate, setRate] = useState(''); const [rc, setRc] = useState('');
   if (blocked) return <div className="card" style={{ textAlign: 'center', padding: '60px 20px' }}><h2>BLACKSMITH Rate Chart</h2><p className="sub">Your role is not allowed to see the rate chart. Ask the Owner.</p></div>;
   if (!unlocked) return (
     <div className="card" style={{ textAlign: 'center', padding: '60px 20px' }}>
@@ -15,6 +15,7 @@ export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: b
     </div>
   );
   const ok = isValidRate(rate);
+  const rcOk = /^[1-9][HBLACKSMIT]+$/.test(rc); let back = ''; if (rcOk) { try { back = formatINR(decodeRate(rc)); } catch { back = ''; } }
   return (
     <div className="card">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -34,6 +35,11 @@ export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: b
         <div className="row" style={{ alignItems: 'center' }}>
           <div className="rupee" style={{ maxWidth: 250 }}><span>₹</span><input id="cTry" inputMode="numeric" maxLength={9} placeholder="500" autoComplete="off" value={rate} onChange={e => setRate(e.target.value.replace(/\D/g, ''))} /></div>
           <span className="chip-code" style={{ minWidth: 40, textAlign: 'center' }} title={ok ? formatINR(Number(rate)) : 'Enter a rate of ₹10 or more'}>{ok ? encodeRate(rate) : '−'}</span>
+        </div></div>
+      <div className="field" style={{ marginTop: 14 }}><label htmlFor="cBack">Read a rate code <small>(first digit + letters, e.g. 5HH)</small></label>
+        <div className="row" style={{ alignItems: 'center' }}>
+          <input id="cBack" style={{ maxWidth: 250 }} maxLength={10} placeholder="5HH" autoComplete="off" value={rc} onChange={e => setRc(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ''))} />
+          <span className="chip-code" style={{ minWidth: 60, textAlign: 'center' }}>{rcOk && back ? back : '−'}</span>
         </div></div>
     </div>
   );

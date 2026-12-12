@@ -7,9 +7,9 @@ const W = 640, H = 230, L = 44, R = 14, T = 12, B = 28;
 function nice(max: number): number { if (max <= 5) return 5; const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
 
 /** Stock in / stock out per day (real movements). 7 or 30 days. */
-export function StockChart({ days }: { days: Day[] }) {
+export function StockChart({ days, fixed }: { days: Day[]; fixed?: boolean }) {
   const [n, setN] = useState<7 | 30>(7);
-  const d = days.slice(-n);
+  const d = fixed ? days : days.slice(-n);
   const top = nice(Math.max(1, ...d.map(x => Math.max(x.in, x.out))));
   const x = (i: number) => L + (d.length === 1 ? 0 : (i * (W - L - R)) / (d.length - 1));
   const y = (v: number) => T + (H - T - B) * (1 - v / top);
@@ -22,7 +22,7 @@ export function StockChart({ days }: { days: Day[] }) {
     <div>
       <div className="chart-head">
         <div className="legend"><span><i style={{ background: '#1c6b53' }} />Stock In</span><span><i style={{ background: '#e0527a' }} />Stock Out</span></div>
-        <select aria-label="Chart range" value={n} onChange={e => setN(Number(e.target.value) as 7 | 30)}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select>
+        {!fixed && <select aria-label="Chart range" value={n} onChange={e => setN(Number(e.target.value) as 7 | 30)}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option></select>}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Stock in and stock out per day">
         <defs>
