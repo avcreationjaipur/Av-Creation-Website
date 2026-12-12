@@ -1,12 +1,22 @@
 // MySQL (Hostinger, staging). Tables are also created idempotently at startup by src/lib/db/bootstrap.ts (keep both in sync). Mirrors the original app's data: Items, Records, Stock, Settings (+ users & audit).
-generator client { provider = "prisma-client-js" }
+generator client {
+  provider = "prisma-client-js"
+}
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
-enum Role { OWNER ADMIN STAFF VIEWER }
-enum MoveType { IN OUT }
+enum Role {
+  OWNER
+  ADMIN
+  STAFF
+  VIEWER
+}
+enum MoveType {
+  IN
+  OUT
+}
 
 model User {
   id           String   @id @default(cuid())
