@@ -51,3 +51,8 @@ Public website and the old HTML tool are untouched. No production deploy, no DB 
 ## Rounds 1–3 (UI + integrity) – what was and was not checked
 - Automated: `node --test` 24 pass / 0 fail (code logic, barcode, label fit). Hostinger staging builds compiled and type-checked; runtime ERROR/WARN logs empty after each deploy.
 - NOT verified: visual match with mock-ups, mobile layout, real label printing (TVS LP 46 Dlite 50×25), camera scan, PWA install, Staff/scan-only login, stock-out limit and Reverse live, Reports/Activity filters with real data. These need a manual pass on staging before any production decision.
+
+## Rounds A–D status
+- Unit tests: 34 pass / 0 fail (`node --test webapp/tests/*.test.ts`), incl. label templates and role permissions.
+- Hostinger builds: compile + type check pass for every round pushed so far (see deployment log); runtime ERROR/WARN logs were empty after each deploy.
+- **Not verified**: visual match with the mock-ups, mobile layout, live camera, real 50x25 printing, new DB tables/columns with real data (CustomRole, AuditLog.ip/device, User.email/customRole), CSV import, backup download. These need a browser test on staging.

@@ -28,3 +28,20 @@ Role note: item add/remove needs OWNER or ADMIN (new; the old tool let anyone). 
 Round 1: Dashboard, Generate, Bulk, Decode/Scan, Stock In/Out (+Reverse), Current Stock. Round 2: Saved Codes, Item Master, Category & Design. Round 3: Reports & Analytics (date range, KPIs, charts, CSV/PDF), Activity Log (filters, details panel, export), Users & Roles (KPIs, filters), Rate Chart (rate code reader), Sample Tests (KPIs, CSV).
 **Not built (needs outside services or is a later phase):** SMS/WhatsApp/Email alerts, OTP/2FA, TallyPrime, branch/location-wise stock, drag-drop Label Designer canvas, Purchase/Sales/Payment, native .xlsx (CSV is used), IP/device columns in Activity Log (not captured).
 **Not yet checked in a real browser:** all new screens (layout/mobile), real 50×25 label print, phone camera scan.
+
+## Rounds A–D (mock-up rebuild)
+
+Built (code written, type-checked by the Hostinger build; **not yet clicked through in a browser by me**):
+- **Shell**: new sidebar order, Jaipur skyline, topbar search/scan pill, Owner menu.
+- **Generate / Bulk / Decode / Stock / Current Stock**: mock-up layout, live camera scan (Code128 + QR), Location/Store per stock entry.
+- **Category & Design**: code, status, description, image; design linked to category.
+- **Item Master**: code-wise master, image/label/info tabs, min stock, unit, remark, duplicate, CSV import/export.
+- **Label Designer**: drag/resize canvas, elements (text, barcode, QR, logo, image, shape, line, rectangle), templates saved in Settings, print history. Real 50x25 mm printing still to be test-printed by the user.
+- **Activity Logs**: 6 KPIs, 6 tabs, IP + device captured for new entries (older entries show "not recorded"), details panel + user timeline, PDF / CSV exports.
+- **Users & Roles**: custom roles with module-wise permissions, enforced on the server (`canS`); a custom role can never exceed its base role and never gets `user.manage`.
+- **Settings**: tabs; Business profile, Branch/Store management, Data & Backup (JSON download, no passwords/PIN/photos), Numbering (info), Security.
+- **Rate Chart**: KPIs, category summary, donut, item-wise rates from saved codes.
+- **Tests**: code tests, real system health checks (`/api/health`), QR creation check, test log.
+- **Reports**: tabs, Stock by Category donut, custom report export.
+
+Deliberately NOT built (needs outside accounts or a new data model): OTP/2FA, WhatsApp/SMS/Email alerts, TallyPrime, auto/restore backup, logo upload, making/job-work rate entries, Sub Category, deleting users (users are locked instead so the audit trail stays).
