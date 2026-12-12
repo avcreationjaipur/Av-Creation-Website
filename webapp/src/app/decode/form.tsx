@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { barcodeSVG, type DecodedCode } from '@/lib/core/coding';
+import { type DecodedCode } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 import { PrintPanel } from '@/components/PrintPanel';
+import { LabelBig } from '@/components/LabelBig';
 import { extractCode } from '@/lib/core/scan';
 import { PhotoBox } from '@/components/PhotoBox';
 import { CameraScanner } from '@/components/CameraScanner';
@@ -98,10 +99,7 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
           {!res && <p className="sub">Scan or type a code to see the item.</p>}
           {full && d && (
             <>
-              <div className="bigbc" aria-label={'Barcode ' + d.code}>
-                <div className="bigbc-svg" dangerouslySetInnerHTML={{ __html: barcodeSVG(d.code, 0.5, 18).replace(/width="[^"]*mm" height="[^"]*mm"/, 'width="100%" height="100%"') }} />
-                <div className="bigbc-txt">{d.code}</div>
-              </div>
+              {full.saved && <LabelBig rec={{ code: d.code, itemName: d.itemName ?? d.itemCode, month: d.month, year: d.year, serial: d.serial, mrp: full.mrp }} />}
               <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: 14, marginTop: 10 }}>
                 <div style={{ flex: 1 }}><b style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{d.itemName ?? <span className="fail">Not in Item Master</span>}</b> <span className="chip-code">{d.code}</span>
                   <dl className="kv2"><dt>Item code</dt><dd>{d.itemCode}</dd><dt>Design / Type</dt><dd>{full.design ?? '—'}</dd><dt>Month / Year</dt><dd>{d.month} – {d.monthName} / {d.fullYear} ({d.year})</dd><dt>Serial No.</dt><dd>{d.serial}</dd><dt>Rate code</dt><dd>{d.rateCode}</dd></dl></div>
