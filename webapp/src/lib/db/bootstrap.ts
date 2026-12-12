@@ -17,6 +17,7 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS \`Setting\` (\`key\` VARCHAR(191) NOT NULL, value TEXT NOT NULL, PRIMARY KEY (\`key\`)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`AuditLog\` (id VARCHAR(191) NOT NULL, userId VARCHAR(191) NULL, action VARCHAR(191) NOT NULL, detail TEXT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (id), KEY AuditLog_createdAt_idx (createdAt), CONSTRAINT AuditLog_userId_fkey FOREIGN KEY (userId) REFERENCES \`User\`(id) ON DELETE SET NULL ON UPDATE CASCADE) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Upload\` (id VARCHAR(191) NOT NULL, fileName VARCHAR(191) NOT NULL, mimeType VARCHAR(191) NOT NULL, size INT NOT NULL, storageKey VARCHAR(191) NOT NULL, refType VARCHAR(191) NULL, refId VARCHAR(191) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), createdBy VARCHAR(191) NULL, PRIMARY KEY (id), UNIQUE KEY Upload_storageKey_key (storageKey)) ${T}`,
+  `CREATE TABLE IF NOT EXISTS \`ItemPhoto\` (code VARCHAR(191) NOT NULL, mime VARCHAR(191) NOT NULL, data MEDIUMBLOB NOT NULL, size INT NOT NULL, updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), uploadedBy VARCHAR(191) NULL, PRIMARY KEY (code)) ${T}`,
 ];
 
 // Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.

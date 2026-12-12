@@ -15,10 +15,11 @@ export const GET = route(async (req: Request) => {
     const rows = await db.itemRecord.findMany({ where: { itemCode: q.get('next')!, month: q.get('month') ?? '', year: q.get('year') ?? '' }, select: { itemCode: true, month: true, year: true, serial: true } });
     return Response.json({ serial: nextSerial(rows, q.get('next')!, q.get('month') ?? '', q.get('year') ?? '') });
   }
-  const [recs, moves] = await Promise.all([db.itemRecord.findMany({ orderBy: { createdAt: 'desc' }, take: 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
+  const [recs, moves, photos] = await Promise.all([db.itemRecord.findMany({ orderBy: { createdAt: 'desc' }, take: 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } }), db.itemPhoto.findMany({ select: { code: true } })]);
+  const hasPhoto = new Set(photos.map(p => p.code));
   const t = stockTotals(moves);
   const show = await ratesVisible(sess);
-  return Response.json(recs.map(r => ({ ...r, rate: show ? r.rate : null, mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
+  return Response.json(recs.map(r => ({ ...r, rate: show ? r.rate : null, hasPhoto: hasPhoto.has(r.code), mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
 });
 
 const Body = z.object({ itemCode: z.string(), month: z.coerce.number(), year: z.union([z.string(), z.number()]), serial: z.union([z.string(), z.number()]), rate: z.union([z.string(), z.number()]), mrp: z.union([z.string(), z.number()]).optional(), device: z.string().max(60).optional() });
@@ -60,6 +61,7 @@ export const DELETE = route(async (req: Request) => {
   const code = new URL(req.url).searchParams.get('code') ?? '';
   const r = await db.itemRecord.deleteMany({ where: { code } });
   if (!r.count) return Response.json({ error: 'Unknown code' }, { status: 404 });
+  await db.itemPhoto.deleteMany({ where: { code } });
   await audit(s.uid, 'record.delete', { code });
   return Response.json({ ok: true });
 });

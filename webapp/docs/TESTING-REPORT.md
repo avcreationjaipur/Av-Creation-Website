@@ -32,6 +32,8 @@ Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). 
 
 - Print / PDF button on Stock and Saved Codes (browser print dialog → Save as PDF, A4 landscape; respects the filters and hidden rates): new, not tested in a browser.
 
+- Item photos: one photo per saved code (Decode page: add via camera/gallery, change, remove; thumbnail in Saved Codes). Photo is shrunk in the browser to a JPEG under 400 KB and stored in the database (MEDIUMBLOB). New, not tested in a browser; the `ItemPhoto` table is created at server start.
+
 ## Known differences from the old tool (intentional)
 - Item add/remove needs Owner/Admin.
 - Data lives in MySQL on the server (replaces Google Sheet sync).

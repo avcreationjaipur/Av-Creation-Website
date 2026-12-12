@@ -4,10 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type DecodedCode } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 import { PrintPanel } from '@/components/PrintPanel';
+import { PhotoBox } from '@/components/PhotoBox';
 
-type Res = { ok: false; errors: string[] } | { ok: true; data: Omit<DecodedCode, 'rate'> & { rate: number | null }; ratesHidden?: 'pin' | 'role' | null; saved: boolean; mrp: number | null; stock: number };
+type Res = { ok: false; errors: string[] } | { ok: true; data: Omit<DecodedCode, 'rate'> & { rate: number | null }; ratesHidden?: 'pin' | 'role' | null; saved: boolean; hasPhoto?: boolean; mrp: number | null; stock: number };
 
-export function DecodeForm({ initial, canCreate }: { initial: string; canCreate: boolean }) {
+export function DecodeForm({ initial, canCreate, canDelete }: { initial: string; canCreate: boolean; canDelete: boolean }) {
   const [v, setV] = useState(initial.toUpperCase());
   const [res, setRes] = useState<Res | null>(null);
   const [note, setNote] = useState(''); const [showPrint, setShowPrint] = useState(false);
@@ -56,6 +57,7 @@ export function DecodeForm({ initial, canCreate }: { initial: string; canCreate:
               <tr className="hl"><td>Actual Last Rate</td><td>{d.rate == null ? (res.ratesHidden === 'role' ? <span className="sub">₹ ••• (not available for your role)</span> : <>₹ ••• <button className="btn btn-sm btn-rose" onClick={() => window.dispatchEvent(new Event('av:askpin'))}>Show with PIN</button></>) : formatINR(d.rate)}</td></tr>
             </tbody></table>
           </div>
+          {res.saved && <PhotoBox key={d.code} code={d.code} has={!!res.hasPhoto} canEdit={canCreate} canDelete={canDelete} />}
           <div className="row" style={{ marginTop: 12 }}>
             {res.saved && <button className="btn btn-ghost btn-sm" onClick={() => setShowPrint(!showPrint)}>Print label</button>}
             {res.saved ? <Link className="btn btn-outline btn-sm" href={'/stock?code=' + d.code}>Stock in / out</Link>

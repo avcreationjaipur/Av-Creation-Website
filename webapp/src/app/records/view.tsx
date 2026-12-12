@@ -6,7 +6,7 @@ import { formatINR } from '@/lib/core/helpers';
 import { Modal } from '@/components/Modal';
 import { printLabels, useLabelSettings } from '@/lib/label-client';
 
-interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rate: number | null; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
+interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; hasPhoto?: boolean; rate: number | null; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelete: boolean }) {
@@ -65,7 +65,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
         <tbody>{rows.map(r => (
           <tr key={r.code}>
             <td><input type="checkbox" aria-label={'Select ' + r.code} checked={sel.has(r.code)} onChange={e => toggle(r.code, e.target.checked)} /></td>
-            <td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td>
+            <td className="mono" data-l="Code"><b>{r.code}</b>{r.hasPhoto && <a href={'/decode?code=' + r.code} title="Open photo"><img loading="lazy" src={'/api/photos?code=' + r.code} alt="" style={{ width: 34, height: 34, objectFit: 'cover', borderRadius: 6, marginLeft: 8, verticalAlign: 'middle', border: '1px solid #dbe6e0' }} /></a>}</td><td data-l="Item">{r.itemName}</td>
             <td data-l="Month / Year">{(MONTH_NAMES[Number(r.month) - 1] ?? r.month).slice(0, 3)} 20{r.year}</td><td data-l="Serial">{r.serial}</td>
             <td data-l="Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td><td data-l="MRP">{r.mrp ? formatINR(r.mrp) : <span className="sub">—</span>}</td>
             <td className="num" data-l="Stock">{r.stock}</td><td data-l="Created">{when(r.createdAt)}</td>

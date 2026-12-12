@@ -91,3 +91,12 @@ model Upload {                              // image/document upload metadata (f
   createdAt DateTime @default(now())
   createdBy String?
 }
+
+model ItemPhoto {                           // one photo per saved code (resized JPEG, kept in the database)
+  code       String   @id
+  mime       String
+  data       Bytes    @db.MediumBlob
+  size       Int
+  updatedAt  DateTime @default(now())
+  uploadedBy String?
+}

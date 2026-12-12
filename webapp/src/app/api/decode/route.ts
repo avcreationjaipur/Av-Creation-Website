@@ -11,6 +11,7 @@ export const GET = route(async (req: Request) => {
   const r = decodeCode(new URL(req.url).searchParams.get('code'), items);
   if (!r.ok) return Response.json(r);
   const rec = await db.itemRecord.findUnique({ where: { code: r.data.code } });
+  const photo = rec ? await db.itemPhoto.findUnique({ where: { code: rec.code }, select: { code: true } }) : null;
   let stock = 0;
   if (rec) {
     const [i, o] = await Promise.all([
@@ -20,5 +21,5 @@ export const GET = route(async (req: Request) => {
     stock = (i._sum.qty ?? 0) - (o._sum.qty ?? 0);
   }
   const acc = await rateAccess(sess); const show = acc === 'ok';
-  return Response.json({ ...r, data: { ...r.data, rate: show ? r.data.rate : null }, ratesHidden: acc === 'ok' ? null : acc, saved: !!rec, mrp: rec?.mrp == null ? null : Number(rec.mrp), stock });
+  return Response.json({ ...r, data: { ...r.data, rate: show ? r.data.rate : null }, ratesHidden: acc === 'ok' ? null : acc, saved: !!rec, hasPhoto: !!photo, mrp: rec?.mrp == null ? null : Number(rec.mrp), stock });
 });
