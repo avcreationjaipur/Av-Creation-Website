@@ -253,3 +253,8 @@ code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radiu
 .login-brand{background:linear-gradient(140deg,var(--g9),var(--g7));border-radius:14px;padding:18px 20px 14px;margin:0 0 14px}
 .login-brand img{display:block;width:100%;height:auto;max-width:280px;margin:0 auto}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.welcome{display:flex;align-items:center;gap:16px;background:linear-gradient(140deg,var(--g9),var(--g7));color:#fff;border-radius:var(--radius);padding:14px 20px;margin-bottom:18px}
+.welcome img{height:40px;width:auto;flex:none}
+.welcome b{display:block;font-family:var(--serif);font-size:20px}
+.welcome span{font-size:13px;opacity:.8}

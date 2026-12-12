@@ -34,6 +34,10 @@ export default async function Dashboard() {
   return (
     <Shell name={s.name} role={s.role}>
       <section className="page">
+        <div className="welcome">
+          <img src="/logo-mark.png" alt="" width={72} height={40} />
+          <div><b>Namaste, {s.name}</b><span>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</span></div>
+        </div>
         <div className="g4" style={{ marginBottom: 18 }}>
           <div className="stat dark"><small>Saved item codes</small><b>{recs.length}</b><span>{recs.length ? 'all time' : 'none yet'}</span></div>
           <div className="stat"><small>Pieces in stock</small><b>{pieces}</b><span>{bars.length} items</span></div>
