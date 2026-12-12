@@ -12,7 +12,8 @@ export const GET = route(async () => {
   const n = new Map(recs.map(r => [r.itemCode, r._count._all]));
   const t = stockTotals(moves); const pcs = new Map<string, number>();
   for (const r of all) pcs.set(r.itemCode, (pcs.get(r.itemCode) ?? 0) + stockOf(r.code, t));
-  return Response.json(items.map(i => ({ code: i.code, name: i.name, saved: n.get(i.code) ?? 0, pieces: pcs.get(i.code) ?? 0, minStock: i.minStock })));
+  const ph = new Set((await db.itemPhoto.findMany({ where: { code: { startsWith: 'CAT~' } }, select: { code: true } })).map(x => x.code));
+  return Response.json(items.map(i => ({ code: i.code, name: i.name, active: i.active, description: i.description ?? '', hasPhoto: ph.has('CAT~' + i.code), saved: n.get(i.code) ?? 0, pieces: pcs.get(i.code) ?? 0, minStock: i.minStock })));
 });
 
 const Body = z.object({ name: z.string().trim().max(30), code: z.string().trim() });
@@ -51,7 +52,7 @@ export const DELETE = route(async (req: Request) => {
   return Response.json({ ok: true });
 });
 
-const Patch = z.object({ code: z.string(), name: z.string().trim().max(30).optional(), minStock: z.coerce.number().int().min(0).max(100000).optional() });
+const Patch = z.object({ code: z.string(), name: z.string().trim().max(30).optional(), minStock: z.coerce.number().int().min(0).max(100000).optional(), description: z.string().trim().max(190).optional(), active: z.boolean().optional() });
 /** Change an item's name (its 3-letter code never changes, so barcodes stay valid) or its low-stock level. */
 export const PATCH = route(async (req: Request) => {
   const s = await requirePermission('item.manage');
@@ -59,7 +60,7 @@ export const PATCH = route(async (req: Request) => {
   if (!b.success) return Response.json({ error: 'Invalid input' }, { status: 400 });
   const it = await db.item.findUnique({ where: { code: b.data.code.toUpperCase() } });
   if (!it) return Response.json({ error: 'Unknown item' }, { status: 404 });
-  const data: { name?: string; minStock?: number } = {};
+  const data: { name?: string; minStock?: number; description?: string; active?: boolean } = {};
   if (b.data.name !== undefined) {
     const name = b.data.name; if (!name) return Response.json({ error: 'Item name cannot be empty.' }, { status: 422 });
     const all = await db.item.findMany({ select: { code: true, name: true } });
@@ -67,6 +68,8 @@ export const PATCH = route(async (req: Request) => {
     data.name = name;
   }
   if (b.data.minStock !== undefined) data.minStock = b.data.minStock;
+  if (b.data.description !== undefined) data.description = b.data.description;
+  if (b.data.active !== undefined) data.active = b.data.active;
   await db.$transaction([db.item.update({ where: { code: it.code }, data }), ...(data.name ? [db.itemRecord.updateMany({ where: { itemCode: it.code }, data: { itemName: data.name } })] : [])]);
   await audit(s.uid, 'item.update', { code: it.code, ...data });
   return Response.json({ ok: true });

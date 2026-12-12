@@ -84,7 +84,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
             <div className="field"><label htmlFor="gItem">Item Name *</label>
               <select id="gItem" value={item} onChange={e => setItem(e.target.value)}>{items.map(i => <option key={i.code} value={i.code}>{i.name} ({i.code})</option>)}</select></div>
             <div className="field"><label htmlFor="gCat">Category</label><input id="gCat" readOnly tabIndex={-1} value={itemName} /></div>
-            <div className="field"><label htmlFor="design">Design / Type <small>(optional)</small></label><DesignPicker value={design} onChange={setDesign} canAdd={canCreate} /></div>
+            <div className="field"><label htmlFor="design">Design / Type <small>(optional)</small></label><DesignPicker value={design} onChange={setDesign} canAdd={canCreate} forItem={item} /></div>
             <div className="field"><label htmlFor="gMonth">Month *</label>
               <select id="gMonth" value={month} onChange={e => setMonth(e.target.value)}>{MONTH_NAMES.map((n, i) => <option key={n} value={pad(i + 1, 2)}>{pad(i + 1, 2)} – {n}</option>)}</select></div>
             <div className="field"><label htmlFor="gYear">Year *</label>

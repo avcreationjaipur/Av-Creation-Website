@@ -36,6 +36,7 @@ model Item {                                // old "Items" tab: Shirt = SHT
   active    Boolean  @default(true)
   minStock  Int      @default(2)           // low-stock alert level for this item
   createdAt DateTime @default(now())
+  description String?
 }
 
 model ItemRecord {                          // old "Records" tab: one generated code
@@ -50,6 +51,9 @@ model ItemRecord {                          // old "Records" tab: one generated 
   mrp       Decimal? @db.Decimal(9, 2)      // never part of the code
   design    String?                         // optional Design / Type (extra info, not part of the code)
   printCount Int     @default(0)             // how many times a label was printed
+  minStock  Int?                            // low-stock level for this code (empty = the item's level)
+  unit      String?                         // Pcs, Meter, Set ...
+  remark    String?                         // free note
   createdAt DateTime @default(now())
   device    String?
   createdBy String?
@@ -120,6 +124,9 @@ model DeletedRecord {                       // serial numbers of deleted codes a
 model Design {                              // Design / Type list (e.g. Hand Work, Block Print)
   name      String   @id
   createdAt DateTime @default(now())
+  code      String?
+  itemCode  String?
+  active    Boolean  @default(true)
 }
 
 model Location {                            // stock locations / stores

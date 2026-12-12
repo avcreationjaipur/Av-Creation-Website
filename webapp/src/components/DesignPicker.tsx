@@ -2,12 +2,12 @@
 import { useEffect, useState } from 'react';
 
 /** Design / Type: pick one (optional) or add a new name. Extra information only, never part of the code. */
-export function DesignPicker({ value, onChange, canAdd, id = 'design' }: { value: string; onChange: (v: string) => void; canAdd: boolean; id?: string }) {
+export function DesignPicker({ value, onChange, canAdd, id = 'design', forItem }: { value: string; onChange: (v: string) => void; canAdd: boolean; id?: string; forItem?: string }) {
   const [list, setList] = useState<string[]>([]); const [adding, setAdding] = useState(false); const [nv, setNv] = useState(''); const [err, setErr] = useState('');
-  useEffect(() => { fetch('/api/designs').then(r => r.ok ? r.json() : []).then(setList).catch(() => {}); }, []);
+  useEffect(() => { fetch('/api/designs' + (forItem ? '?item=' + encodeURIComponent(forItem) : '')).then(r => r.ok ? r.json() : []).then(setList).catch(() => {}); }, [forItem]);
   async function add() {
     setErr('');
-    const r = await fetch('/api/designs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: nv }) });
+    const r = await fetch('/api/designs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: nv, itemCode: forItem }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setErr(j.error ?? 'Could not add.'); return; }
     setList(l => l.includes(j.name) ? l : [...l, j.name].sort()); onChange(j.name); setAdding(false); setNv('');
