@@ -7,9 +7,12 @@ import { audit } from '@/lib/audit';
 
 export const GET = route(async () => {
   await requirePermission('stock.read');
-  const moves = await db.stockMove.findMany({ select: { code: true, type: true, qty: true } });
+  const [moves, recs] = await Promise.all([
+    db.stockMove.findMany({ select: { code: true, type: true, qty: true } }),
+    db.itemRecord.findMany({ select: { code: true, itemName: true, rate: true, mrp: true }, orderBy: { createdAt: 'desc' }, take: 1000 }),
+  ]);
   const t = stockTotals(moves);
-  return Response.json([...t.keys()].map(code => ({ code, in: t.get(code)!.in, out: t.get(code)!.out, stock: stockOf(code, t) })));
+  return Response.json(recs.map(r => ({ code: r.code, itemName: r.itemName, rate: r.rate, mrp: r.mrp === null ? null : Number(r.mrp), in: t.get(r.code)?.in ?? 0, out: t.get(r.code)?.out ?? 0, stock: stockOf(r.code, t) })));
 });
 
 const Body = z.object({ code: z.string(), type: z.enum(['IN', 'OUT']), qty: z.coerce.number().int().positive().max(1_000_000), note: z.string().max(200).optional() });

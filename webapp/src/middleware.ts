@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 export function middleware(req: NextRequest) {
   const has = req.cookies.get('av_session');
   const p = req.nextUrl.pathname;
-  if (!has && (p.startsWith('/dashboard') || p.startsWith('/generate'))) return NextResponse.redirect(new URL('/login', req.url));
+  if (!has && (p.startsWith('/dashboard') || p.startsWith('/generate') || p.startsWith('/decode') || p.startsWith('/stock'))) return NextResponse.redirect(new URL('/login', req.url));
   return NextResponse.next();
 }
-export const config = { matcher: ['/dashboard/:path*', '/generate/:path*'] };
+export const config = { matcher: ['/dashboard/:path*', '/generate/:path*', '/decode/:path*', '/stock/:path*'] };

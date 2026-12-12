@@ -5,7 +5,7 @@
 | Dashboard | `/dashboard`, `/api/dashboard` | basic counts |
 | Generate | `/generate`, `/api/records` (+ `?next=` serial), `/api/stock` | scaffold: generate, auto/manual serial, MRP, separate "Add to stock", barcode |
 | Decode | `/decode`, `/api/decode` | page written (untested build) |
-| Stock | `/api/stock` GET | API only, UI TODO |
+| Stock | `/stock`, `/api/stock` | page written: list, search, In/Out |
 | Bulk print (+MRP column) | – | TODO (needs label engine port) |
 | Records | `/api/records` GET | API only, UI TODO |
 | Labels (print/PDF, TVS printer) | – | TODO |
