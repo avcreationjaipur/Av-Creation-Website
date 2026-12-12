@@ -14,7 +14,7 @@ export const GET = route(async () => {
   const photoCodes = new Set((await db.itemPhoto.findMany({ select: { code: true } })).map(p => p.code));
   const [moves, recs, recent] = await Promise.all([
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, location: true } }),
-    db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, month: true, year: true, serial: true, rate: true, mrp: true, design: true }, orderBy: { createdAt: 'desc' }, take: 2000 }),
+    db.itemRecord.findMany({ select: { code: true, itemCode: true, minStock: true, unit: true, itemName: true, month: true, year: true, serial: true, rate: true, mrp: true, design: true }, orderBy: { createdAt: 'desc' }, take: 2000 }),
     db.stockMove.findMany({ orderBy: { createdAt: 'desc' }, take: 15, select: { id: true, code: true, type: true, qty: true, note: true, reverses: true, location: true, createdAt: true } }),
   ]);
   const t = stockTotals(moves);
@@ -22,7 +22,7 @@ export const GET = route(async () => {
   const done = await db.stockMove.findMany({ where: { reverses: { in: recent.map(m => m.id) } }, select: { reverses: true } });
   const reversed = new Set(done.map(d => d.reverses));
   return Response.json({
-    rows: recs.map(r => ({ ...r, minStock: minOf.get(r.itemCode) ?? 2, hasPhoto: photoCodes.has(r.code), rate: show ? r.rate : null, mrp: r.mrp === null ? null : Number(r.mrp), in: t.get(r.code)?.in ?? 0, out: t.get(r.code)?.out ?? 0, stock: stockOf(r.code, t), locs: stockByLocation(byCode.get(r.code) ?? []) })),
+    rows: recs.map(r => ({ ...r, minStock: r.minStock ?? minOf.get(r.itemCode) ?? 2, hasPhoto: photoCodes.has(r.code), rate: show ? r.rate : null, mrp: r.mrp === null ? null : Number(r.mrp), in: t.get(r.code)?.in ?? 0, out: t.get(r.code)?.out ?? 0, stock: stockOf(r.code, t), locs: stockByLocation(byCode.get(r.code) ?? []) })),
     moves: recent.map(m => ({ ...m, location: locName(m.location), reversed: reversed.has(m.id) })),
   });
 });

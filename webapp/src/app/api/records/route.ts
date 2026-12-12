@@ -54,16 +54,21 @@ export const POST = route(async (req: Request) => {
   return Response.json(rec, { status: 201 });
 });
 
-/** Change or remove the MRP of a saved code. Body: { mrp: "999" | "" } */
+/** Edit the extra details of a saved code: MRP, design, min stock, unit, remark. The code itself (item, month, year, serial, rate) is never edited. */
 export const PATCH = route(async (req: Request) => {
   const s = await requirePermission('record.create');
   const code = new URL(req.url).searchParams.get('code') ?? '';
-  const b = await req.json().catch(() => null) as { mrp?: unknown } | null;
-  const mrp = parseMrp(b?.mrp);
-  if (mrp === null) return Response.json({ error: 'MRP must be a number like 999 or 999.50' }, { status: 422 });
-  if (!await db.itemRecord.findUnique({ where: { code } })) return Response.json({ error: 'Unknown code' }, { status: 404 });
-  await db.itemRecord.update({ where: { code }, data: { mrp: mrp === '' ? null : mrp } });
-  await audit(s.uid, 'record.mrp', { code, mrp });
+  const b = await req.json().catch(() => null) as { mrp?: unknown; design?: unknown; minStock?: unknown; unit?: unknown; remark?: unknown } | null;
+  const rec = await db.itemRecord.findUnique({ where: { code } });
+  if (!rec) return Response.json({ error: 'Unknown code' }, { status: 404 });
+  const data: { mrp?: number | null; design?: string | null; minStock?: number | null; unit?: string | null; remark?: string | null } = {};
+  if (b?.mrp !== undefined) { const mrp = parseMrp(b.mrp); if (mrp === null) return Response.json({ error: 'MRP must be a number like 999 or 999.50' }, { status: 422 }); data.mrp = mrp === '' ? null : mrp; }
+  if (b?.design !== undefined) { const d = String(b.design).trim(); if (d && !(await db.design.findUnique({ where: { name: d } }))) return Response.json({ error: 'Unknown design.' }, { status: 422 }); data.design = d || null; }
+  if (b?.minStock !== undefined) { if (b.minStock === '' || b.minStock === null) data.minStock = null; else { const n = Number(b.minStock); if (!Number.isInteger(n) || n < 0 || n > 100000) return Response.json({ error: 'Min stock must be a whole number.' }, { status: 422 }); data.minStock = n; } }
+  if (b?.unit !== undefined) { const u = String(b.unit).trim().slice(0, 20); data.unit = u || null; }
+  if (b?.remark !== undefined) { const r = String(b.remark).trim().slice(0, 190); data.remark = r || null; }
+  await db.itemRecord.update({ where: { code }, data });
+  await audit(s.uid, data.mrp !== undefined && Object.keys(data).length === 1 ? 'record.mrp' : 'record.update', { code, ...data });
   return Response.json({ ok: true });
 });
 

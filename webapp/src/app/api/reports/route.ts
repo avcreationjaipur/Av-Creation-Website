@@ -21,7 +21,7 @@ export const GET = route(async (req: Request) => {
   const a = startOf(from), b = new Date(startOf(to).getTime() + DAY);
 
   const [recs, moves, items] = await Promise.all([
-    db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, rate: true, mrp: true, design: true, createdAt: true } }),
+    db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, rate: true, mrp: true, design: true, minStock: true, createdAt: true } }),
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true } }),
     db.item.findMany({ select: { code: true, minStock: true } }),
   ]);
@@ -38,7 +38,7 @@ export const GET = route(async (req: Request) => {
     const o = byItem.get(r.itemName) ?? { name: r.itemName, codes: 0, pieces: 0, mrp: 0, rate: 0 };
     o.codes++; o.pieces += n; o.mrp += n * Number(r.mrp ?? 0); o.rate += n * r.rate; byItem.set(r.itemName, o);
     if (n > 0) byDesign.set(r.design || 'No design', (byDesign.get(r.design || 'No design') ?? 0) + n);
-    const min = minOf.get(r.itemCode) ?? 2; if (n > 0 && n <= min) low.push({ code: r.code, name: r.itemName, stock: n, min });
+    const min = r.minStock ?? minOf.get(r.itemCode) ?? 2; if (n > 0 && n <= min) low.push({ code: r.code, name: r.itemName, stock: n, min });
   }
   // movement + generation in range
   const days: { date: string; label: string; in: number; out: number; codes: number }[] = []; const idx = new Map<string, (typeof days)[number]>();

@@ -21,7 +21,7 @@ export default async function Dashboard() {
   const showRates = await ratesVisible(s);
   const today = startOfTodayIST(); const monthStart = new Date(Date.UTC(new Date(Date.now() + IST).getUTCFullYear(), new Date(Date.now() + IST).getUTCMonth(), 1) - IST);
   const [recs, moves, itemNames, logs, users, itemRows] = await Promise.all([
-    db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, rate: true, createdAt: true } }),
+    db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, rate: true, minStock: true, createdAt: true } }),
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true } }),
     db.item.count({ where: { active: true } }),
     db.auditLog.findMany({ where: { action: { in: Object.keys(ACTS) } }, orderBy: { createdAt: 'desc' }, take: 6 }),
@@ -31,7 +31,7 @@ export default async function Dashboard() {
   const minOf = new Map(itemRows.map(i => [i.code, i.minStock]));
   const t = stockTotals(moves); const nameOf = new Map(recs.map(r => [r.code, r.itemName]));
   let pieces = 0, value = 0, low = 0;
-  for (const r of recs) { const n = stockOf(r.code, t); pieces += n; value += n * r.rate; if (n > 0 && n <= (minOf.get(r.itemCode) ?? 2)) low++; }
+  for (const r of recs) { const n = stockOf(r.code, t); pieces += n; value += n * r.rate; if (n > 0 && n <= (r.minStock ?? minOf.get(r.itemCode) ?? 2)) low++; }
   const codesToday = recs.filter(r => r.createdAt >= today).length;
   const codesYest = recs.filter(r => r.createdAt >= new Date(today.getTime() - DAY) && r.createdAt < today).length;
   const delta = codesYest ? Math.round(((codesToday - codesYest) / codesYest) * 100) : null;

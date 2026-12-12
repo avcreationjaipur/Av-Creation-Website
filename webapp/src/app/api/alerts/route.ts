@@ -7,8 +7,8 @@ import { LOW_STOCK } from '@/lib/core/lowstock';
 /** Bell in the top bar: how many saved codes are low on stock (1 to LOW_STOCK pieces). */
 export const GET = route(async () => {
   await requirePermission('stock.read');
-  const [recs, items, moves] = await Promise.all([db.itemRecord.findMany({ select: { code: true, itemCode: true } }), db.item.findMany({ select: { code: true, minStock: true } }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
+  const [recs, items, moves] = await Promise.all([db.itemRecord.findMany({ select: { code: true, itemCode: true, minStock: true } }), db.item.findMany({ select: { code: true, minStock: true } }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
   const t = stockTotals(moves); let low = 0; const min = new Map(items.map(i => [i.code, i.minStock]));
-  for (const r of recs) { const n = stockOf(r.code, t); if (n > 0 && n <= (min.get(r.itemCode) ?? LOW_STOCK)) low++; }
+  for (const r of recs) { const n = stockOf(r.code, t); if (n > 0 && n <= (r.minStock ?? min.get(r.itemCode) ?? LOW_STOCK)) low++; }
   return Response.json({ low });
 });

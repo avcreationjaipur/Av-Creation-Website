@@ -7,13 +7,13 @@ import { printReport } from '@/lib/report-print';
 interface Row { id: string; action: string; detail: string | null; createdAt: string; user: string }
 const LABEL: Record<string, string> = {
   'login.ok': 'Signed in', 'login.fail': 'Wrong password tried', 'password.change': 'Changed password', 'pin.change': 'Changed PIN', 'pin.fail': 'Wrong PIN tried',
-  'record.create': 'Created code', 'record.mrp': 'Changed MRP', 'record.delete': 'Deleted code', 'bulk.save': 'Bulk save', 'scan': 'Scanned code',
+  'record.create': 'Created code', 'record.mrp': 'Changed MRP', 'record.update': 'Changed code details', 'location.create': 'Added location', 'location.update': 'Changed location', 'location.delete': 'Deleted location', 'design.create': 'Added design', 'design.update': 'Changed design', 'design.rename': 'Renamed design', 'design.delete': 'Deleted design', 'item.update': 'Changed category', 'record.delete': 'Deleted code', 'bulk.save': 'Bulk save', 'scan': 'Scanned code',
   'stock.in': 'Stock in', 'stock.out': 'Stock out', 'stock.reverse': 'Reversed stock entry',
   'item.create': 'Added item', 'item.delete': 'Deleted item', 'item.restore': 'Restored default items',
   'user.create': 'Added user', 'user.update': 'Changed user', 'settings.update': 'Changed settings', 'rates.roles': 'Changed who sees rates',
   'roles.scanOnlyRoles': 'Changed scan-only roles', 'roles.lastRateOnlyRoles': 'Changed last-rate-only roles', 'photo.set': 'Added photo', 'photo.delete': 'Removed photo',
 };
-const MODULE: Record<string, string> = { login: 'Login', password: 'Security', pin: 'Security', record: 'Barcodes', bulk: 'Barcodes', scan: 'Scan', stock: 'Stock', item: 'Items', user: 'Users', settings: 'Settings', rates: 'Settings', roles: 'Settings', photo: 'Items', design: 'Items' };
+const MODULE: Record<string, string> = { login: 'Login', password: 'Security', pin: 'Security', record: 'Barcodes', bulk: 'Barcodes', scan: 'Scan', stock: 'Stock', item: 'Items', user: 'Users', settings: 'Settings', rates: 'Settings', roles: 'Settings', photo: 'Items', design: 'Items', location: 'Settings' };
 const modOf = (a: string) => MODULE[a.split('.')[0]] ?? 'Other';
 const bad = (a: string) => a.endsWith('.fail') || a === 'record.delete' || a === 'item.delete' || a === 'stock.reverse';
 const label = (a: string) => LABEL[a] ?? a;
