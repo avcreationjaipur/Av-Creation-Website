@@ -7,7 +7,7 @@ import { printReport } from '@/lib/report-print';
 interface Row { id: string; action: string; detail: string | null; createdAt: string; user: string }
 const LABEL: Record<string, string> = {
   'login.ok': 'Signed in', 'login.fail': 'Wrong password tried', 'password.change': 'Changed password', 'pin.change': 'Changed PIN', 'pin.fail': 'Wrong PIN tried',
-  'record.create': 'Created code', 'record.mrp': 'Changed MRP', 'record.update': 'Changed code details', 'location.create': 'Added location', 'location.update': 'Changed location', 'location.delete': 'Deleted location', 'design.create': 'Added design', 'design.update': 'Changed design', 'design.rename': 'Renamed design', 'design.delete': 'Deleted design', 'item.update': 'Changed category', 'record.delete': 'Deleted code', 'bulk.save': 'Bulk save', 'scan': 'Scanned code',
+  'record.create': 'Created code', 'record.mrp': 'Changed MRP', 'record.update': 'Changed code details', 'label.print': 'Printed labels', 'location.create': 'Added location', 'location.update': 'Changed location', 'location.delete': 'Deleted location', 'design.create': 'Added design', 'design.update': 'Changed design', 'design.rename': 'Renamed design', 'design.delete': 'Deleted design', 'item.update': 'Changed category', 'record.delete': 'Deleted code', 'bulk.save': 'Bulk save', 'scan': 'Scanned code',
   'stock.in': 'Stock in', 'stock.out': 'Stock out', 'stock.reverse': 'Reversed stock entry',
   'item.create': 'Added item', 'item.delete': 'Deleted item', 'item.restore': 'Restored default items',
   'user.create': 'Added user', 'user.update': 'Changed user', 'settings.update': 'Changed settings', 'rates.roles': 'Changed who sees rates',

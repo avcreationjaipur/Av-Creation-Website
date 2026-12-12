@@ -67,7 +67,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
         <div className="toolbar">
           <div className="field"><label htmlFor="rFrom">From date</label><input id="rFrom" type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
           <div className="field"><label htmlFor="rTo">To date</label><input id="rTo" type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
-          <div className="field"><label htmlFor="rItem">Item</label><select id="rItem" value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{items.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>
+          <div className="field"><label htmlFor="rItem">Category</label><select id="rItem" value={item} onChange={e => setItem(e.target.value)}><option value="">All Category</option>{items.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>
           <div className="field"><label htmlFor="rDesign">Design / Type</label><select id="rDesign" value={design} onChange={e => setDesign(e.target.value)}><option value="">All designs</option>{designs.map(d => <option key={d}>{d}</option>)}</select></div>
           <div className="field"><label htmlFor="rStatus">Status</label><select id="rStatus" value={status} onChange={e => setStatus(e.target.value)}><option value="">All status</option><option value="printed">Printed</option><option value="unprinted">Unprinted</option></select></div>
           <div className="field" style={{ flex: 1, minWidth: 180 }}><label htmlFor="rQ">Search</label><input id="rQ" placeholder="Code, item or serial…" value={q} onChange={e => setQ(e.target.value)} /></div>
@@ -76,28 +76,29 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
         <div className="toolbar" style={{ marginTop: 0 }}><h2 style={{ marginRight: 'auto' }}>Barcode History ({all.length} records)</h2>
           <div className="field" style={{ minWidth: 80, width: 80 }}><label htmlFor="rCopies">Copies</label><input id="rCopies" inputMode="numeric" maxLength={4} value={copies} onChange={e => setCopies(e.target.value.replace(/\D/g, ''))} /></div>
           <button className="btn btn-outline" disabled={!sel.size} onClick={() => printRows(selected)}><Icon name="print" size={16} /> Reprint ({sel.size})</button>
-          <button className="btn btn-outline" onClick={() => downloadCsv('av-saved-codes.csv', head, body())}>Export CSV</button>
+          <button className="btn btn-outline" onClick={() => downloadCsv('av-saved-codes.csv', head, body())}>Export Excel</button>
           <button className="btn btn-outline" onClick={() => printReport('Saved Codes', head, body(), 'AV Creation')}>Export PDF</button>
           {canDelete && <button className="btn btn-rose" disabled={!sel.size} onClick={() => setDlg({ kind: 'delmany' })}>Delete Selected</button>}
         </div>
         <div className="tbl-wrap"><table className="stack">
-          <thead><tr><th><input type="checkbox" aria-label="Select all on this page" checked={rows.length > 0 && rows.every(r => sel.has(r.code))} onChange={e => { const n = new Set(sel); rows.forEach(r => e.target.checked ? n.add(r.code) : n.delete(r.code)); setSel(n); }} /></th><th>#</th><th>Photo</th><th>Barcode / Item Code</th><th>Item Name</th><th>Design</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Qty</th><th>Generated On</th><th className="num">Prints</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th><input type="checkbox" aria-label="Select all on this page" checked={rows.length > 0 && rows.every(r => sel.has(r.code))} onChange={e => { const n = new Set(sel); rows.forEach(r => e.target.checked ? n.add(r.code) : n.delete(r.code)); setSel(n); }} /></th><th>#</th><th>Photo</th><th>Barcode / Item Code</th><th>Item Name</th><th>Category</th><th>Design / Type</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Qty</th><th>Generated On</th><th className="num">Prints</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>{rows.map((r, i) => (
             <tr key={r.code}>
               <td><input type="checkbox" aria-label={'Select ' + r.code} checked={sel.has(r.code)} onChange={e => toggle(r.code, e.target.checked)} /></td><td data-l="#">{(cur - 1) * PER + i + 1}</td>
               <td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td>
-              <td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td><td data-l="Design">{r.design ?? '—'}</td>
+              <td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
               <td className="num" data-l="MRP">{r.mrp ? formatINR(r.mrp) : '—'}</td>{ratesShown && <td className="num" data-l="Last Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td>}
               <td className="num" data-l="Qty">{r.stock}</td><td data-l="Generated">{when(r.createdAt)}</td><td className="num" data-l="Prints">{r.printCount}</td>
               <td data-l="Status"><span className={'pill ' + (r.printCount > 0 ? 'green' : 'pink')}>{r.printCount > 0 ? 'Printed' : 'Unprinted'}</span></td>
               <td data-l="Actions"><div className="row" style={{ flexWrap: 'nowrap', gap: 6 }}>
-                <Link className="iconbtn" title="View details" href={'/decode?code=' + r.code}><Icon name="decode" size={16} /></Link>
+                <Link className="iconbtn" title="View details" href={'/decode?code=' + r.code}><Icon name="eye" size={16} /></Link>
+                <button className="iconbtn" title="Copy code" onClick={() => navigator.clipboard?.writeText(r.code)}><Icon name="copy" size={16} /></button>
                 <button className="iconbtn" title="Print label" onClick={() => printRows([r])}><Icon name="print" size={16} /></button>
                 {canEdit && <button className="iconbtn" title="Change MRP" onClick={() => { setMrpIn(r.mrp ? String(r.mrp) : ''); setDlg({ kind: 'mrp', rec: r }); }}><Icon name="rupee" size={16} /></button>}
-                {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => setDlg({ kind: 'del', rec: r })}><Icon name="alert" size={16} /></button>}
+                {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => setDlg({ kind: 'del', rec: r })}><Icon name="trash" size={16} /></button>}
               </div></td>
             </tr>))}
-            {loaded && !rows.length && <tr className="empty-row"><td colSpan={13}>{recs.length ? 'Nothing matches.' : 'No saved codes yet. Generate one first.'}</td></tr>}
+            {loaded && !rows.length && <tr className="empty-row"><td colSpan={14}>{recs.length ? 'Nothing matches.' : 'No saved codes yet. Generate one first.'}</td></tr>}
           </tbody></table></div>
         <div className="pager"><span>Showing {all.length ? (cur - 1) * PER + 1 : 0} to {Math.min(cur * PER, all.length)} of {all.length} records</span>
           <div className="pg"><button disabled={cur <= 1} onClick={() => setPage(cur - 1)} aria-label="Previous page">«</button>

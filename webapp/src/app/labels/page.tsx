@@ -2,9 +2,9 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth/session';
 import { can } from '@/lib/auth/roles';
 import { Shell } from '@/components/Shell';
-import { LabelSettingsView } from './view';
+import { LabelDesignerTabs } from './tabs';
 export const dynamic = 'force-dynamic';
 export default async function Labels() {
   const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
-  return <Shell name={s.name} role={s.role}><section className="page"><LabelSettingsView canEdit={can(s.role, 'settings.write')} /></section></Shell>;
+  return <Shell name={s.name} role={s.role}><section className="page dash"><LabelDesignerTabs canEdit={can(s.role, 'settings.write')} /></section></Shell>;
 }

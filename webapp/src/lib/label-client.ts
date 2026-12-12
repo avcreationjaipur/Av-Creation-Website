@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, printSheet, type QrOpts, type LabelCfg, type LabelRec, type Preset } from './core/label';
+import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, printSheet, type QrOpts, type LabelCfg, type LabelRec, type Preset, type Template } from './core/label';
 
-export interface LabelSettings { shopName: string; defaultPreset: string; customPresets: Preset[]; label: LabelCfg; qr?: { show: boolean; mm: number }; linkBarcode?: boolean }
+export interface LabelSettings { templates?: Template[]; shopName: string; defaultPreset: string; customPresets: Preset[]; label: LabelCfg; qr?: { show: boolean; mm: number }; linkBarcode?: boolean }
 export const FALLBACK_SETTINGS: LabelSettings = { shopName: DEFAULT_SHOP, defaultPreset: DEFAULT_PRESET_ID, customPresets: [], label: DEFAULT_LABEL };
 /** QR options for labelHTML / printSheet (null = no QR). Needs the browser, because the link uses this site's address. */
 export const qrOpts = (s: LabelSettings): QrOpts | null => (s.qr?.show && typeof window !== 'undefined' ? { origin: window.location.origin, mm: s.qr.mm } : null);
 export const linkOrigin = (s: LabelSettings): string | null => (s.linkBarcode && typeof window !== 'undefined' ? window.location.origin : null);
-export const allPresets = (s: LabelSettings): Preset[] => [...BUILTIN_PRESETS, ...s.customPresets];
+export const tplPreset = (t: Template): Preset => ({ id: 'tpl:' + t.id, w: t.w, h: t.h, cols: 1, gap: 0, margin: 0, tpl: t });
+export const allPresets = (s: LabelSettings): Preset[] => [...BUILTIN_PRESETS, ...s.customPresets, ...(s.templates ?? []).map(tplPreset)];
 export const getPreset = (s: LabelSettings, id?: string): Preset => allPresets(s).find(p => p.id === id) ?? allPresets(s).find(p => p.id === s.defaultPreset) ?? BUILTIN_PRESETS[0];
 
 export function useLabelSettings(): [LabelSettings, () => Promise<void>] {

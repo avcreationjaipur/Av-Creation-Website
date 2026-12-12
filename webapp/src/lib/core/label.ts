@@ -5,7 +5,7 @@
 import { MONTH_NAMES, barcodeSVG, code128Widths } from './coding.ts';
 import { qrSVG } from './qr.ts';
 
-export interface Preset { id: string; w: number; h: number; cols: number; gap: number; margin: number }
+export interface Preset { id: string; w: number; h: number; cols: number; gap: number; margin: number; tpl?: Template }
 export const BUILTIN_PRESETS: Preset[] = [
   { id: 'b50x25', w: 50, h: 25, cols: 1, gap: 0, margin: 0 },
   { id: 'b38x25x2', w: 38, h: 25, cols: 2, gap: 2, margin: 1 },
@@ -18,7 +18,7 @@ export const BUILTIN_PRESETS: Preset[] = [
   { id: 'b100x75', w: 100, h: 75, cols: 1, gap: 0, margin: 0 },
   { id: 'b100x150', w: 100, h: 150, cols: 1, gap: 0, margin: 0 },
 ];
-export const presetName = (p: Preset): string => `${p.w} × ${p.h} mm`;
+export const presetName = (p: Preset): string => (p.tpl ? `${p.tpl.name} · ${p.w} × ${p.h} mm` : `${p.w} × ${p.h} mm`);
 export const presetPageW = (p: Preset): number => +(p.margin * 2 + p.cols * p.w + (p.cols - 1) * p.gap).toFixed(2);
 
 interface Line { show: boolean; font: number; text?: string }
@@ -64,7 +64,56 @@ export function fillPlaceholders(text: string, rec: LabelRec, shopName: string):
 export interface QrOpts { origin: string; mm: number }
 export const QR_SIZES = [10, 12, 14, 16] as const;
 
+
+/* ---------- Custom label templates (made in the Label Designer) ---------- */
+export type ElType = 'text' | 'barcode' | 'qr' | 'logo' | 'image' | 'shape' | 'line' | 'rect';
+export interface TplEl { id: string; type: ElType; x: number; y: number; w: number; h: number; text?: string; font?: number; bold?: boolean; italic?: boolean; underline?: boolean; align?: 'left' | 'center' | 'right'; color?: string; bg?: string; src?: string }
+export interface Template { id: string; name: string; w: number; h: number; radius: number; border: boolean; elements: TplEl[] }
+const HEX = /^#[0-9a-fA-F]{6}$/;
+/** Checks a template that came from the browser before it is stored (sizes in mm, colours, image size). */
+export function validTemplate(t: unknown): t is Template {
+  const x = t as Template; const n = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+  if (!x || typeof x.id !== 'string' || !/^t[\w-]{1,30}$/.test(x.id) || typeof x.name !== 'string' || !x.name.trim() || x.name.length > 40) return false;
+  if (!n(x.w, 20, 108) || !n(x.h, 10, 200) || !n(x.radius, 0, 20) || typeof x.border !== 'boolean' || !Array.isArray(x.elements) || x.elements.length > 40) return false;
+  return x.elements.every(e => !!e && typeof e.id === 'string' && e.id.length <= 30 && ['text', 'barcode', 'qr', 'logo', 'image', 'shape', 'line', 'rect'].includes(e.type)
+    && n(e.x, -50, 200) && n(e.y, -50, 250) && n(e.w, 0, 200) && n(e.h, 0, 250) && (e.text === undefined || (typeof e.text === 'string' && e.text.length <= 120)) && (e.font === undefined || n(e.font, 4, 60))
+    && (e.color === undefined || HEX.test(e.color)) && (e.bg === undefined || e.bg === '' || HEX.test(e.bg)) && (e.align === undefined || ['left', 'center', 'right'].includes(e.align))
+    && (e.src === undefined || (typeof e.src === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(e.src) && e.src.length <= 120000)));
+}
+
+export function templateHTML(rec: LabelRec, t: Template, shopName: string, origin?: string | null): { html: string; warn: string[]; dots: number; barW: number } {
+  const warn: string[] = []; let dots = 0, barW = 0;
+  const org = (origin || (typeof location !== 'undefined' ? location.origin : '')).replace(/\/$/, '');
+  const box = (e: TplEl, extra: string) => `position:absolute;left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;height:${e.h}mm;${extra}`;
+  const parts = t.elements.map(e => {
+    if (e.type === 'text') {
+      const just = e.align === 'right' ? 'flex-end' : e.align === 'center' ? 'center' : 'flex-start';
+      return `<div style="${box(e, `display:flex;align-items:center;justify-content:${just};overflow:hidden;white-space:nowrap;line-height:1;font-family:Arial,Helvetica,sans-serif;font-size:${e.font ?? 8}pt;font-weight:${e.bold ? 700 : 400};font-style:${e.italic ? 'italic' : 'normal'};text-decoration:${e.underline ? 'underline' : 'none'};color:${e.color ?? '#000000'};${e.bg ? 'background:' + e.bg + ';' : ''}`)}">${esc(fillPlaceholders(e.text ?? '', rec, shopName))}</div>`;
+    }
+    if (e.type === 'barcode') {
+      const m = code128Widths(rec.code).reduce((a, b) => a + b, 0);
+      let d = 1; let ok = false; for (let k = 4; k >= 1; k--) if (m * k * 0.125 + 2 * Math.max(10 * k * 0.125, 1.5) <= e.w) { d = k; ok = true; break; }
+      if (!ok) warn.push(`The barcode box (${e.w} mm) is too narrow for this code. Make it wider.`); else if (d === 1) warn.push('Bars are 1 dot thin here. Do a test scan before printing many.');
+      dots = d; barW = m * d * 0.125;
+      return `<div style="${box(e, 'display:flex;justify-content:center;align-items:flex-start;overflow:hidden;line-height:0')}">${barcodeSVG(rec.code, d * 0.125, Math.max(3, e.h))}</div>`;
+    }
+    if (e.type === 'qr') {
+      let svg = ''; const side = Math.min(e.w, e.h);
+      try { svg = qrSVG(`${org}/d/${encodeURIComponent(rec.code)}`, side); } catch { warn.push('The QR link is too long to print.'); }
+      return `<div style="${box(e, 'line-height:0;overflow:hidden')}">${svg}</div>`;
+    }
+    if (e.type === 'logo') return `<img alt="" src="/logo.png" style="${box(e, 'object-fit:contain')}">`;
+    if (e.type === 'image') return e.src ? `<img alt="" src="${e.src}" style="${box(e, 'object-fit:contain')}">` : '';
+    if (e.type === 'line') return `<div style="${box({ ...e, h: 0 }, `border-top:0.3mm solid ${e.color ?? '#000000'}`)}"></div>`;
+    if (e.type === 'rect') return `<div style="${box(e, `border:0.3mm solid ${e.color ?? '#000000'};box-sizing:border-box;${e.bg ? 'background:' + e.bg + ';' : ''}`)}"></div>`;
+    return `<div style="${box(e, `border-radius:${Math.min(e.w, e.h) / 4}mm;background:${e.bg || e.color || '#000000'}`)}"></div>`; // shape: filled rounded box
+  });
+  const html = `<div class="lbl" style="display:block;position:relative;overflow:hidden;padding:0;width:${t.w}mm;height:${t.h}mm;border-radius:${t.radius}mm;${t.border ? 'outline:0.2mm solid #000;outline-offset:-0.3mm;' : ''}">${parts.join('')}</div>`;
+  return { html, warn, dots, barW };
+}
+
 export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: string, qr?: QrOpts | null, linkOrigin?: string | null): { html: string; warn: string[]; dots: number; barW: number } {
+  if (p.tpl) return templateHTML(rec, p.tpl, shopName, qr?.origin ?? linkOrigin ?? '');
   if (qr && qr.origin && qr.mm > 0 && qr.mm + 20 <= p.w) {
     const gap = 1;
     const left = labelHTML(rec, { ...cfg, border: false }, { ...p, w: +(p.w - qr.mm - gap).toFixed(2) }, shopName, null, linkOrigin);
