@@ -468,3 +468,7 @@ button.addphoto:hover{background:#dff0e6}
 button.addphoto:disabled{opacity:.6;cursor:wait}
 .customlabel{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f6faf7}
 .cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
+.bigbc{margin-top:10px;padding:14px 16px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:center}
+.bigbc-svg{height:110px;max-width:560px;margin:0 auto}
+.bigbc-svg svg{display:block}
+.bigbc-txt{margin-top:6px;font-family:var(--mono,ui-monospace,Menlo,Consolas,monospace);font-weight:700;font-size:20px;letter-spacing:3px;color:#000;word-break:break-all}
