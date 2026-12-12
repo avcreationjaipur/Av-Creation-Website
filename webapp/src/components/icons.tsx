@@ -24,6 +24,8 @@ const P: Record<string, string> = {
   trophy: 'M8 4h8v6a4 4 0 01-8 0zM8 6H4v1a4 4 0 004 4M16 6h4v1a4 4 0 01-4 4M12 14v4M8 20h8',
   help: 'M4 14v-2a8 8 0 0116 0v2M4 14h3v5H4zM17 14h3v5h-3z',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  chev: 'M6 9l6 6 6-6',
+  lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
   logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
 };
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
