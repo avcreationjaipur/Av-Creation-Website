@@ -58,12 +58,7 @@ export default async function Dashboard() {
       <section className="page dash">
         <div className="hero">
           <div className="hero-txt"><h2>Welcome Back, {s.name}!</h2><p>Smart Barcode • Smart Inventory • Smart Business</p></div>
-          <svg className="hero-art" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            <g fill="none" stroke="#c9a85c" strokeWidth="1.2" opacity=".55">
-              <path d="M20 110V70h30v40M30 70c0-14 10-14 10-28 0 14 10 14 10 28M60 110V60h40v50M70 60c0-18 10-18 10-36 0 18 10 18 10 36M110 110V76h30v34M170 110V50h60v60M180 50c0-22 20-22 20-44 0 22 20 22 20 44M240 110V66h36v44M285 110V72h28v38M320 110V58h40v50M330 58c0-16 10-16 10-32 0 16 10 16 10 32M370 110V80h30v30" />
-              <path d="M80 110v-18a8 8 0 0116 0v18M190 110v-24a10 10 0 0120 0v24M335 110v-18a8 8 0 0116 0v18" />
-            </g>
-          </svg>
+          <img className="hero-photo" src="/hero-art.webp" alt="" aria-hidden="true" />
           <div className="hero-brand"><b>AV Creation</b><span>Tradition Meets Technology</span></div>
           <div className="hero-date"><Icon name="records" size={20} /><div><b>{dateStr}</b><span>{weekday}</span></div></div>
         </div>
