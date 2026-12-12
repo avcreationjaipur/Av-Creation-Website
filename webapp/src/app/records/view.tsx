@@ -1,4 +1,5 @@
 'use client';
+import { printReport } from '@/lib/report-print';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
@@ -37,6 +38,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
     const r = await fetch('/api/records?code=' + dlg.rec.code, { method: 'DELETE' });
     if (r.ok) { say('Deleted ' + dlg.rec.code); setDlg(null); load(); } else say((await r.json()).error);
   }
+  function printPdf() { printReport('Saved Codes', ['Code', 'Item', 'Month / Year', 'Serial', 'Rate', 'MRP', 'Stock'], all.map(r => [r.code, r.itemName, r.month + '/' + r.year, r.serial, r.rate == null ? '•••' : formatINR(r.rate), r.mrp ? formatINR(r.mrp) : '', r.stock]), 'AV Creation'); }
   function exportCsv() {
     const head = ['Code', 'Item code', 'Item', 'Month', 'Year', 'Serial', 'Rate code', 'Last rate', 'MRP', 'Stock', 'Created', 'Device'];
     const lines = [head, ...all.map(r => [r.code, r.itemCode, r.itemName, r.month, r.year, r.serial, r.rateCode, r.rate ?? '', r.mrp ?? '', r.stock, r.createdAt, r.device ?? ''])];
@@ -54,6 +56,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
           <label htmlFor="rCopies" style={{ fontSize: 13, color: 'var(--muted)' }}>Copies</label>
           <input id="rCopies" inputMode="numeric" maxLength={4} style={{ width: 70 }} value={copies} onChange={e => setCopies(e.target.value.replace(/\D/g, ''))} />
           <button className="btn btn-primary btn-sm" disabled={!sel.size} onClick={() => printRows(recs.filter(r => sel.has(r.code)))}>Print selected ({sel.size})</button>
+          <button className="btn btn-outline btn-sm" onClick={printPdf}>Print / PDF</button>
           <button className="btn btn-outline btn-sm" onClick={exportCsv}>Export CSV</button>
         </div>
       </div>

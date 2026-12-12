@@ -30,6 +30,8 @@ Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). 
 - Users & Roles screen (Owner only: add user, change role, switch off, reset password) and "My password" in Settings: new, not tested in a browser. Sessions now re-check the database, so a switched-off user is blocked at once.
 - Old tool backup: not needed (fresh start, decided by the shop owner).
 
+- Print / PDF button on Stock and Saved Codes (browser print dialog → Save as PDF, A4 landscape; respects the filters and hidden rates): new, not tested in a browser.
+
 ## Known differences from the old tool (intentional)
 - Item add/remove needs Owner/Admin.
 - Data lives in MySQL on the server (replaces Google Sheet sync).

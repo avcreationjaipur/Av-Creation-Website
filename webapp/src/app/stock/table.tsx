@@ -1,4 +1,5 @@
 'use client';
+import { printReport } from '@/lib/report-print';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES } from '@/lib/core/coding';
 
@@ -34,6 +35,7 @@ export function StockView({ canWrite, initialCode }: { canWrite: boolean; initia
 
   const items = useMemo(() => [...new Map(rows.map(r => [r.itemCode, r.itemName] as [string, string])).entries()], [rows]);
   const shown = rows.filter(r => (!onlyIn || r.stock > 0) && (!itemF || r.itemCode === itemF) && (!q || r.code.includes(q.toUpperCase()) || r.itemName.toLowerCase().includes(q.toLowerCase())));
+  function printPdf() { printReport('Stock', ['Code', 'Item', 'Month / Year', 'Serial', 'In', 'Out', 'Stock'], shown.map(r => [r.code, r.itemName, r.month + '/' + r.year, r.serial, r.in, r.out, r.stock]), 'AV Creation'); }
   function exportCsv() {
     const lines = [['Code', 'Item', 'Month', 'Year', 'Serial', 'In', 'Out', 'Stock'], ...shown.map(r => [r.code, r.itemName, r.month, r.year, r.serial, r.in, r.out, r.stock])];
     const blob = new Blob([lines.map(l => l.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' });
@@ -78,7 +80,8 @@ export function StockView({ canWrite, initialCode }: { canWrite: boolean; initia
           <input placeholder="Search code or item" style={{ maxWidth: 280 }} value={q} onChange={e => setQ(e.target.value)} />
           <select style={{ maxWidth: 200 }} value={itemF} onChange={e => setItemF(e.target.value)}><option value="">All items</option>{items.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
           <label className="check"><input type="checkbox" checked={onlyIn} onChange={e => setOnlyIn(e.target.checked)} /> Only items in stock</label>
-          <button className="btn btn-outline btn-sm" style={{ marginLeft: 'auto' }} onClick={exportCsv}>Export CSV</button>
+          <button className="btn btn-outline btn-sm" style={{ marginLeft: 'auto' }} onClick={printPdf}>Print / PDF</button>
+          <button className="btn btn-outline btn-sm" onClick={exportCsv}>Export CSV</button>
         </div>
         <div className="tbl-wrap"><table className="stack"><thead><tr><th>Code</th><th>Item</th><th>Month / Year</th><th>Serial</th><th className="num">In</th><th className="num">Out</th><th className="num">Stock</th></tr></thead>
           <tbody>{shown.map(r => (
