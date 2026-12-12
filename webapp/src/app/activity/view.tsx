@@ -29,6 +29,7 @@ const TABS: [Tab, string][] = [['all', 'Activity Logs'], ['barcode', 'Barcode Hi
 const isDel = (a: string) => a.endsWith('.delete') || a === 'stock.reverse';
 const isSec = (a: string) => a.endsWith('.fail') || a === 'password.change' || a === 'pin.change' || a === 'roles.scanOnlyRoles' || a === 'roles.lastRateOnlyRoles' || a === 'rates.roles';
 const inTab = (t: Tab, a: string) => t === 'all' || (t === 'barcode' && (a.startsWith('record.') || a.startsWith('bulk.') || a === 'label.print')) || (t === 'stock' && a.startsWith('stock.')) || (t === 'login' && a.startsWith('login.')) || (t === 'deleted' && isDel(a)) || (t === 'security' && isSec(a));
+const shownUser = (r: Row) => { if (r.user !== '—') return r.user; try { const l = JSON.parse(r.detail ?? '{}').loginId; return l ? String(l) : '—'; } catch { return '—'; } };
 const initials = (n: string) => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
 const MODICON: Record<string, string> = { Login: 'lock', Security: 'shield', Barcodes: 'generate', Scan: 'scan', Stock: 'stock', Items: 'items', Users: 'users', Settings: 'settings', Other: 'activity' };
 
@@ -73,7 +74,7 @@ export function ActivityView() {
         <p className="sub">Entries cannot be edited or deleted. Showing up to 2000 entries for the dates chosen; times are India time.</p>
         {err && <div className="msg error show">{err}</div>}
         <div className="tbl-wrap"><table className="stack"><thead><tr><th>Date &amp; Time</th><th>User</th><th>Module</th><th>Action</th><th>Details</th><th>IP Address</th></tr></thead>
-          <tbody>{slice.map(r => <tr key={r.id} className={sel?.id === r.id ? 'sel' : ''} onClick={() => setSel(r)} style={{ cursor: 'pointer' }}><td data-l="When">{when(r.createdAt)}</td><td data-l="User"><span className="av-mini">{initials(r.user)}</span> {r.user}</td><td data-l="Module"><Icon name={MODICON[modOf(r.action)] ?? 'activity'} size={15} /> {modOf(r.action)}</td>
+          <tbody>{slice.map(r => <tr key={r.id} className={sel?.id === r.id ? 'sel' : ''} onClick={() => setSel(r)} style={{ cursor: 'pointer' }}><td data-l="When">{when(r.createdAt)}</td><td data-l="User"><span className="av-mini">{initials(shownUser(r))}</span> {shownUser(r)}</td><td data-l="Module"><Icon name={MODICON[modOf(r.action)] ?? 'activity'} size={15} /> {modOf(r.action)}</td>
             <td data-l="Action"><span className={'pill ' + (bad(r.action) ? 'rose' : 'green')}>{label(r.action)}</span></td><td data-l="Details" className="mono">{short(r.detail)}</td><td data-l="IP" className="mono">{r.ip ?? '—'}</td></tr>)}
             {!slice.length && <tr className="empty-row"><td colSpan={6}>{loaded ? 'No activity for these filters.' : 'Loading…'}</td></tr>}</tbody></table></div>
         <div className="pager"><span>Showing {shown.length ? (cur - 1) * PER + 1 : 0} to {Math.min(cur * PER, shown.length)} of {shown.length} entries</span>

@@ -98,7 +98,7 @@ export function Designer({ initial, canEdit, onSaved }: { initial: Template; can
           <p className="hint">Drag an element to move it, drag its pink corner to resize. Arrow keys nudge by 0.5 mm.</p>
         </div>
         <div className="card dz-canvas">
-          <div className="dz-bar">{tb('refresh', 'Undo (Ctrl+Z)', undo, !past.current.length)}{tb('refresh', 'Redo (Ctrl+Y)', redo, !future.current.length)}<span className="sep" />{tb('copy', 'Duplicate', dup, !el)}{tb('trash', 'Delete', remove, !el)}<span className="sep" />
+          <div className="dz-bar">{tb('refresh', 'Undo (Ctrl+Z)', undo, !past.current.length)}<button type="button" className="iconbtn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled={!future.current.length} onClick={redo}><span style={{ display: 'inline-flex', transform: 'scaleX(-1)' }}><Icon name="refresh" size={17} /></span></button><span className="sep" />{tb('copy', 'Duplicate', dup, !el)}{tb('trash', 'Delete', remove, !el)}<span className="sep" />
             <button type="button" className="iconbtn" title="Align left" disabled={!el} onClick={() => alignTo('l')}>⇤</button><button type="button" className="iconbtn" title="Center" disabled={!el} onClick={() => alignTo('c')}>↔</button><button type="button" className="iconbtn" title="Align right" disabled={!el} onClick={() => alignTo('r')}>⇥</button>{tb('bulk', 'Bring to front', front, !el)}
             <span className="grow" />{tb('minus', 'Zoom out', () => setZoom(z => Math.max(0.5, +(z - 0.25).toFixed(2))))}<b className="zoomv">{Math.round(zoom * 100)}%</b>{tb('plus', 'Zoom in', () => setZoom(z => Math.min(2.5, +(z + 0.25).toFixed(2))))}</div>
           <div className="dz-stage" ref={wrap}>

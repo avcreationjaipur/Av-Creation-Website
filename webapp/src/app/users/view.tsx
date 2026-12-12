@@ -99,7 +99,7 @@ export function UsersView() {
       <div className="fields">
         <div className="field"><label htmlFor="uName">Name</label><input id="uName" maxLength={60} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></div>
         <div className="field"><label htmlFor="uLogin">Mobile (login ID)</label><input id="uLogin" inputMode="numeric" maxLength={32} value={f.loginId} onChange={e => setF({ ...f, loginId: e.target.value })} /></div>
-        <div className="field"><label htmlFor="uEmail">Email (optional)</label><input id="uEmail" type="email" maxLength={120} value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></div>
+        <div className="field"><label htmlFor="uEmail">Email (optional)</label><input id="uEmail" autoComplete="off" type="email" maxLength={120} value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></div>
         <div className="field"><label htmlFor="uRole">Role</label><select id="uRole" value={f.role} onChange={e => setF({ ...f, role: e.target.value })}><option value="ADMIN">Admin</option><option value="STAFF">Staff</option><option value="VIEWER">Viewer</option>{roles.map(r => <option key={r.name}>{r.name}</option>)}</select></div>
         <div className="field"><label htmlFor="uPass">Password <small>(8+ characters)</small></label><input id="uPass" type="text" autoComplete="off" maxLength={100} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></div>
       </div></Modal>}
@@ -114,5 +114,5 @@ function EditUser({ u, roles, onClose, onSave }: { u: U; roles: CR[]; onClose: (
   return <Modal title={'Edit – ' + u.name} buttons={[{ text: 'Cancel', onClick: onClose }, { text: 'Save', cls: 'btn-primary', onClick: () => onSave({ name, role, email }) }]}>
     <div className="fields"><div className="field"><label htmlFor="eName">Name</label><input id="eName" maxLength={60} value={name} onChange={e => setName(e.target.value)} /></div>
       <div className="field"><label htmlFor="eRole">Role</label><select id="eRole" value={role} onChange={e => setRole(e.target.value)}><option value="ADMIN">Admin</option><option value="STAFF">Staff</option><option value="VIEWER">Viewer</option>{roles.map(r => <option key={r.name}>{r.name}</option>)}</select></div>
-      <div className="field"><label htmlFor="eMail">Email</label><input id="eMail" type="email" maxLength={120} value={email} onChange={e => setEmail(e.target.value)} /></div></div></Modal>;
+      <div className="field"><label htmlFor="eMail">Email</label><input id="eMail" autoComplete="off" type="email" maxLength={120} value={email} onChange={e => setEmail(e.target.value)} /></div></div></Modal>;
 }

@@ -54,10 +54,10 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
     <div className="g2" style={{ alignItems: 'start' }}>
       <div className="card" hidden={H('business')}><h2>Business Profile</h2><p className="sub">Saved for your records. The shop name above is the one printed on labels.</p>
         <div className="fields">
-          <div className="field"><label htmlFor="bGst">GSTIN</label><input id="bGst" maxLength={20} disabled={dis} value={biz.gstin} onChange={e => setBiz({ ...biz, gstin: e.target.value.toUpperCase() })} /></div>
-          <div className="field"><label htmlFor="bMob">Mobile</label><input id="bMob" inputMode="tel" maxLength={20} disabled={dis} value={biz.mobile} onChange={e => setBiz({ ...biz, mobile: e.target.value })} /></div>
-          <div className="field"><label htmlFor="bMail">Email</label><input id="bMail" type="email" maxLength={80} disabled={dis} value={biz.email} onChange={e => setBiz({ ...biz, email: e.target.value })} /></div>
-          <div className="field"><label htmlFor="bAdr">Address</label><input id="bAdr" maxLength={160} disabled={dis} value={biz.address} onChange={e => setBiz({ ...biz, address: e.target.value })} /></div>
+          <div className="field"><label htmlFor="bGst">GSTIN</label><input id="bGst" autoComplete="off" name="biz-bGst" maxLength={20} disabled={dis} value={biz.gstin} onChange={e => setBiz({ ...biz, gstin: e.target.value.toUpperCase() })} /></div>
+          <div className="field"><label htmlFor="bMob">Mobile</label><input id="bMob" autoComplete="off" name="biz-bMob" inputMode="tel" maxLength={20} disabled={dis} value={biz.mobile} onChange={e => setBiz({ ...biz, mobile: e.target.value })} /></div>
+          <div className="field"><label htmlFor="bMail">Email</label><input id="bMail" autoComplete="off" name="biz-bMail" type="email" maxLength={80} disabled={dis} value={biz.email} onChange={e => setBiz({ ...biz, email: e.target.value })} /></div>
+          <div className="field"><label htmlFor="bAdr">Address</label><input id="bAdr" autoComplete="off" name="biz-bAdr" maxLength={160} disabled={dis} value={biz.address} onChange={e => setBiz({ ...biz, address: e.target.value })} /></div>
         </div>
         {canEdit && <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => put({ business: biz }, 'Business profile saved.')}>Save</button>}
         <Later>Logo upload (labels abhi AV Creation logo hi use karte hain)</Later></div>
