@@ -4,7 +4,7 @@
 | Sign-in + PIN lock | `/login`, roles | scaffold (PIN lock → re-auth for rate chart: TODO) |
 | Dashboard | `/dashboard`, `/api/dashboard` | basic counts |
 | Generate | `/generate`, `/api/records` (+ `?next=` serial), `/api/stock` | scaffold: generate, auto/manual serial, MRP, separate "Add to stock", barcode |
-| Decode | `/api/decode` | API only, UI TODO |
+| Decode | `/decode`, `/api/decode` | page written (untested build) |
 | Stock | `/api/stock` GET | API only, UI TODO |
 | Bulk print (+MRP column) | – | TODO (needs label engine port) |
 | Records | `/api/records` GET | API only, UI TODO |
