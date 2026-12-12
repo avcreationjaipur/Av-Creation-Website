@@ -33,7 +33,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
   const [open, setOpen] = useState(false);
   const [scan, setScan] = useState('');
   const [cam, setCam] = useState(false);
-  const onScan = useCallback((c: string) => { setCam(false); router.push('/decode?code=' + encodeURIComponent(extractCode(c))); }, [router]);
+  const onScan = useCallback((c: string) => { setCam(false); router.push('/decode?code=' + encodeURIComponent(extractCode(c)) + '&t=' + Date.now()); }, [router]);
   const [unlocked, setUnlocked] = useState(false); const [askPin, setAskPin] = useState(false); const [defPin, setDefPin] = useState(false);
   const poll = useCallback(async () => { try { const r = await fetch('/api/pin'); if (r.ok) { const j = await r.json(); setUnlocked(j.unlocked); setDefPin(j.defaultPin); } } catch { /* offline */ } }, []);
   useEffect(() => { poll(); const t = setInterval(poll, 15000); const f = () => setAskPin(true); const sc = () => setCam(true); window.addEventListener('av:askpin', f); window.addEventListener('av:scan', sc); return () => { clearInterval(t); window.removeEventListener('av:askpin', f); window.removeEventListener('av:scan', sc); }; }, [poll]);
@@ -45,7 +45,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const now = Date.now();
-      if (e.key === 'Enter') { const c = buf; buf = ''; if (/^[A-Za-z0-9]{6,40}$/.test(c)) { e.preventDefault(); router.push('/decode?code=' + encodeURIComponent(c.toUpperCase())); } return; }
+      if (e.key === 'Enter') { const c = buf; buf = ''; if (/^[A-Za-z0-9]{6,40}$/.test(c)) { e.preventDefault(); router.push('/decode?code=' + encodeURIComponent(c.toUpperCase()) + '&t=' + Date.now()); } return; }
       if (e.key.length !== 1) return;
       if (now - last > 80) buf = '';
       buf += e.key; last = now;
@@ -78,7 +78,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
           <div className="top-right">
             <label className="searchpill"><Icon name="search" size={18} /><input className="quickscan" placeholder="Scan / Type Code" autoComplete="off" spellCheck={false} aria-label="Scan or type an item code" value={scan}
               onChange={e => setScan(extractCode(e.target.value))}
-              onKeyDown={e => { if (e.key === 'Enter' && scan.trim()) { router.push('/decode?code=' + encodeURIComponent(scan.trim())); setScan(''); } }} />
+              onKeyDown={e => { if (e.key === 'Enter' && scan.trim()) { router.push('/decode?code=' + encodeURIComponent(scan.trim()) + '&t=' + Date.now()); setScan(''); } }} />
               <button type="button" className="pillscan" title="Scan with camera" aria-label="Scan with camera" onClick={() => setCam(true)}><Icon name="scan" size={18} /></button></label>
             {!scanOnly && <Link className="bell" href="/current-stock?status=low" title={low ? low + ' low-stock items' : 'No low-stock items'} aria-label="Low stock alerts"><Icon name="alert" size={20} />{low > 0 && <i title={String(low)} />}</Link>}
             <div className="usermenu">
