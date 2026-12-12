@@ -1,4 +1,5 @@
 'use client';
+import { ymd, IST, DAY } from '@/lib/format';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/icons';
@@ -16,8 +17,6 @@ interface Data {
   byItem: { name: string; codes: number; pieces: number; mrp: number; rate: number | null }[];
   byDesign: { name: string; pieces: number }[]; top: { name: string; qty: number }[]; low: { code: string; name: string; stock: number; min: number }[];
 }
-const IST = 5.5 * 3600 * 1000, DAY = 86400000;
-const ymd = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
 
 function Bars({ days }: { days: { label: string; codes: number }[] }) {
   const max = Math.max(1, ...days.map(d => d.codes)); const W = 640, H = 170, L = 30, B = 24, w = (W - L - 8) / Math.max(1, days.length);

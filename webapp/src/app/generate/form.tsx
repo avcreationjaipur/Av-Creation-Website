@@ -1,4 +1,5 @@
 'use client';
+import { whenShort as when } from '@/lib/format';
 import { YearPicker } from '@/components/YearPicker';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES, barcodeSVG, encodeRate, generateCode, mapFromKey, isValidRate, isValidSerial, SERIAL_MAX_DIGITS, pad } from '@/lib/core/coding';
@@ -11,7 +12,6 @@ import { formatINR } from '@/lib/core/helpers';
 
 interface Saved extends LabelRec { itemCode: string; rateCode: string }
 interface Recent { code: string; itemName: string; month: string; year: string; serial: string; mrp: number | null; stock: number; createdAt: string }
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
 
 export function GenerateForm({ items, canCreate, canStock, canDelete }: { items: { code: string; name: string }[]; canCreate: boolean; canStock: boolean; canDelete: boolean }) {
   const now = new Date(), thisYear = now.getFullYear();

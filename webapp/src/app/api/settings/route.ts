@@ -6,7 +6,7 @@ import { getRateKey, addKeyVersion } from '@/lib/rate-key';
 import { DEFAULT_KEY, mapFromKey } from '@/lib/core/coding';
 import { canS } from '@/lib/auth/roles';
 import { pinConfig, setPinOptions, rateRoles, setRateRoles, RATE_ROLE_CHOICES, scanOnlyRoles, lastRateOnlyRoles, setRoleList } from '@/lib/auth/pin';
-import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, presetPageW, QR_SIZES, validTemplate, type Preset, type Template } from '@/lib/core/label';
+import { BUILTIN_PRESETS, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, presetPageW, QR_SIZES, validTemplate, type Preset, type Template } from '@/lib/core/label';
 
 const KEYS = ['shopName', 'defaultPreset', 'customPresets', 'label', 'qr', 'linkBarcode', 'templates', 'business'] as const;
 

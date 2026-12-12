@@ -28,12 +28,15 @@ export async function getSession(): Promise<Session | null> {
     // Always trust the database for role / active, so a deactivated user or a role change takes effect at once.
     const u = await db.user.findUnique({ where: { id: String(payload.uid) }, select: { id: true, name: true, role: true, active: true, customRole: true } });
     if (!u || !u.active) return null;
-    const so = u.role !== 'OWNER' && (await scanOnlyRoles()).includes(u.role); const lo = u.role !== 'OWNER' && (so || (await lastRateOnlyRoles()).includes(u.role));
+    if (u.role === 'OWNER') return { uid: u.id, name: u.name, role: 'OWNER', scanOnly: false, lastRateOnly: false, scanner: false, perms: null, free: false, roleName: u.customRole };
+    // the role's screen modes and permissions are read together (one round trip instead of three)
+    const [so0, lo0, cr, o] = await Promise.all([scanOnlyRoles(), lastRateOnlyRoles(), u.customRole ? db.customRole.findUnique({ where: { name: u.customRole } }) : null, u.customRole ? null : builtinOverride(u.role)]);
+    const so = so0.includes(u.role), lo = so || lo0.includes(u.role);
     let perms: Permission[] | null = null; let free = false;
-    if (u.customRole && u.role !== 'OWNER') { const cr = await db.customRole.findUnique({ where: { name: u.customRole } }); if (cr) { try { perms = (JSON.parse(cr.perms) as Permission[]).filter(x => x !== 'user.manage'); } catch { perms = []; } } else perms = ['record.read']; }
-    else if (u.role !== 'OWNER') { const o = await builtinOverride(u.role); if (o) { perms = o; free = true; } } // Owner ticked this built-in role's permissions
+    if (u.customRole) { if (cr) { try { perms = (JSON.parse(cr.perms) as Permission[]).filter(x => x !== 'user.manage'); } catch { perms = []; } } else perms = ['record.read']; }
+    else if (o) { perms = o; free = true; } // Owner ticked this built-in role's permissions
     // A role made with the "scan only" marker: only the Decode screen, with the full product details and its Last Rate.
-    const scanner = u.role !== 'OWNER' && !!(perms as string[] | null)?.includes('scan.only');
+    const scanner = !!(perms as string[] | null)?.includes('scan.only');
     return { uid: u.id, name: u.name, role: u.role as Role, scanOnly: so || scanner, lastRateOnly: scanner ? false : lo, scanner, perms, free, roleName: u.customRole };
   } catch { return null; }
 }

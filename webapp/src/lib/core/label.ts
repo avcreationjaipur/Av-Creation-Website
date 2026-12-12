@@ -4,6 +4,7 @@
  */
 import { MONTH_NAMES, barcodeSVG, code128Widths } from './coding.ts';
 import { qrSVG } from './qr.ts';
+import { int } from './helpers.ts';
 
 export interface Preset { id: string; w: number; h: number; cols: number; gap: number; margin: number; tpl?: Template }
 export const BUILTIN_PRESETS: Preset[] = [
@@ -47,7 +48,6 @@ export function mergeLabelCfg(c: Record<string, unknown> | null | undefined): La
 
 export const ptToMm = (pt: number): number => pt * 0.3528;
 const num = (v: unknown, d = 0): number => { const x = parseFloat(String(v)); return Number.isFinite(x) ? x : d; };
-const int = (v: unknown, d = 0): number => { const x = parseInt(String(v), 10); return Number.isFinite(x) ? x : d; };
 export const q8 = (mm: unknown): number => Math.round(num(mm) * 8) / 8;
 const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 export const fmtMrp = (v: unknown): string => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });

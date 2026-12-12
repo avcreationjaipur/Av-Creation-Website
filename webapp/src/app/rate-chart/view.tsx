@@ -15,7 +15,7 @@ import { formatINR } from '@/lib/core/helpers';
 export function ChartView({ unlocked, blocked, isOwner }: { unlocked: boolean; blocked: boolean; isOwner: boolean }) {
   const [rkey, setRkey] = useState(DEFAULT_KEY); const [draft, setDraft] = useState<string[]>(DEFAULT_KEY.split('')); const [editK, setEditK] = useState(false); const [kmsg, setKmsg] = useState(''); const [kbusy, setKbusy] = useState(false);
   useEffect(() => { fetch('/api/settings').then(r => r.ok ? r.json() : null).then(j => { if (j && mapFromKey(j.rateKey)) { setRkey(j.rateKey); setDraft(j.rateKey.split('')); } }); }, []);
-  const [vers, setVers] = useState<KV[]>([]); const [fk, setFk] = useState(''); const [openV, setOpenV] = useState<number | null>(null);
+  const [vers, setVers] = useState<KV[]>([]); const [fk, setFk] = useState('');
   const loadVers = () => { fetch('/api/rate-key').then(r => r.ok ? r.json() : null).then(j => { if (j) setVers(j.versions); }); };
   useEffect(() => { if (unlocked) loadVers(); }, [unlocked]);
   const rmap = useMemo(() => mapFromKey(rkey)!, [rkey]);

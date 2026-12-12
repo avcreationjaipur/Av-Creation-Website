@@ -12,9 +12,9 @@ import { stockTotals, stockOf, formatINR } from '@/lib/core/helpers';
 import { branchScope } from '@/lib/branch';
 import { LiveClock } from '@/components/LiveClock';
 import { TvMode } from '@/components/TvMode';
+import { IST, DAY } from '@/lib/format';
 export const dynamic = 'force-dynamic';
 
-const IST = 5.5 * 3600 * 1000, DAY = 86400000;
 const dayKey = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
 const startOfDay = (d: Date) => { const n = d.getTime() + IST; return new Date(n - (n % DAY) - IST); };
 const startOfTodayIST = () => { const n = Date.now() + IST; return new Date(n - (n % DAY) - IST); };

@@ -4,8 +4,8 @@ import { ratesVisible } from '@/lib/auth/pin';
 import { stockTotals, stockOf } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
 import { branchScope } from '@/lib/branch';
+import { IST, DAY } from '@/lib/format';
 
-const IST = 5.5 * 3600 * 1000, DAY = 86400000;
 const key = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
 const startOf = (ymd: string) => new Date(Date.parse(ymd + 'T00:00:00Z') - IST); // IST midnight
 

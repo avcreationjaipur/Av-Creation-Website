@@ -1,4 +1,5 @@
 'use client';
+import { when } from '@/lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
 
@@ -6,7 +7,6 @@ interface Counts { items: number; designs: number; records: number; stockMoves: 
 interface Snap { id: string; createdAt: string; kind: string; counts: Counts | null; size: number }
 interface Plan { items: number; designs: number; locations: number; roles: number; records: number; stockMoves: number }
 const KIND: Record<string, string> = { auto: 'Automatic (daily)', manual: 'Manual', 'before-restore': 'Safety copy before a restore' };
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
 const kb = (n: number) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 
 /** Owner only: daily automatic backup, backup now, download, and a SAFE restore that only adds what is missing. */

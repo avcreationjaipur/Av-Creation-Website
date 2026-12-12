@@ -1,4 +1,5 @@
 'use client';
+import { initials } from '@/lib/format';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/Modal';
 import { Icon } from '@/components/icons';
@@ -10,7 +11,6 @@ interface CR { name: string; baseRole: string; perms: Permission[]; users: numbe
 interface Log { id: string; action: string; createdAt: string; user: string; ip?: string | null; device?: string | null; detail: string | null }
 const BUILTIN = { OWNER: 'Owner', ADMIN: 'Admin', STAFF: 'Staff', VIEWER: 'Viewer' } as const;
 const roleOf = (u: U) => u.customRole ?? BUILTIN[u.role];
-const initials = (n: string) => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
 const when = (iso: string | null) => iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }) : 'never';
 const LOGIN_LABEL: Record<string, string> = { 'login.ok': 'Signed in', 'login.fail': 'Wrong password tried' };
 const SUGGEST = ['Purchase', 'Stock', 'Barcode', 'Sales', 'Reports', 'Operator'];

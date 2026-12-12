@@ -1,4 +1,5 @@
 'use client';
+import { when } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
 import { templateHTML, type Template } from '@/lib/core/label';
 import { useLabelSettings } from '@/lib/label-client';
@@ -7,7 +8,6 @@ import { Designer, SAMPLE, newTemplate } from './designer';
 import { LabelSettingsView } from './view';
 
 interface Hist { id: string; at: string; user: string; count: number; codes: string[] }
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
 
 export function LabelDesignerTabs({ canEdit }: { canEdit: boolean }) {
   const [tab, setTab] = useState<'design' | 'saved' | 'settings' | 'history'>('design');

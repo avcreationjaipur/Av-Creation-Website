@@ -1,4 +1,5 @@
 'use client';
+import { whenShort as when } from '@/lib/format';
 import { extractCode } from '@/lib/core/scan';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES } from '@/lib/core/coding';
@@ -8,7 +9,6 @@ import { Icon } from '@/components/icons';
 
 interface Row { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; hasPhoto: boolean; rate: number | null; mrp: number | null; stock: number; locs: { name: string; qty: number }[] }
 interface Hist { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; reverses: string | null; reversed: boolean; location: string; createdAt: string; before: number; after: number; itemName: string; user: string }
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
 const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 export function StockView({ canWrite, initialCode, initialMode }: { canWrite: boolean; initialCode: string; initialMode?: 'IN' | 'OUT' }) {

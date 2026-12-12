@@ -1,4 +1,5 @@
 'use client';
+import { whenShort as when } from '@/lib/format';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type DecodedCode } from '@/lib/core/coding';
@@ -14,7 +15,6 @@ import { downloadCsv } from '@/lib/csv';
 type Full = Omit<DecodedCode, 'rate'> & { rate: number | null };
 type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; rate: number | null } } | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; hasPhoto?: boolean; mrp: number | null; stock: number; locs?: { name: string; qty: number }[] };
 interface Scan { id: string; at: string; code: string; itemName: string; mrp: number | null }
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
 
 export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: { initial: string; canCreate: boolean; canDelete: boolean; scanOnly?: boolean }) {
   const [v, setV] = useState(initial.toUpperCase());

@@ -21,7 +21,7 @@ export const stockOf = (code: string, totals: Map<string, { in: number; out: num
   return t ? t.in - t.out : 0;
 };
 
-const int = (v: unknown, d = 0): number => { const x = parseInt(String(v), 10); return Number.isFinite(x) ? x : d; };
+export const int = (v: unknown, d = 0): number => { const x = parseInt(String(v), 10); return Number.isFinite(x) ? x : d; };
 
 /** Next free serial for item + month + year; keeps the width of the last serial used (3 by default). '' when exhausted. */
 export function nextSerial(records: RecordLike[], itemCode: string, mm: string, yy: string): string {

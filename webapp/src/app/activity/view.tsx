@@ -1,4 +1,5 @@
 'use client';
+import { initials, ymd, DAY } from '@/lib/format';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/icons';
 import { downloadCsv } from '@/lib/csv';
@@ -19,8 +20,6 @@ const modOf = (a: string) => MODULE[a.split('.')[0]] ?? 'Other';
 const bad = (a: string) => a.endsWith('.fail') || a === 'record.delete' || a === 'item.delete' || a === 'stock.reverse';
 const label = (a: string) => LABEL[a] ?? a;
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
-const IST = 5.5 * 3600 * 1000, DAY = 86400000;
-const ymd = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
 const pairs = (d: string | null): [string, string][] => { if (!d) return []; try { return Object.entries(JSON.parse(d) as Record<string, unknown>).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : String(v)]); } catch { return [['detail', d]]; } };
 const short = (d: string | null) => pairs(d).map(([k, v]) => `${k}: ${v}`).join(' · ');
 const PER = 15;
@@ -30,7 +29,6 @@ const isDel = (a: string) => a.endsWith('.delete') || a === 'stock.reverse';
 const isSec = (a: string) => a.endsWith('.fail') || a === 'password.change' || a === 'pin.change' || a === 'roles.scanOnlyRoles' || a === 'roles.lastRateOnlyRoles' || a === 'rates.roles';
 const inTab = (t: Tab, a: string) => t === 'all' || (t === 'barcode' && (a.startsWith('record.') || a.startsWith('bulk.') || a === 'label.print')) || (t === 'stock' && a.startsWith('stock.')) || (t === 'login' && a.startsWith('login.')) || (t === 'deleted' && isDel(a)) || (t === 'security' && isSec(a));
 const shownUser = (r: Row) => { if (r.user !== '—') return r.user; try { const l = JSON.parse(r.detail ?? '{}').loginId; return l ? String(l) : '—'; } catch { return '—'; } };
-const initials = (n: string) => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
 const MODICON: Record<string, string> = { Login: 'lock', Security: 'shield', Barcodes: 'generate', Scan: 'scan', Stock: 'stock', Items: 'items', Users: 'users', Settings: 'settings', Other: 'activity' };
 
 export function ActivityView() {

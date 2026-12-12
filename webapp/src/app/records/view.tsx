@@ -1,4 +1,5 @@
 'use client';
+import { when } from '@/lib/format';
 import { PhotoCell } from '@/components/PhotoCell';
 import Link from 'next/link';
 import { printReport } from '@/lib/report-print';
@@ -10,7 +11,6 @@ import { downloadCsv } from '@/lib/csv';
 import { printLabels, useLabelSettings } from '@/lib/label-client';
 
 interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; printCount: number; hasPhoto?: boolean; rate: number | null; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
 const PER = 10;
 
 export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelete: boolean }) {

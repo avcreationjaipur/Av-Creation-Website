@@ -1,13 +1,12 @@
 /** Bulk print planning – port of bulkPlan() from the original tool, made pure (no DOM, no storage). */
 import { generateCode, isValidRate, isValidSerial, pad, SERIAL_MAX_DIGITS, type CodeParts, type RateMap } from './coding.ts';
-import { parseMrp } from './helpers.ts';
+import { int, parseMrp } from './helpers.ts';
 
 export interface BulkInput { mode: 'range' | 'single'; itemCode: string; month: string | number; year: string | number; from: string; to?: string; rate: string | number; mrp?: string | number; copies: string | number }
 export interface ExistingRec { code: string; itemCode: string; month: string; year: string; serial: string; mrp: number | null }
 export interface BulkRow { code: string; parts: CodeParts; exists?: ExistingRec; clash?: ExistingRec }
 export type BulkPlan = { errs: string[] } | { errs?: undefined; list: BulkRow[]; copies: number; mrp: number | '' };
 
-const int = (v: unknown, d = 0): number => { const x = parseInt(String(v), 10); return Number.isFinite(x) ? x : d; };
 
 export function planBulk(inp: BulkInput, existing: ExistingRec[], map?: RateMap): BulkPlan {
   const single = inp.mode === 'single';
