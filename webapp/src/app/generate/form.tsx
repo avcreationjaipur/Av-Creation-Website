@@ -66,11 +66,11 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
   const p = getPreset(ls, preset || undefined);
   const prev = useMemo(() => shown ? labelHTML(shown, ls.label, p, ls.shopName, qrOpts(ls), linkOrigin(ls)) : null, [shown, ls, p]);
 
-  async function generate() {
+  async function generate(): Promise<Saved | null> {
     setErr([]); setInfo('');
     const res = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: item, month, year, serial, rate, mrp, design }) });
     const j = await res.json();
-    if (!res.ok) { setErr(j.errors ?? [j.error ?? 'Could not save']); return; }
+    if (!res.ok) { setErr(j.errors ?? [j.error ?? 'Could not save']); return null; }
     const rec: Saved = { code: j.code, itemCode: j.itemCode, itemName: j.itemName, month: j.month, year: j.year, serial: j.serial, rateCode: j.rateCode, mrp: j.mrp == null ? null : Number(j.mrp) };
     setSaved(rec);
     let t = `Saved ${j.code}` + (j.mrp ? ` · MRP ₹${Number(j.mrp).toLocaleString('en-IN')}` : '') + '.';
@@ -88,6 +88,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
       choosePhoto(null);
     }
     setInfo(t); setSerialAuto(true); loadSerial(); loadRecent();
+    return rec;
   }
   function another() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); }
   function reset() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); setRate(''); setMrp(''); setDesign(''); setQty('1'); setSerialAuto(true); }
@@ -99,7 +100,17 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
     setInfo(r.ok ? 'Deleted ' + code : j.error ?? 'Could not delete.'); if (r.ok) { if (saved?.code === code) setSaved(null); loadRecent(); loadSerial(); }
   }
   const years = Array.from({ length: 6 }, (_, i) => thisYear - 2 + i);
-  const printRec = (rec: LabelRec, n: number) => printLabels([{ rec, copies: n }], ls, preset || undefined);
+  const printRec = (rec: LabelRec, n: number) => { if (!printLabels([{ rec, copies: n }], ls, preset || undefined)) setErr(['Nothing to print.']); };
+  /** Print / Save-as-PDF: prints the saved code; if the code is not saved yet, saves it first (same as Generate Code) and then prints. */
+  async function printNow(pdf: boolean) {
+    const n = parseInt(copies, 10) || 1;
+    let rec: LabelRec | null = saved;
+    if (!rec) { if (!canCreate) { setErr(['You are not allowed to create codes.']); return; } if (!live) { setErr(['Fill item, month, year, serial and rate first.']); return; } rec = await generate(); if (!rec) return; }
+    if (pdf) setInfo(i => (i ? i + ' ' : '') + 'In the print window choose “Save as PDF” as the printer.');
+    printRec(rec, n);
+  }
+  const [big, setBig] = useState(false);
+  const bigZoom = () => { const w = typeof window === 'undefined' ? 1000 : window.innerWidth; return Math.max(2, Math.min(9, (w * 0.82) / (p.w * 3.78))); };
   return (
     <>
       <div className="two">
@@ -154,6 +165,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
               {allPresets(ls).map(x => <option key={x.id} value={x.id}>{presetName(x)} · {x.cols} across{x.id === ls.defaultPreset ? ' (default)' : ''}</option>)}</select></div></div>
           {prev ? <><div className="preview-stage small" style={{ marginTop: 10 }}><div className="preview-zoom" dangerouslySetInnerHTML={{ __html: prev.html }} /></div>{prev.warn.map(w => <div className="warnline" key={w}>{w}</div>)}</>
             : <p className="sub" style={{ margin: '16px 0' }}>Fill item, month, year, serial and rate to see the label.</p>}
+          <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 10, marginRight: 8 }} disabled={!prev} onClick={() => setBig(true)}>🔍 Preview (big)</button>
           <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 10 }} onClick={() => setShowCustom(v => !v)}>{showCustom ? '▲ Hide label options' : '⚙ Change label (what to print)'}</button>
           {showCustom && (
             <div className="customlabel">
@@ -172,11 +184,11 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
             </div>)}
           <div className="row" style={{ marginTop: 12, alignItems: 'flex-end' }}>
             <div className="field" style={{ width: 110 }}><label htmlFor="gCopies">Labels</label><input id="gCopies" inputMode="numeric" maxLength={4} value={copies} onChange={e => setCopies(e.target.value.replace(/\D/g, ''))} /></div>
-            <button className="btn btn-primary" disabled={!saved} onClick={() => saved && printRec(saved, parseInt(copies, 10) || 1)}><Icon name="print" size={16} /> Print Label</button>
-            <button className="btn btn-soft" disabled={!saved} title="Opens the print window: choose Save as PDF" onClick={() => saved && printRec(saved, parseInt(copies, 10) || 1)}><Icon name="records" size={16} /> Print PDF</button>
+            <button className="btn btn-primary" disabled={!shown} onClick={() => printNow(false)}><Icon name="print" size={16} /> Print Label</button>
+            <button className="btn btn-soft" disabled={!shown} title="Opens the print window: choose Save as PDF" onClick={() => printNow(true)}><Icon name="records" size={16} /> Print PDF</button>
             <button className="btn btn-soft" disabled={!shown} onClick={download}><Icon name="download" size={16} /> Download</button>
           </div>
-          <div className="hint">{saved ? 'Print opens the print window: choose your TVS printer, or “Save as PDF”.' : 'Generate the code first, then print.'}</div>
+          <div className="hint">{saved ? 'Print opens the print window: choose your TVS printer, or “Save as PDF”.' : 'If the code is not saved yet, Print saves it first and then prints.'}</div>
         </div>
       </div>
       <div className="card" style={{ marginTop: 16 }}>
@@ -191,6 +203,20 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
                 {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => del(x.code)}><Icon name="trash" size={16} /></button>}</div></td></tr>))}
             {!recent.length && <tr className="empty-row"><td colSpan={9}>No codes yet.</td></tr>}</tbody></table></div>
       </div>
+      {big && prev && shown && (
+        <div className="modal-bg show" onClick={() => setBig(false)}>
+          <div className="modal" style={{ maxWidth: '96vw', width: 'auto', textAlign: 'center' }} onClick={e => e.stopPropagation()}>
+            <h3>Label preview (scan from screen)</h3>
+            <div style={{ overflow: 'auto', maxHeight: '70vh', background: '#fff', border: '1px solid #dbe6e0', borderRadius: 10, padding: 12, display: 'inline-block', maxWidth: '100%' }}>
+              <div style={{ zoom: bigZoom() }} dangerouslySetInnerHTML={{ __html: prev.html }} />
+            </div>
+            <div className="mono" style={{ fontSize: 22, marginTop: 10, letterSpacing: 2 }}>{shown.code}</div>
+            <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
+              <button className="btn btn-primary" onClick={() => { setBig(false); printNow(false); }}><Icon name="print" size={16} /> Print Label</button>
+              <button className="btn btn-soft" onClick={() => setBig(false)}>Close</button>
+            </div>
+          </div>
+        </div>)}
     </>
   );
 }
