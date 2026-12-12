@@ -102,7 +102,7 @@ export function templateHTML(rec: LabelRec, t: Template, shopName: string, origi
       try { svg = qrSVG(`${org}/d/${encodeURIComponent(rec.code)}`, side); } catch { warn.push('The QR link is too long to print.'); }
       return `<div style="${box(e, 'line-height:0;overflow:hidden')}">${svg}</div>`;
     }
-    if (e.type === 'logo') return `<img alt="" src="/logo.png" style="${box(e, 'object-fit:contain')}">`;
+    if (e.type === 'logo') return `<img alt="" src="/api/logo" style="${box(e, 'object-fit:contain')}">`;
     if (e.type === 'image') return e.src ? `<img alt="" src="${e.src}" style="${box(e, 'object-fit:contain')}">` : '';
     if (e.type === 'line') return `<div style="${box({ ...e, h: 0 }, `border-top:0.3mm solid ${e.color ?? '#000000'}`)}"></div>`;
     if (e.type === 'rect') return `<div style="${box(e, `border:0.3mm solid ${e.color ?? '#000000'};box-sizing:border-box;${e.bg ? 'background:' + e.bg + ';' : ''}`)}"></div>`;

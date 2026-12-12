@@ -62,7 +62,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
   return (
     <div className="app">
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
-        <div className="brand brand-img"><img src="/logo.png" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /><small>Create • Print • Manage</small></div>
+        <div className="brand brand-img"><img src="/api/logo" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /><small>Create • Print • Manage</small></div>
         <nav className="nav">
           {PAGES.filter(p => !p.hidden && (!p.owner || role === 'OWNER') && (!p.admin || role === 'OWNER' || role === 'ADMIN') && (!scanOnly || p.href === '/decode' || p.href === '/settings')).map(p => {
             return [<Link key={p.href} href={p.href} className={path.startsWith(p.href) || p.also?.some(h => path.startsWith(h)) ? 'active' : ''} onClick={() => setOpen(false)}><Icon name={p.ico} size={18} /><span>{p.title}</span>{p.pin && <span className="pin">PIN</span>}</Link>];

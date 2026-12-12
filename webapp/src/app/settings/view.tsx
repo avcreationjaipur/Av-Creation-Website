@@ -1,4 +1,5 @@
 'use client';
+import { LogoCard } from '@/components/LogoCard';
 import { BackupPanel } from '@/components/BackupPanel';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -61,7 +62,7 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
           <div className="field"><label htmlFor="bAdr">Address</label><input id="bAdr" autoComplete="off" name="biz-bAdr" maxLength={160} disabled={dis} value={biz.address} onChange={e => setBiz({ ...biz, address: e.target.value })} /></div>
         </div>
         {canEdit && <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => put({ business: biz }, 'Business profile saved.')}>Save</button>}
-        <Later>Logo upload (labels abhi AV Creation logo hi use karte hain)</Later></div>
+        <LogoCard canEdit={canEdit} /></div>
       <div className="card" hidden={H('system')}><h2>System rules</h2><p className="sub">These are fixed on purpose, to keep stock and codes correct.</p>
         <ul className="rules"><li>Stock can <b>never go below zero</b> (checked per location).</li><li>A code or serial is <b>never reused</b>, even after delete.</li><li>A code that has stock history <b>cannot be deleted</b>; wrong entries are fixed with <b>Reverse</b>.</li><li>Every action is written to the Activity Log with user, time, IP and device.</li><li>Several users can sign in at the same time.</li></ul></div>
       <div className="card" hidden={H('label')}><h2>Barcode &amp; Label</h2><p className="sub">Label size, barcode type, QR, copies and the label designer.</p>
