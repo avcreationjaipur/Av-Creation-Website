@@ -466,3 +466,5 @@ tr.sel td{background:#fde6ed}
 button.addphoto{border:1.5px dashed var(--g6);cursor:pointer;font:inherit;font-size:10px;font-weight:600;color:var(--g8);background:#eef6f1}
 button.addphoto:hover{background:#dff0e6}
 button.addphoto:disabled{opacity:.6;cursor:wait}
+.customlabel{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f6faf7}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}

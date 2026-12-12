@@ -14,7 +14,21 @@ const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-di
 
 export function GenerateForm({ items, canCreate, canStock, canDelete }: { items: { code: string; name: string }[]; canCreate: boolean; canStock: boolean; canDelete: boolean }) {
   const now = new Date(), thisYear = now.getFullYear();
-  const [ls] = useLabelSettings();
+  const [base] = useLabelSettings();
+  // Changes made here apply to this screen only (preview, print, download); they are not saved to Settings.
+  const [ov, setOv] = useState<{ shop?: boolean; item?: boolean; code?: boolean; mrp?: boolean; qr?: boolean; link?: boolean; barH?: string; extra?: string }>({});
+  const ls = useMemo<typeof base>(() => {
+    const L = base.label, barH = parseFloat(ov.barH ?? '');
+    const ex = ov.extra !== undefined ? { show: ov.extra.trim() !== '', text: ov.extra } : null;
+    return {
+      ...base,
+      label: { ...L, shop: { ...L.shop, show: ov.shop ?? L.shop.show }, item: { ...L.item, show: ov.item ?? L.item.show }, code: { ...L.code, show: ov.code ?? L.code.show }, mrp: { ...L.mrp, show: ov.mrp ?? L.mrp.show },
+        ...(barH > 0 ? { barH } : {}), ...(ex ? { line1: { ...L.line1, ...ex } } : {}) },
+      qr: ov.qr === undefined ? base.qr : { show: ov.qr, mm: base.qr?.mm || 12 },
+      linkBarcode: ov.link ?? base.linkBarcode,
+    };
+  }, [base, ov]);
+  const [showCustom, setShowCustom] = useState(false);
   const [item, setItem] = useState(items[0]?.code ?? ''); const [design, setDesign] = useState('');
   const [month, setMonth] = useState(pad(now.getMonth() + 1, 2)); const [year, setYear] = useState(String(thisYear));
   const [serial, setSerial] = useState(''); const [serialAuto, setSerialAuto] = useState(true);
@@ -116,7 +130,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
           <div className="field" style={{ marginTop: 14 }}>
             <label htmlFor="gPhoto">Photo (optional)</label>
             <div className="row" style={{ alignItems: 'center', gap: 12 }}>
-              {photoUrl ? <img src={photoUrl} alt="Selected photo" className="thumb big" /> : <div className="nophoto" style={{ width: 64, height: 64 }}>No photo</div>}
+              {photoUrl ? <img src={photoUrl} alt="Selected photo" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 10, border: '1px solid #dbe6e0', display: 'block' }} /> : <div className="nophoto" style={{ width: 64, height: 64 }}>No photo</div>}
               <label className="btn btn-outline btn-sm" htmlFor="gPhoto" style={{ cursor: 'pointer', margin: 0 }}>{photo ? 'Change photo' : '📷 Add photo'}</label>
               {photo && <button type="button" className="btn btn-outline btn-sm" onClick={() => choosePhoto(null)}>Remove</button>}
               <input id="gPhoto" type="file" accept="image/*" hidden onChange={e => { choosePhoto(e.target.files?.[0] ?? null); e.target.value = ''; }} />
@@ -140,6 +154,22 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
               {allPresets(ls).map(x => <option key={x.id} value={x.id}>{presetName(x)} · {x.cols} across{x.id === ls.defaultPreset ? ' (default)' : ''}</option>)}</select></div></div>
           {prev ? <><div className="preview-stage small" style={{ marginTop: 10 }}><div className="preview-zoom" dangerouslySetInnerHTML={{ __html: prev.html }} /></div>{prev.warn.map(w => <div className="warnline" key={w}>{w}</div>)}</>
             : <p className="sub" style={{ margin: '16px 0' }}>Fill item, month, year, serial and rate to see the label.</p>}
+          <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 10 }} onClick={() => setShowCustom(v => !v)}>{showCustom ? '▲ Hide label options' : '⚙ Change label (what to print)'}</button>
+          {showCustom && (
+            <div className="customlabel">
+              <div className="cl-grid">
+                {([['shop', 'Shop name', ls.label.shop.show], ['item', 'Item name', ls.label.item.show], ['code', 'Code text under barcode', ls.label.code.show], ['mrp', 'MRP', ls.label.mrp.show]] as const).map(([k, l, v]) =>
+                  <label className="switch" key={k}><input type="checkbox" checked={v} onChange={e => setOv(o => ({ ...o, [k]: e.target.checked }))} /><i /> <span>{l}</span></label>)}
+                <label className="switch"><input type="checkbox" checked={!!ls.qr?.show} onChange={e => setOv(o => ({ ...o, qr: e.target.checked }))} /><i /> <span>QR code</span></label>
+                <label className="switch"><input type="checkbox" checked={!!ls.linkBarcode} onChange={e => setOv(o => ({ ...o, link: e.target.checked }))} /><i /> <span>Barcode opens link (long)</span></label>
+              </div>
+              <div className="row" style={{ marginTop: 10, gap: 12 }}>
+                <div className="field" style={{ width: 130 }}><label htmlFor="gBarH">Barcode height (mm)</label><input id="gBarH" inputMode="decimal" maxLength={4} placeholder="auto" value={ov.barH ?? ''} onChange={e => setOv(o => ({ ...o, barH: e.target.value.replace(/[^0-9.]/g, '') }))} /></div>
+                <div className="field" style={{ flex: 1, minWidth: 160 }}><label htmlFor="gExtra">Extra line (e.g. Size: M)</label><input id="gExtra" maxLength={40} autoComplete="off" value={ov.extra ?? ls.label.line1.text} onChange={e => setOv(o => ({ ...o, extra: e.target.value }))} /></div>
+              </div>
+              <div className="hint">These changes are for this label only. To change them for every label, use Settings or Label Designer.</div>
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => setOv({})}>Reset to saved label</button>
+            </div>)}
           <div className="row" style={{ marginTop: 12, alignItems: 'flex-end' }}>
             <div className="field" style={{ width: 110 }}><label htmlFor="gCopies">Labels</label><input id="gCopies" inputMode="numeric" maxLength={4} value={copies} onChange={e => setCopies(e.target.value.replace(/\D/g, ''))} /></div>
             <button className="btn btn-primary" disabled={!saved} onClick={() => saved && printRec(saved, parseInt(copies, 10) || 1)}><Icon name="print" size={16} /> Print Label</button>
