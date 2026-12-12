@@ -10,5 +10,5 @@ export const GET = route(async (req: Request) => {
   const f = day(sp.get('from')), t = day(sp.get('to')); const where = f || t ? { createdAt: { ...(f ? { gte: f } : {}), ...(t ? { lt: new Date(t.getTime() + 86400000) } : {}) } } : {};
   const [rows, users] = await Promise.all([db.auditLog.findMany({ where, orderBy: { createdAt: 'desc' }, take: n }), db.user.findMany({ select: { id: true, name: true, loginId: true } })]);
   const who = new Map(users.map(u => [u.id, u.name]));
-  return Response.json(rows.map(r => ({ id: r.id, action: r.action, detail: r.detail, createdAt: r.createdAt, user: r.userId ? who.get(r.userId) ?? 'Unknown' : '—' })));
+  return Response.json(rows.map(r => ({ id: r.id, action: r.action, detail: r.detail, createdAt: r.createdAt, ip: r.ip, device: r.device, userId: r.userId, user: r.userId ? who.get(r.userId) ?? 'Unknown' : '—' })));
 });

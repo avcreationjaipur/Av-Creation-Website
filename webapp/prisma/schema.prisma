@@ -85,6 +85,8 @@ model AuditLog {
   user      User?    @relation(fields: [userId], references: [id])
   action    String                          // e.g. "record.create", "stock.in", "login.fail"
   detail    String?  @db.Text                // JSON text
+  ip        String?  @db.VarChar(64)         // caller address (from proxy header)
+  device    String?  @db.VarChar(255)        // browser / OS summary
   createdAt DateTime @default(now())
   @@index([createdAt])
 }
