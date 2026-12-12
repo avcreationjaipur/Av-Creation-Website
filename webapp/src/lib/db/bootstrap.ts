@@ -18,13 +18,17 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS \`AuditLog\` (id VARCHAR(191) NOT NULL, userId VARCHAR(191) NULL, action VARCHAR(191) NOT NULL, detail TEXT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (id), KEY AuditLog_createdAt_idx (createdAt), CONSTRAINT AuditLog_userId_fkey FOREIGN KEY (userId) REFERENCES \`User\`(id) ON DELETE SET NULL ON UPDATE CASCADE) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Upload\` (id VARCHAR(191) NOT NULL, fileName VARCHAR(191) NOT NULL, mimeType VARCHAR(191) NOT NULL, size INT NOT NULL, storageKey VARCHAR(191) NOT NULL, refType VARCHAR(191) NULL, refId VARCHAR(191) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), createdBy VARCHAR(191) NULL, PRIMARY KEY (id), UNIQUE KEY Upload_storageKey_key (storageKey)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`ItemPhoto\` (code VARCHAR(191) NOT NULL, mime VARCHAR(191) NOT NULL, data MEDIUMBLOB NOT NULL, size INT NOT NULL, updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), uploadedBy VARCHAR(191) NULL, PRIMARY KEY (code)) ${T}`,
+  `CREATE TABLE IF NOT EXISTS \`DeletedRecord\` (code VARCHAR(191) NOT NULL, itemCode VARCHAR(191) NOT NULL, month VARCHAR(191) NOT NULL, year VARCHAR(191) NOT NULL, serial VARCHAR(191) NOT NULL, deletedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), deletedBy VARCHAR(191) NULL, PRIMARY KEY (code), KEY DeletedRecord_item_idx (itemCode, month, year)) ${T}`,
 ];
+// Additive column changes (a duplicate-column error just means it already exists).
+const ADD_COLS = ['ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL'];
 
 // Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.
 const DROP_FKS = ['ALTER TABLE `StockMove` DROP FOREIGN KEY StockMove_code_fkey', 'ALTER TABLE `ItemRecord` DROP FOREIGN KEY ItemRecord_itemCode_fkey'];
 
 export async function bootstrap(): Promise<void> {
   for (const sql of DDL) await db.$executeRawUnsafe(sql);
+  for (const sql of ADD_COLS) { try { await db.$executeRawUnsafe(sql); } catch { /* already added */ } }
   for (const sql of DROP_FKS) { try { await db.$executeRawUnsafe(sql); } catch { /* already gone */ } }
   if (await db.user.count() === 0) {
     const login = process.env.SEED_OWNER_LOGIN, pass = process.env.SEED_OWNER_PASSWORD;

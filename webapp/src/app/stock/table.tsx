@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES } from '@/lib/core/coding';
 
 interface Row { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; in: number; out: number; stock: number }
-interface Move { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; createdAt: string }
+interface Move { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; reverses: string | null; reversed: boolean; createdAt: string }
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function StockView({ canWrite, initialCode }: { canWrite: boolean; initialCode: string }) {
@@ -32,7 +32,13 @@ export function StockView({ canWrite, initialCode }: { canWrite: boolean; initia
     setCode(''); setNote(''); if (!fast) setQty('1');
     load();
   }
-  async function undo(id: string) { const r = await fetch('/api/stock?id=' + id, { method: 'DELETE' }); if (r.ok) load(); }
+  async function reverse(id: string) {
+    if (!confirm('Reverse this entry? A new opposite entry will be added; the original stays in the history.')) return;
+    const r = await fetch('/api/stock/reverse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+    const j = await r.json().catch(() => ({}));
+    setMsg(r.ok ? { k: 'success', t: 'Reversed. A correcting entry was added.' } : { k: 'error', t: j.error ?? 'Could not reverse.' });
+    if (r.ok) load();
+  }
 
   const items = useMemo(() => [...new Map(rows.map(r => [r.itemCode, r.itemName] as [string, string])).entries()], [rows]);
   const shown = rows.filter(r => (!onlyIn || r.stock > 0) && (!itemF || r.itemCode === itemF) && (!q || r.code.includes(q.toUpperCase()) || r.itemName.toLowerCase().includes(q.toLowerCase())));
@@ -67,11 +73,11 @@ export function StockView({ canWrite, initialCode }: { canWrite: boolean; initia
         </div>
         <div className="card">
           <h2>Recent movements</h2>
-          <p className="sub">Latest stock in and out.{canWrite && ' Use × to undo a wrong entry.'}</p>
+          <p className="sub">Latest stock in and out.{canWrite && ' Wrong entry? Tap Reverse – it adds a correcting entry, nothing is deleted.'}</p>
           <div className="tbl-wrap"><table className="stack"><thead><tr><th>Type</th><th>Code</th><th className="num">Qty</th><th>When</th><th></th></tr></thead>
             <tbody>{moves.map(m => (
               <tr key={m.id}><td data-l="Type"><span className={'tag ' + (m.type === 'IN' ? 'in' : 'out')}>{m.type}</span></td><td className="mono" data-l="Code">{m.code}</td><td className="num" data-l="Qty">{m.qty}</td><td data-l="When">{when(m.createdAt)}</td>
-                <td>{canWrite && <button className="del" title="Undo" onClick={() => undo(m.id)}>×</button>}</td></tr>))}
+                <td>{m.reverses ? <span className="sub">reversal</span> : m.reversed ? <span className="sub">reversed</span> : canWrite && <button className="btn btn-ghost btn-sm" onClick={() => reverse(m.id)}>Reverse</button>}</td></tr>))}
               {!moves.length && <tr className="empty-row"><td colSpan={5}>No movements yet.</td></tr>}</tbody></table></div>
         </div>
       </div>

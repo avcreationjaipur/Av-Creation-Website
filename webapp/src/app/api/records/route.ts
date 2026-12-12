@@ -7,12 +7,19 @@ import { route } from '@/lib/api';
 import { ratesVisible } from '@/lib/auth/pin';
 import { audit } from '@/lib/audit';
 
+/** Every serial ever issued for item+month+year: saved codes plus deleted ones (a serial is never reused). */
+async function usedSerials(itemCode: string, month: string, year: string) {
+  const where = { itemCode, month, year }; const sel = { code: true, itemCode: true, month: true, year: true, serial: true } as const;
+  const [a, d] = await Promise.all([db.itemRecord.findMany({ where, select: sel }), db.deletedRecord.findMany({ where, select: sel })]);
+  return [...a, ...d];
+}
+
 export const GET = route(async (req: Request) => {
   const sess = await requirePermission('record.read');
   const q = new URL(req.url).searchParams;
   // Helper for the serial auto-advance in the form: ?next=JKT&month=12&year=26
   if (q.get('next')) {
-    const rows = await db.itemRecord.findMany({ where: { itemCode: q.get('next')!, month: q.get('month') ?? '', year: q.get('year') ?? '' }, select: { itemCode: true, month: true, year: true, serial: true } });
+    const rows = await usedSerials(q.get('next')!, q.get('month') ?? '', q.get('year') ?? '');
     return Response.json({ serial: nextSerial(rows, q.get('next')!, q.get('month') ?? '', q.get('year') ?? '') });
   }
   const [recs, moves, photos] = await Promise.all([db.itemRecord.findMany({ orderBy: { createdAt: 'desc' }, take: 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } }), db.itemPhoto.findMany({ select: { code: true } })]);
@@ -37,6 +44,8 @@ export const POST = route(async (req: Request) => {
   if (!item) return Response.json({ errors: [`Item code ${g.parts.itemCode} does not exist. Add it under Items first.`] }, { status: 422 });
   const exists = await db.itemRecord.findUnique({ where: { code: g.code } });
   if (exists) return Response.json({ errors: [`Code ${g.code} already exists.`] }, { status: 409 });
+  const clash = (await usedSerials(g.parts.itemCode, g.parts.month, g.parts.year)).find(r => Number(r.serial) === Number(g.parts.serial));
+  if (clash) return Response.json({ errors: [`Serial ${g.parts.serial} is already used for this item and month (${clash.code}). A serial is never reused – use the next one.`] }, { status: 409 });
   const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, device: b.data.device, createdBy: s.uid } });
   await audit(s.uid, 'record.create', { code: rec.code });
   return Response.json(rec, { status: 201 });
@@ -55,13 +64,18 @@ export const PATCH = route(async (req: Request) => {
   return Response.json({ ok: true });
 });
 
-/** Delete a saved code. Its stock entries stay in the log (same as the original tool). */
+/** Delete a saved code. Not allowed once it has stock movements (reverse them instead). Its serial number stays reserved forever. */
 export const DELETE = route(async (req: Request) => {
   const s = await requirePermission('record.delete');
   const code = new URL(req.url).searchParams.get('code') ?? '';
-  const r = await db.itemRecord.deleteMany({ where: { code } });
-  if (!r.count) return Response.json({ error: 'Unknown code' }, { status: 404 });
-  await db.itemPhoto.deleteMany({ where: { code } });
+  const rec = await db.itemRecord.findUnique({ where: { code } });
+  if (!rec) return Response.json({ error: 'Unknown code' }, { status: 404 });
+  if (await db.stockMove.count({ where: { code } })) return Response.json({ error: 'This code has stock history, so it cannot be deleted. Keep it (stock history must stay).' }, { status: 409 });
+  await db.$transaction([
+    db.deletedRecord.upsert({ where: { code }, update: {}, create: { code, itemCode: rec.itemCode, month: rec.month, year: rec.year, serial: rec.serial, deletedBy: s.uid } }),
+    db.itemRecord.delete({ where: { code } }),
+    db.itemPhoto.deleteMany({ where: { code } }),
+  ]);
   await audit(s.uid, 'record.delete', { code });
   return Response.json({ ok: true });
 });

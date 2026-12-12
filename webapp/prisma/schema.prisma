@@ -60,6 +60,7 @@ model StockMove {                           // old "Stock" tab: IN/OUT rows; sto
   qty       Int
   note      String?
   device    String?
+  reverses  String?                         // set when this row is a reversal of another movement
   createdAt DateTime @default(now())
   createdBy String?
   @@index([code])
@@ -99,4 +100,15 @@ model ItemPhoto {                           // one photo per saved code (resized
   size       Int
   updatedAt  DateTime @default(now())
   uploadedBy String?
+}
+
+model DeletedRecord {                       // serial numbers of deleted codes are never issued again
+  code      String   @id
+  itemCode  String
+  month     String
+  year      String
+  serial    String
+  deletedAt DateTime @default(now())
+  deletedBy String?
+  @@index([itemCode, month, year])
 }

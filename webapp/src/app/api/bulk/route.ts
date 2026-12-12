@@ -18,7 +18,8 @@ export const POST = route(async (req: Request) => {
   if (!item) return Response.json({ errors: ['Please choose an item name.'] }, { status: 422 });
   const yy = String(b.year ?? '').slice(-2), mm = String(b.month ?? '').padStart(2, '0');
   const rows = await db.itemRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true, mrp: true } });
-  const existing: ExistingRec[] = rows.map(r => ({ ...r, mrp: r.mrp === null ? null : Number(r.mrp) }));
+  const gone = await db.deletedRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true } });
+  const existing: ExistingRec[] = [...rows.map(r => ({ ...r, mrp: r.mrp === null ? null : Number(r.mrp) })), ...gone.map(r => ({ ...r, code: 'DELETED:' + r.code, mrp: null }))]; // deleted serials count as used
   const plan = planBulk({ ...b, itemCode: item.code }, existing);
   if (plan.errs) return Response.json({ errors: plan.errs }, { status: 422 });
 
