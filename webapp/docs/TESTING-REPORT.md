@@ -2,7 +2,7 @@
 
 Date: 2026-12-12. Honest status: what was run, and what was NOT.
 
-## Automated (run locally, `npm test`) – 19 tests, 0 failed
+## Automated (run locally: `node --test webapp/tests/*.test.ts`) – 34 tests, 0 failed (code format, stock rules, label engine and templates, role permissions)
 | Area | What is checked | Result |
 |---|---|---|
 | Code logic parity | Rate encode/decode, code generate/decode, Code128 values/widths/barcode SVG vs the ORIGINAL tool's JavaScript, 5000 random inputs | PASS |
@@ -13,7 +13,7 @@ Date: 2026-12-12. Honest status: what was run, and what was NOT.
 | Types | strict `tsc` on core + tests | PASS |
 
 ## Staging build (Hostinger)
-Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). Runtime log: no ERROR/WARN. Hostinger vulnerability list: empty after the zod / postcss / deepmerge-ts update.
+Latest staging build (12 Dec 2026, commit 629bdc6): compiled, types OK, 31 pages/routes, deployed. (Builds between Round D2 and the fix 88f341c had failed on one type error and one temporary clone failure; fixed and redeployed.) Runtime log: no ERROR/WARN. Hostinger vulnerability list: empty after the zod / postcss / deepmerge-ts update.
 
 ## NOT verified yet (needs a person in a browser)
 - Login, Generate, Decode, Stock, Saved Codes, Item Master, Bulk Print, Label settings, Rate Chart, Settings – page behaviour and look on desktop and mobile.
@@ -56,3 +56,10 @@ Public website and the old HTML tool are untouched. No production deploy, no DB 
 - Unit tests: 34 pass / 0 fail (`node --test webapp/tests/*.test.ts`), incl. label templates and role permissions.
 - Hostinger builds: compile + type check pass for every round pushed so far (see deployment log); runtime ERROR/WARN logs were empty after each deploy.
 - **Not verified**: visual match with the mock-ups, mobile layout, live camera, real 50x25 printing, new DB tables/columns with real data (CustomRole, AuditLog.ip/device, User.email/customRole), CSV import, backup download. These need a browser test on staging.
+
+
+## Owner acceptance (12 Dec 2026)
+The owner tested the staging site in a browser and reported it **OK** ("test sahi hai"). The owner did not itemise the checks, so the list under "NOT verified yet" above is only partly confirmed: anything not named explicitly (real TVS 50x25 print, phone camera scan, Staff / custom-role logins, mobile layout) should still be ticked off by the owner before production.
+
+## Not built (by decision, needs outside accounts or a later phase)
+OTP / 2-factor login, WhatsApp / SMS / Email alerts, TallyPrime, auto/restore backup (manual download exists), logo upload, making / job-work rate entries, Sub Category, Purchase / Sales / Payment modules, deleting users (they are locked instead).

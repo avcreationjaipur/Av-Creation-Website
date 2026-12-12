@@ -9,6 +9,14 @@ Nothing here has been done on production. Production is deployed ONLY after the 
 4. **Login lockout** is 15 seconds after 5 wrong tries (owner's choice for staging); use 1 to 2 minutes in production.
 5. **Production database**: a separate MySQL database, with its own env vars (DATABASE_URL, AUTH_SECRET, SEED_OWNER_*). Tables are created automatically at first start; nothing is reset or deleted.
 
+6. **New in Rounds A–D** (all additive, nothing existing is altered): tables `Location`, `CustomRole`; columns on `User` (email, customRole), `AuditLog` (ip, device), `Item`/`Design`/`ItemRecord`/`StockMove` (see bootstrap). They are created automatically on first start. Older Activity Log entries have no IP/device.
+7. **Backup before go-live**: Settings → Data & Backup → Download Backup (Owner) on staging for the test data, and a phpMyAdmin export of the production database before the first production start.
+8. **Create the production roles/users** again (nothing is copied from staging): Owner login, any custom roles (Settings → Users & Roles), locations (Settings → Branch / Store).
+9. **Final label test**: print one 50 x 25 mm label from the Label Designer on the TVS LP 46 Dlite and scan it with the shop's scanner before printing a batch.
+
+## Go-live needs the owner's explicit "yes"
+Production (avcreation.cloud) is not touched until the owner says so in writing in this chat. The old tool and the public website stay as they are until then.
+
 ## Rollback
 - The old single-file HTML tool and the public website stay untouched until the owner decides.
 - Hostinger keeps previous builds: redeploy the previous successful build (or point the branch deploy back to the last good commit) – takes about 2 minutes.
