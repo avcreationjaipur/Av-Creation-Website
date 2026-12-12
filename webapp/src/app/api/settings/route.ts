@@ -2,7 +2,7 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
-import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, type Preset } from '@/lib/core/label';
+import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, presetPageW, type Preset } from '@/lib/core/label';
 
 const KEYS = ['shopName', 'defaultPreset', 'customPresets', 'label'] as const;
 
@@ -18,7 +18,7 @@ export const GET = route(async () => { await requirePermission('record.read'); r
 
 const validPreset = (p: unknown): p is Preset => {
   const x = p as Preset; const n = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-  return !!x && typeof x.id === 'string' && /^c[\w-]{1,30}$/.test(x.id) && n(x.w, 10, 300) && n(x.h, 10, 300) && Number.isInteger(x.cols) && n(x.cols, 1, 6) && n(x.gap, 0, 20) && n(x.margin, 0, 20);
+  return !!x && typeof x.id === 'string' && /^c[\w-]{1,30}$/.test(x.id) && n(x.w, 10, 108) && n(x.h, 8, 300) && Number.isInteger(x.cols) && n(x.cols, 1, 4) && n(x.gap, 0, 20) && n(x.margin, 0, 20) && presetPageW(x) <= 108;
 };
 
 /** Partial update: any of shopName, defaultPreset, customPresets, label. */

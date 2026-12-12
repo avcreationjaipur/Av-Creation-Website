@@ -10,6 +10,7 @@ const PAGES = [
   { href: '/stock', title: 'Stock In / Out', sec: 'Main' },
   { href: '/bulk', title: 'Bulk Print', sec: 'Labels' },
   { href: '/records', title: 'Saved Codes', sec: 'Labels' },
+  { href: '/labels', title: 'Label & Barcode Settings', sec: 'Labels' },
   { href: '/items', title: 'Item Name Master', sec: 'Masters' },
 ];
 
