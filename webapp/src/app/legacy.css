@@ -441,3 +441,8 @@ tr.sel td{background:#fde6ed}
 .permrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:#f7faf8;flex-wrap:wrap}
 .permrow:nth-child(even){background:#fff}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+/* Settings tabs */
+[hidden]{display:none!important}
+.later{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border:1px dashed #cfd9d4;border-radius:10px;color:#6b7a74;font-size:14px;background:#f7faf8}
+.later .pill{margin-left:auto}
+.rules{margin:8px 0 0;padding-left:18px;line-height:1.8}
