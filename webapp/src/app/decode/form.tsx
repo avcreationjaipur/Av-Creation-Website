@@ -16,7 +16,7 @@ type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; rat
 interface Scan { id: string; at: string; code: string; itemName: string; mrp: number | null }
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
 
-export function DecodeForm({ initial, canCreate, canDelete }: { initial: string; canCreate: boolean; canDelete: boolean }) {
+export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: { initial: string; canCreate: boolean; canDelete: boolean; scanOnly?: boolean }) {
   const [v, setV] = useState(initial.toUpperCase());
   const [res, setRes] = useState<Res | null>(null);
   const [note, setNote] = useState(''); const [showPrint, setShowPrint] = useState(false);
@@ -106,19 +106,19 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
               </div>
               <div className="minis" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
                 <div className="mini p"><small>MRP</small><b>{full.mrp ? formatINR(full.mrp) : '—'}</b></div>
-                <div className="mini g"><small>Last Rate</small><b style={{ fontSize: 16 }}>{rateCell(d.rate, full.ratesHidden)}</b></div>
+                <div className={scanOnly ? 'mini hot' : 'mini g'}><small>Last Rate</small><b style={{ fontSize: scanOnly ? 28 : 16 }}>{rateCell(d.rate, full.ratesHidden)}</b></div>
                 <div className="mini g"><small>Current Stock</small><b>{full.saved ? full.stock + ' Pcs' : '—'}</b></div>
                 <div className="mini p"><small>Location</small><b style={{ fontSize: 15 }}>{full.saved ? ((full.locs ?? []).filter(l => l.qty > 0).map(l => l.name).join(', ') || '—') : '—'}</b></div>
               </div>
-              <div className="row">
+              {!scanOnly && <div className="row">
                 {full.saved ? <button className="btn btn-primary btn-sm" onClick={() => setShowPrint(!showPrint)}><Icon name="print" size={15} /> Print Label</button>
                   : canCreate && <button className="btn btn-primary btn-sm" onClick={() => save(d)}>Save this code</button>}
                 {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?mode=IN&code=' + d.code}>+ Stock In</Link>}
                 {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?mode=OUT&code=' + d.code}>− Stock Out</Link>}
                 {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?code=' + d.code + '#history'}>View History</Link>}
-              </div>
+              </div>}
               {full.saved && <PhotoBox key={d.code} code={d.code} has={!!full.hasPhoto} canEdit={canCreate} canDelete={canDelete} />}
-              {full.saved && showPrint && <PrintPanel rec={{ code: d.code, itemName: d.itemName ?? d.itemCode, month: d.month, year: d.year, serial: d.serial, mrp: full.mrp }} />}
+              {!scanOnly && full.saved && showPrint && <PrintPanel rec={{ code: d.code, itemName: d.itemName ?? d.itemCode, month: d.month, year: d.year, serial: d.serial, mrp: full.mrp }} />}
             </>
           )}
         </div>

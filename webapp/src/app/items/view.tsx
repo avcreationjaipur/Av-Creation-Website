@@ -159,10 +159,10 @@ export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDel
           <div className="field"><select aria-label="Rows per page" value={per} onChange={e => setPer(Number(e.target.value))}>{[10, 25, 50].map(n => <option key={n} value={n}>View: {n}</option>)}</select></div>
           {canCreate && <button className="btn btn-ghost btn-sm" onClick={template}>Import template</button>}
         </div>
-        <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Photo</th><th>Item Code</th><th>Item Name</th><th>Category</th><th>Design / Type</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Stock</th><th className="num">Min Stock</th><th>Action</th></tr></thead>
+        <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Photo</th><th>Item No.</th><th>Item Code</th><th>Item Name</th><th>Category</th><th>Design / Type</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Stock</th><th className="num">Min Stock</th><th>Action</th></tr></thead>
           <tbody>{slice.map((r, i) => { const min = r.minStock ?? cats.find(c => c.code === r.itemCode)?.minStock ?? 2; return (
             <tr key={r.code} className={sel?.code === r.code ? 'sel' : ''}><td data-l="#">{(cur - 1) * per + i + 1}</td><td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td>
-              <td className="mono" data-l="Code">{r.code}</td><td data-l="Item">{r.itemName}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
+              <td className="mono" data-l="No.">{r.serial}</td><td className="mono" data-l="Code">{r.code}</td><td data-l="Item">{r.itemName}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
               <td className="num" data-l="MRP">{r.mrp ? formatINR(r.mrp) : '—'}</td>{ratesShown && <td className="num" data-l="Last Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td>}
               <td className="num" data-l="Stock"><span className={'stockbadge' + (r.stock <= 0 ? ' zero' : r.stock <= min ? ' low' : '')}>{r.stock}</span></td><td className="num" data-l="Min">{min}</td>
               <td data-l="Action"><div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
@@ -170,7 +170,7 @@ export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDel
                 {canCreate && <button className="iconbtn" title="Copy details into a new item" onClick={() => duplicate(r)}><Icon name="copy" size={16} /></button>}
                 <button className="iconbtn" title="Print label" onClick={() => printLabels([{ rec: { code: r.code, itemName: r.itemName, month: r.month, year: r.year, serial: r.serial, mrp: r.mrp }, copies: 1 }], ls, preset || undefined)}><Icon name="print" size={16} /></button>
                 {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => del(r)}><Icon name="trash" size={16} /></button>}</div></td></tr>); })}
-            {!slice.length && <tr className="empty-row"><td colSpan={11}>{loaded ? 'No items found.' : 'Loading…'}</td></tr>}</tbody></table></div>
+            {!slice.length && <tr className="empty-row"><td colSpan={12}>{loaded ? 'No items found.' : 'Loading…'}</td></tr>}</tbody></table></div>
         <div className="pager"><span>Showing {shown.length ? (cur - 1) * per + 1 : 0} to {Math.min(cur * per, shown.length)} of {shown.length} items</span>
           <div className="pg"><button disabled={cur <= 1} onClick={() => setPage(cur - 1)} aria-label="Previous page">«</button>
             {pageNums.map((n, i) => <span key={n} style={{ display: 'contents' }}>{i > 0 && n - pageNums[i - 1] > 1 && <button disabled>…</button>}<button className={n === cur ? 'on' : ''} onClick={() => setPage(n)}>{n}</button></span>)}

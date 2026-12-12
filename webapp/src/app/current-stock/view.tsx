@@ -63,11 +63,11 @@ export function CurrentStockView({ canWrite, initialStatus }: { canWrite: boolea
           <button className="btn btn-outline" onClick={() => printReport('Current Stock', head, body(), 'AV Creation')}>Stock Report / PDF</button>
         </div>
         <h2>Inventory List ({shown.length} items)</h2>
-        <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Photo</th><th>Item Code</th><th>Item Name</th><th>Design / Type</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Stock (Pcs)</th><th>Location</th><th>Actions</th></tr></thead>
+        <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Photo</th><th>Item No.</th><th>Item Code</th><th>Item Name</th><th>Design / Type</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Stock (Pcs)</th><th>Location</th><th>Actions</th></tr></thead>
           <tbody>{slice.map((r, i) => (
             <tr key={r.code}><td data-l="#">{(cur - 1) * PER + i + 1}</td>
               <td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td>
-              <td className="mono" data-l="Code">{r.code}</td><td data-l="Item">{r.itemName}</td><td data-l="Design">{r.design ?? '—'}</td>
+              <td className="mono" data-l="No.">{r.serial}</td><td className="mono" data-l="Code">{r.code}</td><td data-l="Item">{r.itemName}</td><td data-l="Design">{r.design ?? '—'}</td>
               <td className="num" data-l="MRP">{r.mrp ? formatINR(r.mrp) : '—'}</td>{ratesShown && <td className="num" data-l="Last Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td>}
               <td className="num" data-l="Stock"><span className={'stockbadge' + (r.stock <= 0 ? ' zero' : r.stock <= r.minStock ? ' low' : '')}>{r.stock}</span></td>
               <td data-l="Location">{loc || (r.locs.filter(l => l.qty > 0).map(l => l.name).join(', ') || '—')}</td>
@@ -75,7 +75,7 @@ export function CurrentStockView({ canWrite, initialStatus }: { canWrite: boolea
                 <Link className="iconbtn" title="View details" href={'/decode?code=' + r.code}><Icon name="decode" size={16} /></Link>
                 {canWrite && <Link className="iconbtn" title="Stock in / out" href={'/stock?code=' + r.code}><Icon name="stock" size={16} /></Link>}
                 <button className="iconbtn" title="Print label" onClick={() => printOne(r)}><Icon name="print" size={16} /></button></div></td></tr>))}
-            {!slice.length && <tr className="empty-row"><td colSpan={10}>{loaded ? 'Nothing to show.' : 'Loading…'}</td></tr>}</tbody></table></div>
+            {!slice.length && <tr className="empty-row"><td colSpan={11}>{loaded ? 'Nothing to show.' : 'Loading…'}</td></tr>}</tbody></table></div>
         <div className="pager"><span>Showing {shown.length ? (cur - 1) * PER + 1 : 0} to {Math.min(cur * PER, shown.length)} of {shown.length} items</span>
           <div className="pg"><button disabled={cur <= 1} onClick={() => setPage(cur - 1)} aria-label="Previous page">«</button>
             {pageNums.map((n, i) => <span key={n} style={{ display: 'contents' }}>{i > 0 && n - pageNums[i - 1] > 1 && <button disabled>…</button>}<button className={n === cur ? 'on' : ''} onClick={() => setPage(n)}>{n}</button></span>)}

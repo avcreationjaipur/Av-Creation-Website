@@ -7,5 +7,5 @@ export const dynamic = 'force-dynamic';
 export default async function Decode({ searchParams }: { searchParams: Promise<{ code?: string; t?: string }> }) {
   const s = await getSession(); if (!s) redirect('/login');
   const { code, t } = await searchParams;
-  return <Shell name={s.name} role={s.role} scanOnly={!!s.scanOnly}><section className="page dash"><DecodeForm key={code ? code + (t ?? '') : 'none'} initial={code ?? ''} canCreate={canS(s, 'record.create')} canDelete={canS(s, 'record.delete')} /></section></Shell>;
+  return <Shell name={s.name} role={s.role} scanOnly={!!s.scanOnly}><section className="page dash"><DecodeForm scanOnly={!!s.scanOnly} key={code ? code + (t ?? '') : 'none'} initial={code ?? ''} canCreate={canS(s, 'record.create')} canDelete={canS(s, 'record.delete')} /></section></Shell>;
 }

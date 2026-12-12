@@ -6,7 +6,7 @@ import { PageActions } from '@/components/PageActions';
 import { downloadCsv } from '@/lib/csv';
 import { printReport } from '@/lib/report-print';
 
-interface R { code: string; itemName: string; design: string | null; rate: number | null; rateCode: string; mrp: number | null; createdAt: string; hasPhoto: boolean }
+interface R { code: string; serial: string; itemName: string; design: string | null; rate: number | null; rateCode: string; mrp: number | null; createdAt: string; hasPhoto: boolean }
 const ddmmm = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 import { DEFAULT_KEY, decodeRate, encodeRate, isValidRate, mapFromKey } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
@@ -113,10 +113,10 @@ export function ChartView({ unlocked, blocked, isOwner }: { unlocked: boolean; b
           <button className="btn btn-soft" onClick={() => downloadCsv('av-rate-chart.csv', head, body())}><Icon name="download" size={16} /> Export Excel (CSV)</button>
           <button className="btn btn-soft" onClick={() => printReport('Rate Chart', head, body(), 'AV Creation')}><Icon name="print" size={16} /> Print</button>
         </div>
-        <div className="tbl-wrap"><table className="stack"><thead><tr><th>Photo</th><th>Item Code</th><th>Category</th><th>Design / Type</th><th className="num">Rate</th><th>Rate code</th><th className="num">MRP</th><th>Last Updated</th></tr></thead><tbody>
-          {shown.slice(0, 300).map(r => <tr key={r.code}><td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td><td className="mono" data-l="Code">{r.code}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
+        <div className="tbl-wrap"><table className="stack"><thead><tr><th>Photo</th><th>Item No.</th><th>Item Code</th><th>Category</th><th>Design / Type</th><th className="num">Rate</th><th>Rate code</th><th className="num">MRP</th><th>Last Updated</th></tr></thead><tbody>
+          {shown.slice(0, 300).map(r => <tr key={r.code}><td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td><td className="mono" data-l="No.">{r.serial}</td><td className="mono" data-l="Code">{r.code}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
             <td className="num" data-l="Rate">{r.rate === null ? '₹ •••' : formatINR(r.rate)}</td><td className="mono" data-l="Rate code">{r.rateCode}</td><td className="num" data-l="MRP">{r.mrp === null ? '—' : formatINR(r.mrp)}</td><td data-l="Updated">{ddmmm(r.createdAt)}</td></tr>)}
-          {!shown.length && <tr className="empty-row"><td colSpan={8}>No rates found.</td></tr>}</tbody></table></div>
+          {!shown.length && <tr className="empty-row"><td colSpan={9}>No rates found.</td></tr>}</tbody></table></div>
         <p className="sub">{shown.length > 300 ? `Showing the first 300 of ${shown.length}; export for all. ` : ''}A rate is set when the code is generated (Generate Barcode); to change it, create a new code. Making / job-work rates with work details are not part of this version.</p></div>
     </>}
     {tab === 'codes' && keyCard}

@@ -6,7 +6,7 @@ import { headers } from 'next/headers';
 import { db } from '../db/prisma';
 import { scanOnlyRoles, lastRateOnlyRoles } from './pin';
 
-export interface Session { uid: string; name: string; role: Role; scanOnly?: boolean; lastRateOnly?: boolean; perms?: Permission[] | null; roleName?: string | null }
+export interface Session { uid: string; name: string; role: Role; scanOnly?: boolean; lastRateOnly?: boolean; scanner?: boolean; perms?: Permission[] | null; roleName?: string | null }
 const COOKIE = 'av_session';
 const key = () => {
   const s = process.env.AUTH_SECRET;
@@ -30,7 +30,9 @@ export async function getSession(): Promise<Session | null> {
     const so = u.role !== 'OWNER' && (await scanOnlyRoles()).includes(u.role); const lo = u.role !== 'OWNER' && (so || (await lastRateOnlyRoles()).includes(u.role));
     let perms: Permission[] | null = null;
     if (u.customRole && u.role !== 'OWNER') { const cr = await db.customRole.findUnique({ where: { name: u.customRole } }); if (cr) { try { perms = (JSON.parse(cr.perms) as Permission[]).filter(x => x !== 'user.manage'); } catch { perms = []; } } else perms = ['record.read']; }
-    return { uid: u.id, name: u.name, role: u.role as Role, scanOnly: so, lastRateOnly: lo, perms, roleName: u.customRole };
+    // A role made with the "scan only" marker: only the Decode screen, with the full product details and its Last Rate.
+    const scanner = u.role !== 'OWNER' && !!(perms as string[] | null)?.includes('scan.only');
+    return { uid: u.id, name: u.name, role: u.role as Role, scanOnly: so || scanner, lastRateOnly: scanner ? false : lo, scanner, perms, roleName: u.customRole };
   } catch { return null; }
 }
 /** For API routes: returns the session or throws a Response (401/403). */

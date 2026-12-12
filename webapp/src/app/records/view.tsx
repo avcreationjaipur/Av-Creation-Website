@@ -82,12 +82,12 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
           {canDelete && <button className="btn btn-rose" disabled={!sel.size} onClick={() => setDlg({ kind: 'delmany' })}>Delete Selected</button>}
         </div>
         <div className="tbl-wrap"><table className="stack">
-          <thead><tr><th><input type="checkbox" aria-label="Select all on this page" checked={rows.length > 0 && rows.every(r => sel.has(r.code))} onChange={e => { const n = new Set(sel); rows.forEach(r => e.target.checked ? n.add(r.code) : n.delete(r.code)); setSel(n); }} /></th><th>#</th><th>Photo</th><th>Barcode / Item Code</th><th>Item Name</th><th>Category</th><th>Design / Type</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Qty</th><th>Generated On</th><th className="num">Prints</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th><input type="checkbox" aria-label="Select all on this page" checked={rows.length > 0 && rows.every(r => sel.has(r.code))} onChange={e => { const n = new Set(sel); rows.forEach(r => e.target.checked ? n.add(r.code) : n.delete(r.code)); setSel(n); }} /></th><th>#</th><th>Photo</th><th>Item No.</th><th>Barcode / Item Code</th><th>Item Name</th><th>Category</th><th>Design / Type</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Qty</th><th>Generated On</th><th className="num">Prints</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>{rows.map((r, i) => (
             <tr key={r.code}>
               <td><input type="checkbox" aria-label={'Select ' + r.code} checked={sel.has(r.code)} onChange={e => toggle(r.code, e.target.checked)} /></td><td data-l="#">{(cur - 1) * PER + i + 1}</td>
               <td data-l="Photo"><PhotoCell code={r.code} has={!!r.hasPhoto} canEdit={canEdit} onDone={load} /></td>
-              <td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
+              <td className="mono" data-l="No.">{r.serial}</td><td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
               <td className="num" data-l="MRP">{r.mrp ? formatINR(r.mrp) : '—'}</td>{ratesShown && <td className="num" data-l="Last Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td>}
               <td className="num" data-l="Qty">{r.stock}</td><td data-l="Generated">{when(r.createdAt)}</td><td className="num" data-l="Prints">{r.printCount}</td>
               <td data-l="Status"><span className={'pill ' + (r.printCount > 0 ? 'green' : 'pink')}>{r.printCount > 0 ? 'Printed' : 'Unprinted'}</span></td>
@@ -99,7 +99,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
                 {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => setDlg({ kind: 'del', rec: r })}><Icon name="trash" size={16} /></button>}
               </div></td>
             </tr>))}
-            {loaded && !rows.length && <tr className="empty-row"><td colSpan={14}>{recs.length ? 'Nothing matches.' : 'No saved codes yet. Generate one first.'}</td></tr>}
+            {loaded && !rows.length && <tr className="empty-row"><td colSpan={15}>{recs.length ? 'Nothing matches.' : 'No saved codes yet. Generate one first.'}</td></tr>}
           </tbody></table></div>
         <div className="pager"><span>Showing {all.length ? (cur - 1) * PER + 1 : 0} to {Math.min(cur * PER, all.length)} of {all.length} records</span>
           <div className="pg"><button disabled={cur <= 1} onClick={() => setPage(cur - 1)} aria-label="Previous page">«</button>

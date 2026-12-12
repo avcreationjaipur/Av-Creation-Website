@@ -468,3 +468,6 @@ button.addphoto:hover{background:#dff0e6}
 button.addphoto:disabled{opacity:.6;cursor:wait}
 .customlabel{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f6faf7}
 .cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
+.mini.hot{background:linear-gradient(135deg,#0f3d2e,#1c6b4d);color:#fff;box-shadow:0 6px 16px rgba(15,61,46,.25)}
+.mini.hot small{color:#cfe8dc}
+.mini.hot b{color:#fff}
