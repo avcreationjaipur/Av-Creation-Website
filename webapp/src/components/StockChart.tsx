@@ -13,7 +13,8 @@ export function StockChart({ days, fixed }: { days: Day[]; fixed?: boolean }) {
   const top = nice(Math.max(1, ...d.map(x => Math.max(x.in, x.out))));
   const x = (i: number) => L + (d.length === 1 ? 0 : (i * (W - L - R)) / (d.length - 1));
   const y = (v: number) => T + (H - T - B) * (1 - v / top);
-  const line = (k: 'in' | 'out') => d.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join(' ');
+  // smooth curve with horizontal tangents at each point, so it never overshoots the real values
+  const line = (k: 'in' | 'out') => d.map((p, i) => { const px = x(i).toFixed(1), py = y(p[k]).toFixed(1); if (!i) return `M${px} ${py}`; const cx = ((x(i - 1) + x(i)) / 2).toFixed(1); return `C${cx} ${y(d[i - 1][k]).toFixed(1)} ${cx} ${py} ${px} ${py}`; }).join(' ');
   const area = (k: 'in' | 'out') => `${line(k)} L${x(d.length - 1).toFixed(1)} ${y(0)} L${x(0).toFixed(1)} ${y(0)} Z`;
   const ticks = [0, 0.5, 1].map(f => Math.round(top * f));
   const every = Math.ceil(d.length / 7);

@@ -35,6 +35,13 @@ const TABS: [Tab, string][] = [['overview', 'Overview'], ['stock', 'Stock Report
 
 export function ReportsView() {
   const [tab, setTab] = useState<Tab>('overview'); const [pick, setPick] = useState('items');
+  const [months, setMonths] = useState<{ label: string; n: number }[]>([]);
+  useEffect(() => { fetch('/api/records').then(r => r.ok ? r.json() : []).then((rs: { createdAt: string }[]) => {
+    const now = new Date(Date.now() + 5.5 * 3600 * 1000); const out: { key: string; label: string; n: number }[] = [];
+    for (let i = 11; i >= 0; i--) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)); out.push({ key: d.toISOString().slice(0, 7), label: d.toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' }), n: 0 }); }
+    for (const r of rs) { const k = new Date(new Date(r.createdAt).getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 7); const m = out.find(o => o.key === k); if (m) m.n++; }
+    setMonths(out);
+  }); }, []);
   const [from, setFrom] = useState(ymd(Date.now() - 29 * DAY)); const [to, setTo] = useState(ymd(Date.now()));
   const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState('');
   const load = useCallback(async (f: string, t: string) => { setErr(''); const r = await fetch(`/api/reports?from=${f}&to=${t}`); if (r.ok) setD(await r.json()); else setErr('Could not load the report.'); }, []);
@@ -83,6 +90,11 @@ export function ReportsView() {
             <StockChart days={d.days} fixed /></div>
           <div className="card"><h2>Barcodes generated</h2><Bars days={d.days} /></div>
         </div>
+        <div className="card" hidden={V('overview', 'barcode')}><h2>Barcode Generation Trend <small className="sub">(monthly, last 12 months)</small></h2><Bars days={months.map(m => ({ label: m.label, codes: m.n }))} /></div>
+        <div className="card" hidden={V('overview')}><h2>Quick Reports</h2><div className="tiles">
+          {([['Stock by item', 'items'], ['Daily movement', 'days'], ['Stock by design', 'design'], ['Low stock list', 'low']] as [string, string][]).map(([l, pk], i) => <button key={pk} className={'tile ' + (i % 2 ? 'p' : 'g')} onClick={() => { setPick(pk); setTab('custom'); }}><Icon name="records" size={26} /><span>{l}</span></button>)}
+          <Link className={'tile g'} href="/current-stock"><Icon name="stock" size={26} /><span>Current Stock</span></Link>
+          <Link className={'tile p'} href="/records"><Icon name="generate" size={26} /><span>Saved Codes</span></Link></div></div>
         <div className="card" hidden={V('overview', 'design')}><h2>Stock by Category</h2><Donut data={d.byItem.filter(i => i.pieces > 0).map(i => ({ label: i.name, value: i.pieces }))} centre={k!.pieces.toLocaleString('en-IN')} /></div>
         <div className="card" hidden={V('custom')}><h2>Custom Report</h2><p className="sub">Pick what you need for the dates above, then export or print it.</p>
           <div className="field" style={{ maxWidth: 320 }}><label htmlFor="cuR">Report</label><select id="cuR" value={pick} onChange={e => setPick(e.target.value)}><option value="items">Stock by item</option><option value="days">Daily movement (codes made, stock in, stock out)</option><option value="design">Stock by design</option><option value="low">Low stock list</option></select></div>
