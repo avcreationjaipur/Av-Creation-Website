@@ -6,6 +6,7 @@ import { PinDialog } from './PinDialog';
 import { extractCode } from '@/lib/core/scan';
 import { ScannerModal } from './ScannerModal';
 import { BranchPicker } from './BranchPicker';
+import { TvLayer } from './TvLayer';
 import { Icon } from './icons';
 import { Skyline } from './Skyline';
 
@@ -62,6 +63,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
   async function signOut() { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }
   return (
     <div className="app">
+      <TvLayer />
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
         <div className="brand brand-img"><img src="/api/logo" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /><small>Create • Print • Manage</small></div>
         <nav className="nav">

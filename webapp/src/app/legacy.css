@@ -511,3 +511,8 @@ html.tv .lc-time span{font-size:44px}
 .hero-side{position:relative;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:8px}
 .hero-side .tvbtn{justify-content:center;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
 .hero-side .tvbtn.btn-rose{background:#E83F69;border-color:#E83F69}
+.tvbar{position:fixed;top:10px;right:12px;z-index:80;display:flex;gap:6px;opacity:.35;transition:opacity .2s}
+.tvbar:hover,.tvbar:focus-within{opacity:1}
+.tvbar button{display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:7px 12px;background:#0f3d2e;color:#fff;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.tvbar button.x{background:#E83F69}
+html.tv [data-tv-href]{cursor:pointer}
