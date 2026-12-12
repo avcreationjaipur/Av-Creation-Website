@@ -24,6 +24,6 @@ export const GET = route(async (req: Request) => {
   }
   if (rec && new URL(req.url).searchParams.get('scan') === '1') await audit(sess.uid, 'scan', { code: rec.code }); // explicit scan / Decode press only, not every keystroke
   const acc = sess.scanner ? 'ok' : await rateAccess(sess); const show = acc === 'ok'; // a scanner role is meant to see the Last Rate
-  if (sess.lastRateOnly) return Response.json({ ok: true, lastRateOnly: true, ratesHidden: show ? null : acc, data: { code: r.data.code, itemName: r.data.itemName ?? null, rate: show ? r.data.rate : null } });
+  if (sess.lastRateOnly) return Response.json({ ok: true, lastRateOnly: true, ratesHidden: show ? null : acc, data: { code: r.data.code, itemName: r.data.itemName ?? null, serial: r.data.serial, rate: show ? r.data.rate : null } });
   return Response.json({ ...r, data: { ...r.data, rate: show ? r.data.rate : null }, ratesHidden: acc === 'ok' ? null : acc, saved: !!rec, design: rec?.design ?? null, hasPhoto: !!photo, mrp: rec?.mrp == null ? null : Number(rec.mrp), stock, locs });
 });

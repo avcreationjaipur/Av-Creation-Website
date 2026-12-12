@@ -13,7 +13,7 @@ import { Icon } from '@/components/icons';
 import { downloadCsv } from '@/lib/csv';
 
 type Full = Omit<DecodedCode, 'rate'> & { rate: number | null };
-type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; rate: number | null } } | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; hasPhoto?: boolean; mrp: number | null; stock: number; locs?: { name: string; qty: number }[] };
+type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; serial?: string; rate: number | null } } | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; hasPhoto?: boolean; mrp: number | null; stock: number; locs?: { name: string; qty: number }[] };
 interface Scan { id: string; at: string; code: string; itemName: string; mrp: number | null }
 
 export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: { initial: string; canCreate: boolean; canDelete: boolean; scanOnly?: boolean }) {
@@ -92,6 +92,8 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
         <div className="card" style={finder ? { marginTop: 16 } : undefined}><h2>Item</h2>
           <div className="tbl-wrap"><table className="kv"><tbody>
             <tr><td>Item Name</td><td>{x.itemName ?? <span className="fail">Not in Item Master</span>}</td></tr>
+            <tr><td>Serial No.</td><td className="mono">{x.serial ?? '—'}</td></tr>
+            <tr><td>Item Code</td><td className="mono">{x.code}</td></tr>
             <tr className="hl"><td>Last Rate</td><td>{rateCell(x.rate, res.ratesHidden)}</td></tr>
           </tbody></table></div></div>{nextBar}{history}</>
     );
