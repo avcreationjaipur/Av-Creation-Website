@@ -109,8 +109,8 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
     if (pdf) setInfo(i => (i ? i + ' ' : '') + 'In the print window choose “Save as PDF” as the printer.');
     printRec(rec, n);
   }
-  const [big, setBig] = useState(false);
-  const bigZoom = () => { const w = typeof window === 'undefined' ? 1000 : window.innerWidth; return Math.max(2, Math.min(9, (w * 0.82) / (p.w * 3.78))); };
+  const [big, setBig] = useState(false); const [bigZ, setBigZ] = useState(3);
+  const openBig = () => { const w = typeof window === 'undefined' ? 1000 : window.innerWidth; setBigZ(Math.round(Math.max(1.5, Math.min(5, (Math.min(w * 0.8, 560)) / (p.w * 3.78))) * 10) / 10); setBig(true); };
   return (
     <>
       <div className="two">
@@ -165,7 +165,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
               {allPresets(ls).map(x => <option key={x.id} value={x.id}>{presetName(x)} · {x.cols} across{x.id === ls.defaultPreset ? ' (default)' : ''}</option>)}</select></div></div>
           {prev ? <><div className="preview-stage small" style={{ marginTop: 10 }}><div className="preview-zoom" dangerouslySetInnerHTML={{ __html: prev.html }} /></div>{prev.warn.map(w => <div className="warnline" key={w}>{w}</div>)}</>
             : <p className="sub" style={{ margin: '16px 0' }}>Fill item, month, year, serial and rate to see the label.</p>}
-          <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 10, marginRight: 8 }} disabled={!prev} onClick={() => setBig(true)}>🔍 Preview (big)</button>
+          <button type="button" className="btn btn-primary btn-sm" style={{ marginTop: 10, marginRight: 8 }} disabled={!prev} onClick={openBig}>🔍 Preview (big)</button>
           <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 10 }} onClick={() => setShowCustom(v => !v)}>{showCustom ? '▲ Hide label options' : '⚙ Change label (what to print)'}</button>
           {showCustom && (
             <div className="customlabel">
@@ -205,12 +205,18 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
       </div>
       {big && prev && shown && (
         <div className="modal-bg show" onClick={() => setBig(false)}>
-          <div className="modal" style={{ maxWidth: '96vw', width: 'auto', textAlign: 'center' }} onClick={e => e.stopPropagation()}>
-            <h3>Label preview (scan from screen)</h3>
-            <div style={{ overflow: 'auto', maxHeight: '70vh', background: '#fff', border: '1px solid #dbe6e0', borderRadius: 10, padding: 12, display: 'inline-block', maxWidth: '100%' }}>
-              <div style={{ zoom: bigZoom() }} dangerouslySetInnerHTML={{ __html: prev.html }} />
+          <div className="modal" style={{ maxWidth: 'min(94vw, 760px)', width: 'auto', minWidth: 'min(94vw, 340px)', textAlign: 'center' }} onClick={e => e.stopPropagation()}>
+            <h3>Label preview</h3>
+            <div style={{ overflow: 'auto', maxHeight: '48vh', background: '#fff', border: '1px solid #dbe6e0', borderRadius: 10, padding: 10, display: 'inline-block', maxWidth: '100%' }}>
+              <div style={{ zoom: bigZ }} dangerouslySetInnerHTML={{ __html: prev.html }} />
             </div>
-            <div className="mono" style={{ fontSize: 22, marginTop: 10, letterSpacing: 2 }}>{shown.code}</div>
+            <div className="mono" style={{ fontSize: 16, marginTop: 8, letterSpacing: 2 }}>{shown.code}</div>
+            <div className="row" style={{ justifyContent: 'center', alignItems: 'center', marginTop: 10, gap: 8 }}>
+              <button type="button" className="btn btn-outline btn-sm" aria-label="Smaller" onClick={() => setBigZ(z => Math.max(1, Math.round((z - 0.5) * 10) / 10))}>−</button>
+              <input type="range" aria-label="Zoom" min={1} max={8} step={0.1} value={bigZ} onChange={e => setBigZ(parseFloat(e.target.value))} style={{ width: 180 }} />
+              <button type="button" className="btn btn-outline btn-sm" aria-label="Bigger" onClick={() => setBigZ(z => Math.min(8, Math.round((z + 0.5) * 10) / 10))}>+</button>
+              <span className="hint" style={{ margin: 0 }}>{Math.round(bigZ * 100 / 3)}%</span>
+            </div>
             <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
               <button className="btn btn-primary" onClick={() => { setBig(false); printNow(false); }}><Icon name="print" size={16} /> Print Label</button>
               <button className="btn btn-soft" onClick={() => setBig(false)}>Close</button>
