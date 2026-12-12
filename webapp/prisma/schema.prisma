@@ -35,13 +35,11 @@ model Item {                                // old "Items" tab: Shirt = SHT
   name      String
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
-  records   ItemRecord[]
 }
 
 model ItemRecord {                          // old "Records" tab: one generated code
   code      String   @id                    // full code e.g. JKT1226125HH (unique)
   itemCode  String
-  item      Item     @relation(fields: [itemCode], references: [code])
   itemName  String
   month     String                          // "01".."12"
   year      String                          // "26"
@@ -52,14 +50,12 @@ model ItemRecord {                          // old "Records" tab: one generated 
   createdAt DateTime @default(now())
   device    String?
   createdBy String?
-  stock     StockMove[]
   @@index([itemCode, month, year])
 }
 
 model StockMove {                           // old "Stock" tab: IN/OUT rows; stock = sum(IN) - sum(OUT)
   id        String   @id @default(cuid())
   code      String
-  record    ItemRecord @relation(fields: [code], references: [code])
   type      MoveType
   qty       Int
   note      String?

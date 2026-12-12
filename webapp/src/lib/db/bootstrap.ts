@@ -12,15 +12,19 @@ const T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 const DDL = [
   `CREATE TABLE IF NOT EXISTS \`User\` (id VARCHAR(191) NOT NULL, loginId VARCHAR(191) NOT NULL, name VARCHAR(191) NOT NULL, passwordHash VARCHAR(191) NOT NULL, role ENUM('OWNER','ADMIN','STAFF','VIEWER') NOT NULL DEFAULT 'STAFF', active TINYINT(1) NOT NULL DEFAULT 1, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), lastLoginAt DATETIME(3) NULL, PRIMARY KEY (id), UNIQUE KEY User_loginId_key (loginId)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Item\` (code VARCHAR(191) NOT NULL, name VARCHAR(191) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 1, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (code)) ${T}`,
-  `CREATE TABLE IF NOT EXISTS \`ItemRecord\` (code VARCHAR(191) NOT NULL, itemCode VARCHAR(191) NOT NULL, itemName VARCHAR(191) NOT NULL, month VARCHAR(191) NOT NULL, year VARCHAR(191) NOT NULL, serial VARCHAR(191) NOT NULL, rate INT NOT NULL, rateCode VARCHAR(191) NOT NULL, mrp DECIMAL(9,2) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), device VARCHAR(191) NULL, createdBy VARCHAR(191) NULL, PRIMARY KEY (code), KEY ItemRecord_itemCode_month_year_idx (itemCode, month, year), CONSTRAINT ItemRecord_itemCode_fkey FOREIGN KEY (itemCode) REFERENCES \`Item\`(code) ON DELETE RESTRICT ON UPDATE CASCADE) ${T}`,
-  `CREATE TABLE IF NOT EXISTS \`StockMove\` (id VARCHAR(191) NOT NULL, code VARCHAR(191) NOT NULL, type ENUM('IN','OUT') NOT NULL, qty INT NOT NULL, note VARCHAR(191) NULL, device VARCHAR(191) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), createdBy VARCHAR(191) NULL, PRIMARY KEY (id), KEY StockMove_code_idx (code), CONSTRAINT StockMove_code_fkey FOREIGN KEY (code) REFERENCES \`ItemRecord\`(code) ON DELETE RESTRICT ON UPDATE CASCADE) ${T}`,
+  `CREATE TABLE IF NOT EXISTS \`ItemRecord\` (code VARCHAR(191) NOT NULL, itemCode VARCHAR(191) NOT NULL, itemName VARCHAR(191) NOT NULL, month VARCHAR(191) NOT NULL, year VARCHAR(191) NOT NULL, serial VARCHAR(191) NOT NULL, rate INT NOT NULL, rateCode VARCHAR(191) NOT NULL, mrp DECIMAL(9,2) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), device VARCHAR(191) NULL, createdBy VARCHAR(191) NULL, PRIMARY KEY (code), KEY ItemRecord_itemCode_month_year_idx (itemCode, month, year)) ${T}`,
+  `CREATE TABLE IF NOT EXISTS \`StockMove\` (id VARCHAR(191) NOT NULL, code VARCHAR(191) NOT NULL, type ENUM('IN','OUT') NOT NULL, qty INT NOT NULL, note VARCHAR(191) NULL, device VARCHAR(191) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), createdBy VARCHAR(191) NULL, PRIMARY KEY (id), KEY StockMove_code_idx (code)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Setting\` (\`key\` VARCHAR(191) NOT NULL, value TEXT NOT NULL, PRIMARY KEY (\`key\`)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`AuditLog\` (id VARCHAR(191) NOT NULL, userId VARCHAR(191) NULL, action VARCHAR(191) NOT NULL, detail TEXT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (id), KEY AuditLog_createdAt_idx (createdAt), CONSTRAINT AuditLog_userId_fkey FOREIGN KEY (userId) REFERENCES \`User\`(id) ON DELETE SET NULL ON UPDATE CASCADE) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Upload\` (id VARCHAR(191) NOT NULL, fileName VARCHAR(191) NOT NULL, mimeType VARCHAR(191) NOT NULL, size INT NOT NULL, storageKey VARCHAR(191) NOT NULL, refType VARCHAR(191) NULL, refId VARCHAR(191) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), createdBy VARCHAR(191) NULL, PRIMARY KEY (id), UNIQUE KEY Upload_storageKey_key (storageKey)) ${T}`,
 ];
 
+// Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.
+const DROP_FKS = ['ALTER TABLE `StockMove` DROP FOREIGN KEY StockMove_code_fkey', 'ALTER TABLE `ItemRecord` DROP FOREIGN KEY ItemRecord_itemCode_fkey'];
+
 export async function bootstrap(): Promise<void> {
   for (const sql of DDL) await db.$executeRawUnsafe(sql);
+  for (const sql of DROP_FKS) { try { await db.$executeRawUnsafe(sql); } catch { /* already gone */ } }
   if (await db.user.count() === 0) {
     const login = process.env.SEED_OWNER_LOGIN, pass = process.env.SEED_OWNER_PASSWORD;
     if (login && pass && pass.length >= 10) {

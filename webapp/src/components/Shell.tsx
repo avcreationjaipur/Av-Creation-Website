@@ -8,6 +8,8 @@ const PAGES = [
   { href: '/generate', title: 'Generate Item Code', sec: 'Main' },
   { href: '/decode', title: 'Decode Item Code', sec: 'Main' },
   { href: '/stock', title: 'Stock In / Out', sec: 'Main' },
+  { href: '/records', title: 'Saved Codes', sec: 'Labels' },
+  { href: '/items', title: 'Item Name Master', sec: 'Masters' },
 ];
 
 export function Shell({ name, role, children }: { name: string; role: string; children: React.ReactNode }) {

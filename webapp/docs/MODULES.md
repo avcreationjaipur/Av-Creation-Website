@@ -18,4 +18,6 @@ Purchase / Sales / Payment: do not exist in the old tool → later phase (as agr
 ## UI note
 `src/app/legacy.css` is copied from the original tool, so colours, sidebar, cards, result panel and tables look the same.
 Ported screens in this look: Login, Dashboard, Generate, Decode (live), Stock In/Out (+ undo, CSV export), top-bar quick scan.
-Not ported yet: PIN lock / hide-rates, Print label, Bulk print, Saved Codes, Label settings, Rate chart, Items master, Tests pages, Settings & Sync.
+Also ported: Saved Codes (search, filter, MRP edit, delete, CSV), Item Name Master (add / remove / restore defaults).
+Not ported yet: PIN lock / hide-rates, Print label, Bulk print, Label settings, Rate chart, Tests pages, Settings & Sync.
+Role note: item add/remove needs OWNER or ADMIN (new; the old tool let anyone). Deleting a code or item keeps stock log / saved codes, as in the old tool (no DB foreign keys).
