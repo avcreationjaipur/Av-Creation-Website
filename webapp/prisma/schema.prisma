@@ -53,6 +53,7 @@ model ItemRecord {                          // old "Records" tab: one generated 
   mrp       Decimal? @db.Decimal(9, 2)      // never part of the code
   design    String?                         // optional Design / Type (extra info, not part of the code)
   printCount Int     @default(0)             // how many times a label was printed
+  keyVer    Int?                            // rate-letter version used when this code was made (empty = version 1, original BLACKSMITH)
   minStock  Int?                            // low-stock level for this code (empty = the item's level)
   unit      String?                         // Pcs, Meter, Set ...
   remark    String?                         // free note
@@ -145,5 +146,13 @@ model CustomRole {                          // extra roles (Purchase, Stock, Bar
   name      String   @id
   baseRole  Role                            // ADMIN / STAFF / VIEWER – decides the screens that exist for it
   perms     String   @db.Text               // JSON array of permission keys (never user.manage)
+  createdAt DateTime @default(now())
+}
+
+model RateKeyHistory {                      // every rate-letter set ever used (version 1 = BLACKSMITH)
+  id        Int      @id @default(autoincrement())
+  version   Int      @unique
+  letters   String   @db.VarChar(10)
+  createdBy String?
   createdAt DateTime @default(now())
 }

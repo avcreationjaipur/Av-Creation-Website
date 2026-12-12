@@ -1,7 +1,7 @@
 import { db } from '@/lib/db/prisma';
 import { canS } from '@/lib/auth/roles';
 import { requirePermission } from '@/lib/auth/session';
-import { getRateMap } from '@/lib/rate-key';
+import { getRateMap, getRateKeyVer } from '@/lib/rate-key';
 import { planBulk, type BulkInput, type ExistingRec } from '@/lib/core/bulk';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
@@ -23,6 +23,7 @@ export const POST = route(async (req: Request) => {
   const rows = await db.itemRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true, mrp: true } });
   const gone = await db.deletedRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true } });
   const existing: ExistingRec[] = [...rows.map(r => ({ ...r, mrp: r.mrp === null ? null : Number(r.mrp) })), ...gone.map(r => ({ ...r, code: 'DELETED:' + r.code, mrp: null }))]; // deleted serials count as used
+  const keyVer = await getRateKeyVer();
   const plan = planBulk({ ...b, itemCode: item.code }, existing, await getRateMap());
   if (plan.errs) return Response.json({ errors: plan.errs }, { status: 422 });
 
@@ -33,7 +34,7 @@ export const POST = route(async (req: Request) => {
 
   const mrpVal = plan.mrp === '' ? null : plan.mrp;
   await db.$transaction(async tx => {
-    if (fresh.length) await tx.itemRecord.createMany({ data: fresh.map(o => ({ code: o.code, itemCode: item.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, rate: o.parts.rate, rateCode: o.parts.rateCode, mrp: mrpVal, design: design || null, createdBy: s.uid })) });
+    if (fresh.length) await tx.itemRecord.createMany({ data: fresh.map(o => ({ code: o.code, itemCode: item.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, rate: o.parts.rate, rateCode: o.parts.rateCode, mrp: mrpVal, design: design || null, createdBy: s.uid, keyVer })) });
     if (plan.mrp !== '') for (const o of usable) if (o.exists && o.exists.mrp !== plan.mrp) await tx.itemRecord.update({ where: { code: o.code }, data: { mrp: plan.mrp } });
     if (b.stock) await tx.stockMove.createMany({ data: usable.map(o => ({ code: o.code, type: 'IN' as const, qty: plan.copies, note: 'Bulk print', createdBy: s.uid })) });
   });

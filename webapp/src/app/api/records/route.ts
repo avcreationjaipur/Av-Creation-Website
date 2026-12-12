@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { generateCode } from '@/lib/core/coding';
-import { getRateMap } from '@/lib/rate-key';
+import { getRateMap, getRateKeyVer } from '@/lib/rate-key';
 import { nextSerial, parseMrp, stockTotals, stockOf } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
 import { ratesVisible } from '@/lib/auth/pin';
@@ -50,7 +50,7 @@ export const POST = route(async (req: Request) => {
   if (design && !(await db.design.findUnique({ where: { name: design } }))) return Response.json({ errors: ['Unknown design. Add it first.'] }, { status: 422 });
   const clash = (await usedSerials(g.parts.itemCode, g.parts.month, g.parts.year)).find(r => Number(r.serial) === Number(g.parts.serial));
   if (clash) return Response.json({ errors: [`Serial ${g.parts.serial} is already used for this item and month (${clash.code}). A serial is never reused – use the next one.`] }, { status: 409 });
-  const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, design: design || null, device: b.data.device, createdBy: s.uid } });
+  const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, design: design || null, device: b.data.device, createdBy: s.uid, keyVer: await getRateKeyVer() } });
   await audit(s.uid, 'record.create', { code: rec.code });
   return Response.json(rec, { status: 201 });
 });

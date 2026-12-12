@@ -10,6 +10,7 @@ import { DEFAULT_ITEMS } from '../core/coding';
 
 const T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 const DDL = [
+  'CREATE TABLE IF NOT EXISTS `RateKeyHistory` (id INT NOT NULL AUTO_INCREMENT, version INT NOT NULL, letters VARCHAR(10) NOT NULL, createdBy VARCHAR(191) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (id), UNIQUE KEY RateKeyHistory_version_key (version))',
   `CREATE TABLE IF NOT EXISTS \`CustomRole\` (name VARCHAR(191) NOT NULL, baseRole ENUM('OWNER','ADMIN','STAFF','VIEWER') NOT NULL, perms TEXT NOT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (name)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`User\` (id VARCHAR(191) NOT NULL, loginId VARCHAR(191) NOT NULL, name VARCHAR(191) NOT NULL, passwordHash VARCHAR(191) NOT NULL, role ENUM('OWNER','ADMIN','STAFF','VIEWER') NOT NULL DEFAULT 'STAFF', active TINYINT(1) NOT NULL DEFAULT 1, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), lastLoginAt DATETIME(3) NULL, PRIMARY KEY (id), UNIQUE KEY User_loginId_key (loginId)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Item\` (code VARCHAR(191) NOT NULL, name VARCHAR(191) NOT NULL, active TINYINT(1) NOT NULL DEFAULT 1, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (code)) ${T}`,
@@ -25,7 +26,7 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS \`Location\` (name VARCHAR(191) NOT NULL, code VARCHAR(191) NOT NULL DEFAULT '', active TINYINT(1) NOT NULL DEFAULT 1, isDefault TINYINT(1) NOT NULL DEFAULT 0, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (name)) ${T}`,
 ];
 // Additive column changes (a duplicate-column error just means it already exists).
-const ADD_COLS = ['ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN design VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN printCount INT NOT NULL DEFAULT 0', 'ALTER TABLE `Item` ADD COLUMN minStock INT NOT NULL DEFAULT 2', 'ALTER TABLE `StockMove` ADD COLUMN location VARCHAR(191) NULL', 'ALTER TABLE `Item` ADD COLUMN description VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN code VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN itemCode VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN active TINYINT(1) NOT NULL DEFAULT 1', 'ALTER TABLE `ItemRecord` ADD COLUMN minStock INT NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN unit VARCHAR(20) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN remark VARCHAR(191) NULL', 'ALTER TABLE `User` ADD COLUMN email VARCHAR(191) NULL', 'ALTER TABLE `User` ADD COLUMN customRole VARCHAR(191) NULL', 'ALTER TABLE `AuditLog` ADD COLUMN ip VARCHAR(64) NULL', 'ALTER TABLE `AuditLog` ADD COLUMN device VARCHAR(255) NULL'];
+const ADD_COLS = ['ALTER TABLE `ItemRecord` ADD COLUMN keyVer INT NULL', 'ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN design VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN printCount INT NOT NULL DEFAULT 0', 'ALTER TABLE `Item` ADD COLUMN minStock INT NOT NULL DEFAULT 2', 'ALTER TABLE `StockMove` ADD COLUMN location VARCHAR(191) NULL', 'ALTER TABLE `Item` ADD COLUMN description VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN code VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN itemCode VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN active TINYINT(1) NOT NULL DEFAULT 1', 'ALTER TABLE `ItemRecord` ADD COLUMN minStock INT NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN unit VARCHAR(20) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN remark VARCHAR(191) NULL', 'ALTER TABLE `User` ADD COLUMN email VARCHAR(191) NULL', 'ALTER TABLE `User` ADD COLUMN customRole VARCHAR(191) NULL', 'ALTER TABLE `AuditLog` ADD COLUMN ip VARCHAR(64) NULL', 'ALTER TABLE `AuditLog` ADD COLUMN device VARCHAR(255) NULL'];
 
 // Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.
 const DROP_FKS = ['ALTER TABLE `StockMove` DROP FOREIGN KEY StockMove_code_fkey', 'ALTER TABLE `ItemRecord` DROP FOREIGN KEY ItemRecord_itemCode_fkey'];
@@ -34,6 +35,7 @@ export async function bootstrap(): Promise<void> {
   for (const sql of DDL) await db.$executeRawUnsafe(sql);
   for (const sql of ADD_COLS) { try { await db.$executeRawUnsafe(sql); } catch { /* already added */ } }
   for (const sql of DROP_FKS) { try { await db.$executeRawUnsafe(sql); } catch { /* already gone */ } }
+  await seedKeyHistory();
   if (await db.user.count() === 0) {
     const login = process.env.SEED_OWNER_LOGIN, pass = process.env.SEED_OWNER_PASSWORD;
     if (login && pass && pass.length >= 10) {
@@ -43,4 +45,14 @@ export async function bootstrap(): Promise<void> {
   }
   if (await db.item.count() === 0) await db.item.createMany({ data: DEFAULT_ITEMS });
   if (!(await db.location.findUnique({ where: { name: 'Main Store' } }))) await db.location.create({ data: { name: 'Main Store', code: 'WH', isDefault: true } });
+}
+
+/** Version 1 = original BLACKSMITH. If a custom key was already saved before history existed, it becomes version 2. */
+async function seedKeyHistory(): Promise<void> {
+  try {
+    if (await db.rateKeyHistory.count() > 0) return;
+    await db.rateKeyHistory.create({ data: { version: 1, letters: 'HBLACKSMIT' } });
+    const r = await db.setting.findUnique({ where: { key: 'rateKey' } });
+    if (r) { const k = JSON.parse(r.value); if (typeof k === 'string' && /^[A-Z]{10}$/.test(k) && k !== 'HBLACKSMIT') await db.rateKeyHistory.create({ data: { version: 2, letters: k } }); }
+  } catch (e) { console.warn('[bootstrap] key history', e); }
 }

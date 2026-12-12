@@ -2,7 +2,7 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
-import { getRateKey } from '@/lib/rate-key';
+import { getRateKey, addKeyVersion } from '@/lib/rate-key';
 import { DEFAULT_KEY, mapFromKey } from '@/lib/core/coding';
 import { canS } from '@/lib/auth/roles';
 import { pinConfig, setPinOptions, rateRoles, setRateRoles, RATE_ROLE_CHOICES, scanOnlyRoles, lastRateOnlyRoles, setRoleList } from '@/lib/auth/pin';
@@ -51,6 +51,7 @@ export const PUT = route(async (req: Request) => {
     const k = String(b.rateKey ?? '').toUpperCase();
     if (!mapFromKey(k)) return Response.json({ error: 'Rate letters must be 10 different capital letters (one for each digit 0 to 9).' }, { status: 422 });
     const before = await getRateKey();
+    if (k !== before) await addKeyVersion(k, s.uid);
     await db.setting.upsert({ where: { key: 'rateKey' }, update: { value: JSON.stringify(k) }, create: { key: 'rateKey', value: JSON.stringify(k) } });
     await audit(s.uid, 'rates.key', { from: before === DEFAULT_KEY ? 'BLACKSMITH' : 'custom', to: k === DEFAULT_KEY ? 'BLACKSMITH' : 'custom' });
   }
