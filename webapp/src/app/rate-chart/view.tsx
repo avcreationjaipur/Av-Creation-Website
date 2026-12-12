@@ -33,33 +33,8 @@ export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: b
   const ok = isValidRate(rate);
   const rcOk = /^[1-9][HBLACKSMIT]+$/.test(rc); let back = ''; if (rcOk) { try { back = formatINR(decodeRate(rc)); } catch { back = ''; } }
   const lockNow = async () => { await fetch('/api/pin', { method: 'DELETE' }); window.location.reload(); };
-  return (<>
-    <PageActions><button className="btn btn-soft" onClick={lockNow}><Icon name="lock" size={16} /> Lock now</button></PageActions>
-    <div className="kpis">{[['g', 'items', 'Total Items', cats.length], ['p', 'bulk', 'Total Designs', designs.length], ['g', 'records', 'Rate Entries', rows.length], ['p', 'clock', 'Last Updated', last ? ddmmm(last) : '—']].map(([c, i, l, v]) => <div className={'kpi ' + c} key={String(l)}><div className="kico"><Icon name={String(i)} size={26} /></div><div><small>{l}</small><b style={typeof v === 'string' ? { fontSize: 18 } : undefined}>{v}</b></div></div>)}</div>
-    <div className="tabs wide" role="tablist"><button role="tab" aria-selected={tab === 'chart'} className={tab === 'chart' ? 'on' : ''} onClick={() => setTab('chart')}>Rate Chart</button><button role="tab" aria-selected={tab === 'codes'} className={tab === 'codes' ? 'on' : ''} onClick={() => setTab('codes')}>BLACKSMITH Code Chart</button></div>
-    {tab === 'chart' && <>
-      <div className="g2" style={{ alignItems: 'start' }}>
-        <div className="card"><h2>Rate Chart Summary</h2><p className="sub">By category (item), from the rates of saved codes.</p>
-          <div className="tbl-wrap"><table className="stack"><thead><tr><th>Category</th><th className="num">Codes</th><th className="num">Avg rate</th><th className="num">Min</th><th className="num">Max</th></tr></thead><tbody>
-            {summary.map(c => <tr key={c.name}><td data-l="Category"><b>{c.name}</b></td><td className="num" data-l="Codes">{c.n}</td><td className="num" data-l="Avg">{c.avg === null ? '—' : formatINR(c.avg)}</td><td className="num" data-l="Min">{c.min === null ? '—' : formatINR(c.min)}</td><td className="num" data-l="Max">{c.max === null ? '—' : formatINR(c.max)}</td></tr>)}
-            {!summary.length && <tr className="empty-row"><td colSpan={5}>No codes yet.</td></tr>}</tbody></table></div></div>
-        <div className="card"><h2>Rate Entries by Category</h2><Donut data={summary.filter(c => c.n).map(c => ({ label: c.name, value: c.n }))} centre={String(rows.length)} /></div>
-      </div>
-      <div className="card" style={{ marginTop: 16 }}><h2>Item-wise Rates</h2>
-        <div className="toolbar">
-          <div className="field" style={{ flex: 1, minWidth: 180 }}><label htmlFor="rcQ">Search</label><input id="rcQ" placeholder="Code, item or design…" value={fq} onChange={e => setFq(e.target.value)} /></div>
-          <div className="field"><label htmlFor="rcC">Category</label><select id="rcC" value={fc} onChange={e => setFc(e.target.value)}><option value="">All</option>{cats.map(c => <option key={c}>{c}</option>)}</select></div>
-          <div className="field"><label htmlFor="rcD">Design / Type</label><select id="rcD" value={fd} onChange={e => setFd(e.target.value)}><option value="">All</option>{designs.map(c => <option key={c}>{c}</option>)}</select></div>
-          <button className="btn btn-soft" onClick={() => downloadCsv('av-rate-chart.csv', head, body())}><Icon name="download" size={16} /> Export Excel (CSV)</button>
-          <button className="btn btn-soft" onClick={() => printReport('Rate Chart', head, body(), 'AV Creation')}><Icon name="print" size={16} /> Print</button>
-        </div>
-        <div className="tbl-wrap"><table className="stack"><thead><tr><th>Photo</th><th>Item Code</th><th>Category</th><th>Design / Type</th><th className="num">Rate</th><th>Rate code</th><th className="num">MRP</th><th>Last Updated</th></tr></thead><tbody>
-          {shown.slice(0, 300).map(r => <tr key={r.code}><td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td><td className="mono" data-l="Code">{r.code}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
-            <td className="num" data-l="Rate">{r.rate === null ? '₹ •••' : formatINR(r.rate)}</td><td className="mono" data-l="Rate code">{r.rateCode}</td><td className="num" data-l="MRP">{r.mrp === null ? '—' : formatINR(r.mrp)}</td><td data-l="Updated">{ddmmm(r.createdAt)}</td></tr>)}
-          {!shown.length && <tr className="empty-row"><td colSpan={8}>No rates found.</td></tr>}</tbody></table></div>
-        <p className="sub">{shown.length > 300 ? `Showing the first 300 of ${shown.length}; export for all. ` : ''}A rate is set when the code is generated (Generate Barcode); to change it, create a new code. Making / job-work rates with work details are not part of this version.</p></div>
-    </>}
-    {tab === 'codes' && <div className="card">
+  const keyCard = (
+<div className="card">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2>BLACKSMITH Rate Chart</h2>
       </div>
@@ -82,6 +57,36 @@ export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: b
           <input id="cBack" style={{ maxWidth: 250 }} maxLength={10} placeholder="5HH" autoComplete="off" value={rc} onChange={e => setRc(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ''))} />
           <span className="chip-code" style={{ minWidth: 60, textAlign: 'center' }}>{rcOk && back ? back : '−'}</span>
         </div></div>
-    </div>}
+    </div>
+  );
+  return (<>
+    <PageActions><button className="btn btn-soft" onClick={lockNow}><Icon name="lock" size={16} /> Lock now</button></PageActions>
+    <div className="kpis">{[['g', 'items', 'Total Items', cats.length], ['p', 'bulk', 'Total Designs', designs.length], ['g', 'records', 'Rate Entries', rows.length], ['p', 'clock', 'Last Updated', last ? ddmmm(last) : '—']].map(([c, i, l, v]) => <div className={'kpi ' + c} key={String(l)}><div className="kico"><Icon name={String(i)} size={26} /></div><div><small>{l}</small><b style={typeof v === 'string' ? { fontSize: 18 } : undefined}>{v}</b></div></div>)}</div>
+    <div className="tabs wide" role="tablist"><button role="tab" aria-selected={tab === 'chart'} className={tab === 'chart' ? 'on' : ''} onClick={() => setTab('chart')}>Rate Chart</button><button role="tab" aria-selected={tab === 'codes'} className={tab === 'codes' ? 'on' : ''} onClick={() => setTab('codes')}>BLACKSMITH Code Chart</button></div>
+    {tab === 'chart' && <>
+      {keyCard}
+      <div style={{ height: 16 }} />
+      <div className="g2" style={{ alignItems: 'start' }}>
+        <div className="card"><h2>Rate Chart Summary</h2><p className="sub">By category (item), from the rates of saved codes.</p>
+          <div className="tbl-wrap"><table className="stack"><thead><tr><th>Category</th><th className="num">Codes</th><th className="num">Avg rate</th><th className="num">Min</th><th className="num">Max</th></tr></thead><tbody>
+            {summary.map(c => <tr key={c.name}><td data-l="Category"><b>{c.name}</b></td><td className="num" data-l="Codes">{c.n}</td><td className="num" data-l="Avg">{c.avg === null ? '—' : formatINR(c.avg)}</td><td className="num" data-l="Min">{c.min === null ? '—' : formatINR(c.min)}</td><td className="num" data-l="Max">{c.max === null ? '—' : formatINR(c.max)}</td></tr>)}
+            {!summary.length && <tr className="empty-row"><td colSpan={5}>No codes yet.</td></tr>}</tbody></table></div></div>
+        <div className="card"><h2>Rate Entries by Category</h2><Donut data={summary.filter(c => c.n).map(c => ({ label: c.name, value: c.n }))} centre={String(rows.length)} /></div>
+      </div>
+      <div className="card" style={{ marginTop: 16 }}><h2>Item-wise Rates</h2>
+        <div className="toolbar">
+          <div className="field" style={{ flex: 1, minWidth: 180 }}><label htmlFor="rcQ">Search</label><input id="rcQ" placeholder="Code, item or design…" value={fq} onChange={e => setFq(e.target.value)} /></div>
+          <div className="field"><label htmlFor="rcC">Category</label><select id="rcC" value={fc} onChange={e => setFc(e.target.value)}><option value="">All</option>{cats.map(c => <option key={c}>{c}</option>)}</select></div>
+          <div className="field"><label htmlFor="rcD">Design / Type</label><select id="rcD" value={fd} onChange={e => setFd(e.target.value)}><option value="">All</option>{designs.map(c => <option key={c}>{c}</option>)}</select></div>
+          <button className="btn btn-soft" onClick={() => downloadCsv('av-rate-chart.csv', head, body())}><Icon name="download" size={16} /> Export Excel (CSV)</button>
+          <button className="btn btn-soft" onClick={() => printReport('Rate Chart', head, body(), 'AV Creation')}><Icon name="print" size={16} /> Print</button>
+        </div>
+        <div className="tbl-wrap"><table className="stack"><thead><tr><th>Photo</th><th>Item Code</th><th>Category</th><th>Design / Type</th><th className="num">Rate</th><th>Rate code</th><th className="num">MRP</th><th>Last Updated</th></tr></thead><tbody>
+          {shown.slice(0, 300).map(r => <tr key={r.code}><td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td><td className="mono" data-l="Code">{r.code}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
+            <td className="num" data-l="Rate">{r.rate === null ? '₹ •••' : formatINR(r.rate)}</td><td className="mono" data-l="Rate code">{r.rateCode}</td><td className="num" data-l="MRP">{r.mrp === null ? '—' : formatINR(r.mrp)}</td><td data-l="Updated">{ddmmm(r.createdAt)}</td></tr>)}
+          {!shown.length && <tr className="empty-row"><td colSpan={8}>No rates found.</td></tr>}</tbody></table></div>
+        <p className="sub">{shown.length > 300 ? `Showing the first 300 of ${shown.length}; export for all. ` : ''}A rate is set when the code is generated (Generate Barcode); to change it, create a new code. Making / job-work rates with work details are not part of this version.</p></div>
+    </>}
+    {tab === 'codes' && keyCard}
   </>);
 }
