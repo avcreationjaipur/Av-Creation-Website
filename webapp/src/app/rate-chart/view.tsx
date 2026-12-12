@@ -8,10 +8,21 @@ import { printReport } from '@/lib/report-print';
 
 interface R { code: string; itemName: string; design: string | null; rate: number | null; rateCode: string; mrp: number | null; createdAt: string; hasPhoto: boolean }
 const ddmmm = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
-import { DIGIT_TO_LETTER, decodeRate, encodeRate, isValidRate } from '@/lib/core/coding';
+import { DEFAULT_KEY, decodeRate, encodeRate, isValidRate, mapFromKey } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 
-export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: boolean }) {
+export function ChartView({ unlocked, blocked, isOwner }: { unlocked: boolean; blocked: boolean; isOwner: boolean }) {
+  const [rkey, setRkey] = useState(DEFAULT_KEY); const [draft, setDraft] = useState<string[]>(DEFAULT_KEY.split('')); const [editK, setEditK] = useState(false); const [kmsg, setKmsg] = useState(''); const [kbusy, setKbusy] = useState(false);
+  useEffect(() => { fetch('/api/settings').then(r => r.ok ? r.json() : null).then(j => { if (j && mapFromKey(j.rateKey)) { setRkey(j.rateKey); setDraft(j.rateKey.split('')); } }); }, []);
+  const rmap = useMemo(() => mapFromKey(rkey)!, [rkey]);
+  const draftKey = draft.join(''); const draftOk = !!mapFromKey(draftKey);
+  async function saveKey(k: string) {
+    setKbusy(true); setKmsg('');
+    const r = await fetch('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rateKey: k }) });
+    const j = await r.json().catch(() => ({})); setKbusy(false);
+    if (!r.ok) { setKmsg(j.error ?? 'Could not save.'); return; }
+    setRkey(j.rateKey); setDraft(String(j.rateKey).split('')); setEditK(false); setKmsg('Saved. New codes use these letters. Old codes are not changed.');
+  }
   const [rate, setRate] = useState(''); const [rc, setRc] = useState('');
   const [tab, setTab] = useState<'chart' | 'codes'>('chart'); const [rows, setRows] = useState<R[]>([]); const [fc, setFc] = useState(''); const [fd, setFd] = useState(''); const [fq, setFq] = useState('');
   useEffect(() => { fetch('/api/records').then(r => r.ok ? r.json() : []).then(setRows); }, []);
@@ -31,7 +42,7 @@ export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: b
     </div>
   );
   const ok = isValidRate(rate);
-  const rcOk = /^[1-9][HBLACKSMIT]+$/.test(rc); let back = ''; if (rcOk) { try { back = formatINR(decodeRate(rc)); } catch { back = ''; } }
+  const rcOk = /^[1-9][A-Z]+$/.test(rc); let back = ''; if (rcOk) { try { back = formatINR(decodeRate(rc, rmap)); } catch { try { back = formatINR(decodeRate(rc)); } catch { back = ''; } } }
   const lockNow = async () => { await fetch('/api/pin', { method: 'DELETE' }); window.location.reload(); };
   const keyCard = (
 <div className="card">
@@ -39,24 +50,45 @@ export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: b
         <h2>BLACKSMITH Rate Chart</h2>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(60px,1fr))', gap: 10, margin: '14px 0' }}>
-        {Object.entries(DIGIT_TO_LETTER).map(([d, l]) => (
+        {Object.entries(rmap).map(([d, l]) => (
           <div key={d} style={{ borderRadius: 10, overflow: 'hidden', textAlign: 'center', border: '1px solid #f0d6dc' }}>
             <div style={{ background: '#0f3d2e', color: '#fff', fontWeight: 700, padding: '8px 0' }}>{d}</div>
             <div style={{ background: '#fbe6ea', color: '#a3405d', fontFamily: 'monospace', fontWeight: 700, fontSize: 20, padding: '10px 0' }}>{l}</div>
           </div>))}
       </div>
-      <p style={{ textAlign: 'center', letterSpacing: '.7em', fontFamily: 'monospace', fontWeight: 700, color: '#0f3d2e' }}>B L A C K S M I T H</p>
+      <p style={{ textAlign: 'center', letterSpacing: '.7em', fontFamily: 'monospace', fontWeight: 700, color: '#0f3d2e' }}>{(rkey.slice(1) + rkey[0]).split('').join(' ')}</p>
       <div className="msg info show" style={{ background: '#fff7e0', borderColor: '#f0dfa8', color: '#7a5a10' }}>Rule: the <b>first digit</b> of the rate always stays a number. Only the remaining digits are converted. ₹500 → 5HH · ₹240 → 2CH · ₹2501 → 2KHB</div>
       <div className="field" style={{ marginTop: 14 }}><label htmlFor="cTry">Try a rate</label>
         <div className="row" style={{ alignItems: 'center' }}>
           <div className="rupee" style={{ maxWidth: 250 }}><span>₹</span><input id="cTry" inputMode="numeric" maxLength={9} placeholder="500" autoComplete="off" value={rate} onChange={e => setRate(e.target.value.replace(/\D/g, ''))} /></div>
-          <span className="chip-code" style={{ minWidth: 40, textAlign: 'center' }} title={ok ? formatINR(Number(rate)) : 'Enter a rate of ₹10 or more'}>{ok ? encodeRate(rate) : '−'}</span>
+          <span className="chip-code" style={{ minWidth: 40, textAlign: 'center' }} title={ok ? formatINR(Number(rate)) : 'Enter a rate of ₹10 or more'}>{ok ? encodeRate(rate, rmap) : '−'}</span>
         </div></div>
       <div className="field" style={{ marginTop: 14 }}><label htmlFor="cBack">Read a rate code <small>(first digit + letters, e.g. 5HH)</small></label>
         <div className="row" style={{ alignItems: 'center' }}>
           <input id="cBack" style={{ maxWidth: 250 }} maxLength={10} placeholder="5HH" autoComplete="off" value={rc} onChange={e => setRc(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ''))} />
           <span className="chip-code" style={{ minWidth: 60, textAlign: 'center' }}>{rcOk && back ? back : '−'}</span>
         </div></div>
+      {isOwner && <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px dashed #f0d6dc' }}>
+        <div className="row" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          <b>Change the rate letters</b>
+          {!editK && <button className="btn btn-outline btn-sm" onClick={() => { setEditK(true); setKmsg(''); }}>Change letters</button>}
+        </div>
+        {!editK && <p className="hint" style={{ margin: '6px 0 0' }}>{rkey === DEFAULT_KEY ? 'Now using the original BLACKSMITH letters.' : 'Now using your own letters.'} Only new codes use changed letters. Saved codes and printed labels keep their old rate and are not changed.</p>}
+        {editK && <>
+          <p className="hint" style={{ margin: '8px 0' }}>Type one different letter (A–Z) for each digit. The rule stays the same: the first digit of the rate remains a number.</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(56px,1fr))', gap: 8 }}>
+            {draft.map((l, d) => <div key={d} style={{ textAlign: 'center' }}><div style={{ background: '#0f3d2e', color: '#fff', fontWeight: 700, borderRadius: '8px 8px 0 0', padding: '4px 0' }}>{d}</div>
+              <input aria-label={'Letter for digit ' + d} maxLength={1} value={l} autoComplete="off" style={{ width: '100%', textAlign: 'center', fontFamily: 'monospace', fontWeight: 700, fontSize: 18, borderRadius: '0 0 8px 8px' }}
+                onChange={e => { const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(-1); setDraft(x => x.map((y, i) => i === d ? v : y)); }} /></div>)}
+          </div>
+          {!draftOk && <div className="hint err" style={{ marginTop: 6 }}>Use 10 different letters, one for each digit.</div>}
+          <div className="row" style={{ marginTop: 10, gap: 8 }}>
+            <button className="btn btn-rose btn-sm" disabled={!draftOk || kbusy || draftKey === rkey} onClick={() => { if (confirm('Change the rate letters?\n\nNew codes will use the new letters. Codes already saved and labels already printed will NOT change.')) saveKey(draftKey); }}>Save letters</button>
+            <button className="btn btn-soft btn-sm" disabled={kbusy || rkey === DEFAULT_KEY} onClick={() => { if (confirm('Go back to the original BLACKSMITH letters for new codes?')) saveKey(DEFAULT_KEY); }}>Back to BLACKSMITH</button>
+            <button className="btn btn-outline btn-sm" onClick={() => { setEditK(false); setDraft(rkey.split('')); setKmsg(''); }}>Cancel</button>
+          </div></>}
+        {kmsg && <div className={'msg show ' + (kmsg.startsWith('Saved') ? 'success' : 'error')} style={{ marginTop: 8 }}>{kmsg}</div>}
+      </div>}
     </div>
   );
   return (<>

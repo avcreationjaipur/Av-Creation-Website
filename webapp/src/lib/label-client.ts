@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, printSheet, type QrOpts, type LabelCfg, type LabelRec, type Preset, type Template } from './core/label';
 
-export interface LabelSettings { templates?: Template[]; shopName: string; defaultPreset: string; customPresets: Preset[]; label: LabelCfg; qr?: { show: boolean; mm: number }; linkBarcode?: boolean }
+export interface LabelSettings { templates?: Template[]; shopName: string; defaultPreset: string; customPresets: Preset[]; label: LabelCfg; qr?: { show: boolean; mm: number }; linkBarcode?: boolean; rateKey?: string }
 export const FALLBACK_SETTINGS: LabelSettings = { shopName: DEFAULT_SHOP, defaultPreset: DEFAULT_PRESET_ID, customPresets: [], label: DEFAULT_LABEL };
 /** QR options for labelHTML / printSheet (null = no QR). Needs the browser, because the link uses this site's address. */
 export const qrOpts = (s: LabelSettings): QrOpts | null => (s.qr?.show && typeof window !== 'undefined' ? { origin: window.location.origin, mm: s.qr.mm } : null);

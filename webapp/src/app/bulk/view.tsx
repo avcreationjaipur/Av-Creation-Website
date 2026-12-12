@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MONTH_NAMES, generateCode, pad } from '@/lib/core/coding';
+import { MONTH_NAMES, generateCode, mapFromKey, pad } from '@/lib/core/coding';
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
 import { allPresets, getPreset, linkOrigin, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
 import { DesignPicker } from '@/components/DesignPicker';
@@ -56,7 +56,8 @@ export function BulkView({ items, canCreate, canStock }: { items: { code: string
   const f = parseInt(from, 10), t = single ? f : parseInt(to, 10);
   const count = Number.isFinite(f) && Number.isFinite(t) && t >= f ? t - f + 1 : 0;
   const w = Math.max(from.length, to.length);
-  const first = generateCode({ itemCode: item, month, year, serial: from, rate }), last = generateCode({ itemCode: item, month, year, serial: single ? from : to.length < w ? pad(t, w) : to, rate });
+  const rmap = mapFromKey(ls.rateKey) ?? undefined;
+  const first = generateCode({ itemCode: item, month, year, serial: from, rate }, rmap), last = generateCode({ itemCode: item, month, year, serial: single ? from : to.length < w ? pad(t, w) : to, rate }, rmap);
   const mrpNum = parseFloat(mrp);
   const rec: LabelRec | null = first.ok ? { code: first.code, itemName, month: first.parts.month, year: first.parts.year, serial: first.parts.serial, mrp: Number.isFinite(mrpNum) && mrpNum > 0 ? mrpNum : null } : null;
   const p = getPreset(ls, preset || undefined);

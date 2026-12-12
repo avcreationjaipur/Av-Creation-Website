@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MONTH_NAMES, barcodeSVG, encodeRate, generateCode, isValidRate, isValidSerial, SERIAL_MAX_DIGITS, pad } from '@/lib/core/coding';
+import { MONTH_NAMES, barcodeSVG, encodeRate, generateCode, mapFromKey, isValidRate, isValidSerial, SERIAL_MAX_DIGITS, pad } from '@/lib/core/coding';
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
 import { allPresets, getPreset, linkOrigin, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
 import { DesignPicker } from '@/components/DesignPicker';
@@ -29,6 +29,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
     };
   }, [base, ov]);
   const [showCustom, setShowCustom] = useState(false);
+  const rmap = useMemo(() => mapFromKey(base.rateKey) ?? undefined, [base.rateKey]);
   const [item, setItem] = useState(items[0]?.code ?? ''); const [design, setDesign] = useState('');
   const [month, setMonth] = useState(pad(now.getMonth() + 1, 2)); const [year, setYear] = useState(String(thisYear));
   const [serial, setSerial] = useState(''); const [serialAuto, setSerialAuto] = useState(true);
@@ -52,16 +53,16 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
   const s = serial.trim(), r = rate.trim();
   const serialHint = s ? (isValidSerial(s) ? 'Will be used exactly as: ' + s : `Digits only, 1 to ${SERIAL_MAX_DIGITS}.`) : 'Type it the way you want: 7, 12, 012 or 00012.';
   const rateOk = isValidRate(r);
-  const rateHint = r ? (rateOk ? 'Hidden as: ' + encodeRate(r) : 'Enter a whole number of ₹10 or more, with no leading zero.') : 'Hidden as: —';
+  const rateHint = r ? (rateOk ? 'Hidden as: ' + encodeRate(r, rmap) : 'Enter a whole number of ₹10 or more, with no leading zero.') : 'Hidden as: —';
   const itemName = items.find(i => i.code === item)?.name ?? '';
   const mrpNum = parseFloat(mrp);
 
   // live label preview (before saving): the code is worked out here with the same code logic the server uses
   const live = useMemo(() => {
-    const g = generateCode({ itemCode: item, month, year, serial, rate });
+    const g = generateCode({ itemCode: item, month, year, serial, rate }, rmap);
     if (!g.ok) return null;
     return { code: g.code, itemName, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, mrp: Number.isFinite(mrpNum) && mrpNum > 0 ? mrpNum : null } as LabelRec;
-  }, [item, month, year, serial, rate, mrpNum, itemName]);
+  }, [item, month, year, serial, rate, mrpNum, itemName, rmap]);
   const shown: LabelRec | null = saved ?? live;
   const p = getPreset(ls, preset || undefined);
   const prev = useMemo(() => shown ? labelHTML(shown, ls.label, p, ls.shopName, qrOpts(ls), linkOrigin(ls)) : null, [shown, ls, p]);

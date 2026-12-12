@@ -1,6 +1,7 @@
 import { db } from '@/lib/db/prisma';
 import { canS } from '@/lib/auth/roles';
 import { requirePermission } from '@/lib/auth/session';
+import { getRateMap } from '@/lib/rate-key';
 import { planBulk, type BulkInput, type ExistingRec } from '@/lib/core/bulk';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
@@ -22,7 +23,7 @@ export const POST = route(async (req: Request) => {
   const rows = await db.itemRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true, mrp: true } });
   const gone = await db.deletedRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true } });
   const existing: ExistingRec[] = [...rows.map(r => ({ ...r, mrp: r.mrp === null ? null : Number(r.mrp) })), ...gone.map(r => ({ ...r, code: 'DELETED:' + r.code, mrp: null }))]; // deleted serials count as used
-  const plan = planBulk({ ...b, itemCode: item.code }, existing);
+  const plan = planBulk({ ...b, itemCode: item.code }, existing, await getRateMap());
   if (plan.errs) return Response.json({ errors: plan.errs }, { status: 422 });
 
   const usable = plan.list.filter(o => !o.clash), fresh = usable.filter(o => !o.exists);

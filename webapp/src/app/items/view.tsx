@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MONTH_NAMES, generateCode, isValidRate, pad } from '@/lib/core/coding';
+import { MONTH_NAMES, generateCode, isValidRate, mapFromKey, pad } from '@/lib/core/coding';
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
 import { allPresets, getPreset, linkOrigin, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
 import { DesignPicker } from '@/components/DesignPicker';
@@ -47,7 +47,7 @@ export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDel
     fetch(`/api/records?next=${f.item}&month=${f.month}&year=${f.year.slice(-2)}`).then(r => r.ok ? r.json() : null).then(j => j && setF(x => ({ ...x, serial: j.serial })));
   }, [editing, f.item, f.month, f.year, recs.length]);
 
-  const g = generateCode({ itemCode: f.item, month: f.month, year: f.year, serial: f.serial, rate: f.rate });
+  const g = generateCode({ itemCode: f.item, month: f.month, year: f.year, serial: f.serial, rate: f.rate }, mapFromKey(ls.rateKey) ?? undefined);
   const mrpN = parseFloat(f.mrp);
   const prevRec: LabelRec | null = sel ? { code: sel.code, itemName: sel.itemName, month: sel.month, year: sel.year, serial: sel.serial, mrp: sel.mrp } : g.ok ? { code: g.code, itemName: nameOf(f.item), month: g.parts.month, year: g.parts.year, serial: g.parts.serial, mrp: Number.isFinite(mrpN) && mrpN > 0 ? mrpN : null } : null;
   const p = getPreset(ls, preset || undefined);

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { generateCode } from '@/lib/core/coding';
+import { getRateMap } from '@/lib/rate-key';
 import { nextSerial, parseMrp, stockTotals, stockOf } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
 import { ratesVisible } from '@/lib/auth/pin';
@@ -37,7 +38,7 @@ export const POST = route(async (req: Request) => {
   const s = await requirePermission('record.create');
   const b = Body.safeParse(await req.json().catch(() => null));
   if (!b.success) return Response.json({ errors: ['Invalid input'] }, { status: 400 });
-  const g = generateCode(b.data);
+  const g = generateCode(b.data, await getRateMap());
   if (!g.ok) return Response.json({ errors: g.errors }, { status: 422 });
   const mrp = parseMrp(b.data.mrp);
   if (mrp === null) return Response.json({ errors: ['MRP must be a positive amount (up to 2 decimals).'] }, { status: 422 });

@@ -2,6 +2,8 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
+import { getRateKey } from '@/lib/rate-key';
+import { DEFAULT_KEY, mapFromKey } from '@/lib/core/coding';
 import { canS } from '@/lib/auth/roles';
 import { pinConfig, setPinOptions, rateRoles, setRateRoles, RATE_ROLE_CHOICES, scanOnlyRoles, lastRateOnlyRoles, setRoleList } from '@/lib/auth/pin';
 import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, presetPageW, QR_SIZES, validTemplate, type Preset, type Template } from '@/lib/core/label';
@@ -18,7 +20,7 @@ async function load() {
   return { shopName: typeof m.shopName === 'string' && m.shopName ? m.shopName : DEFAULT_SHOP, defaultPreset: typeof m.defaultPreset === 'string' ? m.defaultPreset : DEFAULT_PRESET_ID, customPresets: custom, templates: (Array.isArray(m.templates) ? (m.templates as unknown[]).filter(validTemplate) : []) as Template[], qr: normQr(m.qr), linkBarcode: m.linkBarcode === true, business: (m.business && typeof m.business === 'object' ? m.business : {}) as Record<string, string>, label: mergeLabelCfg(m.label as Record<string, unknown> | undefined) };
 }
 
-export const GET = route(async () => { await requirePermission('record.read'); const c = await pinConfig(); return Response.json({ ...(await load()), hideRates: c.hideRates, autoLock: c.autoLock, rateRoles: await rateRoles(), scanOnlyRoles: await scanOnlyRoles(), lastRateOnlyRoles: await lastRateOnlyRoles() }); });
+export const GET = route(async () => { await requirePermission('record.read'); const c = await pinConfig(); return Response.json({ ...(await load()), rateKey: await getRateKey(), hideRates: c.hideRates, autoLock: c.autoLock, rateRoles: await rateRoles(), scanOnlyRoles: await scanOnlyRoles(), lastRateOnlyRoles: await lastRateOnlyRoles() }); });
 
 const validPreset = (p: unknown): p is Preset => {
   const x = p as Preset; const n = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
@@ -44,6 +46,14 @@ export const PUT = route(async (req: Request) => {
     if (![...BUILTIN_PRESETS, ...custom, ...tpls].some(p => p.id === b.defaultPreset)) return Response.json({ error: 'Unknown label size.' }, { status: 422 });
     set.defaultPreset = b.defaultPreset;
   }
+  if ('rateKey' in b) {
+    if (!canS(s, 'user.manage')) return Response.json({ error: 'Only the Owner can change the rate letters.' }, { status: 403 });
+    const k = String(b.rateKey ?? '').toUpperCase();
+    if (!mapFromKey(k)) return Response.json({ error: 'Rate letters must be 10 different capital letters (one for each digit 0 to 9).' }, { status: 422 });
+    const before = await getRateKey();
+    await db.setting.upsert({ where: { key: 'rateKey' }, update: { value: JSON.stringify(k) }, create: { key: 'rateKey', value: JSON.stringify(k) } });
+    await audit(s.uid, 'rates.key', { from: before === DEFAULT_KEY ? 'BLACKSMITH' : 'custom', to: k === DEFAULT_KEY ? 'BLACKSMITH' : 'custom' });
+  }
   if ('rateRoles' in b) {
     if (!canS(s, 'user.manage')) return Response.json({ error: 'Only the Owner can change who sees rates.' }, { status: 403 });
     const r = b.rateRoles; if (!Array.isArray(r) || !r.every(x => (RATE_ROLE_CHOICES as readonly string[]).includes(x as string))) return Response.json({ error: 'Invalid roles.' }, { status: 422 });
@@ -60,5 +70,5 @@ export const PUT = route(async (req: Request) => {
   if (Object.keys(po).length) { await setPinOptions(po); set.pinOptions = po; }
   for (const [key, v] of Object.entries(set).filter(([k]) => k !== 'pinOptions')) await db.setting.upsert({ where: { key }, update: { value: JSON.stringify(v) }, create: { key, value: JSON.stringify(v) } });
   await audit(s.uid, 'settings.update', { keys: Object.keys(set) });
-  const c = await pinConfig(); return Response.json({ ...(await load()), hideRates: c.hideRates, autoLock: c.autoLock, rateRoles: await rateRoles(), scanOnlyRoles: await scanOnlyRoles(), lastRateOnlyRoles: await lastRateOnlyRoles() });
+  const c = await pinConfig(); return Response.json({ ...(await load()), rateKey: await getRateKey(), hideRates: c.hideRates, autoLock: c.autoLock, rateRoles: await rateRoles(), scanOnlyRoles: await scanOnlyRoles(), lastRateOnlyRoles: await lastRateOnlyRoles() });
 });

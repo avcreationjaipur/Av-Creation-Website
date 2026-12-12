@@ -7,6 +7,19 @@
  */
 export const DIGIT_TO_LETTER: Record<string, string> = { '0':'H','1':'B','2':'L','3':'A','4':'C','5':'K','6':'S','7':'M','8':'I','9':'T' };
 export const LETTER_TO_DIGIT: Record<string, string> = Object.fromEntries(Object.entries(DIGIT_TO_LETTER).map(([d, l]) => [l, d]));
+/** A rate key: digit -> letter. The default is BLACKSMITH. The owner may pick another (10 different letters) for NEW codes only. */
+export type RateMap = Record<string, string>;
+export const DEFAULT_KEY = 'HBLACKSMIT'; // letter for digit 0..9
+/** "HBLACKSMIT" (index = digit) -> map; null if it is not exactly 10 different capital letters. */
+export function mapFromKey(key: unknown): RateMap | null {
+  const k = String(key ?? '').toUpperCase();
+  if (!/^[A-Z]{10}$/.test(k) || new Set(k).size !== 10) return null;
+  return Object.fromEntries(k.split('').map((l, d) => [String(d), l]));
+}
+export const keyOfMap = (m: RateMap): string => Array.from({ length: 10 }, (_, d) => m[String(d)]).join('');
+const invert = (m: RateMap): Record<string, string> => Object.fromEntries(Object.entries(m).map(([d, l]) => [l, d]));
+export const isDefaultMap = (m?: RateMap | null): boolean => !m || keyOfMap(m) === DEFAULT_KEY;
+
 export const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'] as const;
 
 export interface ItemDef { name: string; code: string }
@@ -23,23 +36,28 @@ export const isValidRate = (r: unknown): boolean => /^[1-9]\d+$/.test(String(r ?
 export const isValidSerial = (s: unknown): boolean => new RegExp('^\\d{1,' + SERIAL_MAX_DIGITS + '}$').test(String(s ?? '').trim());
 
 /** Rs 500 -> "5HH": first digit stays a number, the rest become BLACKSMITH letters. */
-export function encodeRate(rate: string | number): string {
+export function encodeRate(rate: string | number, map: RateMap = DIGIT_TO_LETTER): string {
   const s = String(rate).trim();
   if (!isValidRate(s)) throw new Error('Rate must be a whole number of ₹10 or more (e.g. 500).');
-  return s[0] + s.slice(1).split('').map(d => DIGIT_TO_LETTER[d]).join('');
+  return s[0] + s.slice(1).split('').map(d => map[d]).join('');
 }
 /** "5HH" -> 500 */
-export function decodeRate(rateCode: string): number {
+export function decodeRate(rateCode: string, map?: RateMap): number {
   const s = String(rateCode).trim().toUpperCase();
-  if (!/^[1-9][HBLACKSMIT]*$/.test(s)) throw new Error('Rate code must be one digit (1–9) followed only by BLACKSMITH letters.');
-  return Number(s[0] + s.slice(1).split('').map(l => LETTER_TO_DIGIT[l]).join(''));
+  if (!map) {
+    if (!/^[1-9][HBLACKSMIT]*$/.test(s)) throw new Error('Rate code must be one digit (1–9) followed only by BLACKSMITH letters.');
+    return Number(s[0] + s.slice(1).split('').map(l => LETTER_TO_DIGIT[l]).join(''));
+  }
+  const inv = invert(map);
+  if (!/^[1-9][A-Z]*$/.test(s) || !s.slice(1).split('').every(l => l in inv)) throw new Error('Rate code must be one digit (1–9) followed only by the letters of your rate key.');
+  return Number(s[0] + s.slice(1).split('').map(l => inv[l]).join(''));
 }
 
 export interface GenerateInput { itemCode?: unknown; month?: unknown; year?: unknown; serial?: unknown; rate?: unknown }
 export interface CodeParts { itemCode: string; month: string; year: string; serial: string; rateCode: string; rate: number }
 export type GenerateResult = { ok: true; code: string; parts: CodeParts } | { ok: false; errors: string[] };
 
-export function generateCode(p: GenerateInput): GenerateResult {
+export function generateCode(p: GenerateInput, map?: RateMap): GenerateResult {
   const errors: string[] = [];
   const itemCode = String(p.itemCode || '').trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(itemCode)) errors.push('Item code must be exactly 3 letters.');
@@ -54,7 +72,7 @@ export function generateCode(p: GenerateInput): GenerateResult {
   if (!isValidSerial(serial)) errors.push(`Serial number must be 1 to ${SERIAL_MAX_DIGITS} digits (e.g. 12, 012 or 00012).`);
   let rateCode = '';
   if (!isValidRate(p.rate)) errors.push('Rate must be a whole number of ₹10 or more (e.g. 500).');
-  else rateCode = encodeRate(p.rate as string | number);
+  else rateCode = encodeRate(p.rate as string | number, map ?? DIGIT_TO_LETTER);
   if (errors.length) return { ok: false, errors };
   const mm = pad(m, 2);
   return { ok: true, code: itemCode + mm + yy + serial + rateCode,
@@ -67,13 +85,19 @@ export interface DecodedCode {
 }
 export type DecodeResult = { ok: true; data: DecodedCode } | { ok: false; errors: string[] };
 
-export function decodeCode(input: unknown, items?: ItemDef[]): DecodeResult {
+/** Rate from a rate code with the current key; a code made with the original BLACKSMITH key is still understood. */
+function rateOf(rc: string, map?: RateMap): number {
+  if (!map) return decodeRate(rc);
+  try { return decodeRate(rc, map); } catch { return decodeRate(rc); }
+}
+export function decodeCode(input: unknown, items?: ItemDef[], map?: RateMap): DecodeResult {
   const raw = String(input ?? '');
   if (!raw.trim()) return { ok: false, errors: ['Please enter an item code.'] };
   if (/\s/.test(raw)) return { ok: false, errors: ['Spaces are not allowed in an item code.'] };
   if (/[-–—_\/.,]/.test(raw)) return { ok: false, errors: ['Hyphens and separators are not allowed in an item code.'] };
   const code = raw.toUpperCase();
-  const match = CODE_PATTERN.exec(code);
+  const custom = !!map && !isDefaultMap(map);
+  const match = (custom ? /^([A-Z]{3})(\d{2})(\d{2})(\d{1,5})([1-9][A-Z]+)$/ : CODE_PATTERN).exec(code);
   if (!match) {
     let e: string;
     if (!/^[A-Z]{3}/.test(code)) e = 'The first 3 characters must be letters (item code).';
@@ -89,11 +113,12 @@ export function decodeCode(input: unknown, items?: ItemDef[]): DecodeResult {
     return { ok: false, errors: [e] };
   }
   const [, itemCode, mm, yy, serial, rateCode] = match as unknown as string[];
+  let rate: number; try { rate = rateOf(rateCode, custom ? map : undefined); } catch { return { ok: false, errors: [`The rate code "${rateCode}" does not match the rate letters in use.`] }; }
   const m = Number(mm);
   if (m < 1 || m > 12) return { ok: false, errors: [`Month "${mm}" is not valid. It must be between 01 and 12.`] };
   const item = (items || []).find(i => i.code === itemCode);
   return { ok: true, data: { code, itemCode, itemName: item ? item.name : null, month: mm, monthName: MONTH_NAMES[m - 1],
-    year: yy, fullYear: 2000 + Number(yy), serial, rateCode, rate: decodeRate(rateCode) } };
+    year: yy, fullYear: 2000 + Number(yy), serial, rateCode, rate } };
 }
 
 /* ---------------- Code 128 ---------------- */
