@@ -83,7 +83,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
           <div className="fields f3">
             <div className="field"><label htmlFor="gItem">Item Name *</label>
               <select id="gItem" value={item} onChange={e => setItem(e.target.value)}>{items.map(i => <option key={i.code} value={i.code}>{i.name} ({i.code})</option>)}</select></div>
-            <div className="field"><label htmlFor="gCode">Item Code <small>(auto)</small></label><input id="gCode" readOnly tabIndex={-1} value={item} /></div>
+            <div className="field"><label htmlFor="gCat">Category</label><input id="gCat" readOnly tabIndex={-1} value={itemName} /></div>
             <div className="field"><label htmlFor="design">Design / Type <small>(optional)</small></label><DesignPicker value={design} onChange={setDesign} canAdd={canCreate} /></div>
             <div className="field"><label htmlFor="gMonth">Month *</label>
               <select id="gMonth" value={month} onChange={e => setMonth(e.target.value)}>{MONTH_NAMES.map((n, i) => <option key={n} value={pad(i + 1, 2)}>{pad(i + 1, 2)} – {n}</option>)}</select></div>
@@ -99,13 +99,13 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
             <div className="field"><label htmlFor="gRate">Last Rate (₹) *</label>
               <div className="rupee"><span>₹</span><input id="gRate" inputMode="numeric" maxLength={9} placeholder="e.g. 500" autoComplete="off" value={rate} onChange={e => setRate(e.target.value.replace(/\D/g, ''))} /></div>
               <div className={'hint' + (r && !rateOk ? ' err' : '')}>{rateHint}</div></div>
-            {canStock && <div className="field"><label htmlFor="gQty">Quantity (Stock)</label><input id="gQty" inputMode="numeric" maxLength={6} disabled={!addStock} value={qty} onChange={e => setQty(e.target.value.replace(/\D/g, ''))} /></div>}
+            {canStock && <div className="field"><label htmlFor="gQty">Quantity (Stock)</label><input id="gQty" type="number" min={1} max={1000000} disabled={!addStock} value={qty} onChange={e => setQty(e.target.value.replace(/\D/g, ''))} /></div>}
           </div>
-          {canStock && <label className="toggle" style={{ marginTop: 12 }}><input type="checkbox" checked={addStock} onChange={e => setAddStock(e.target.checked)} /> Add to stock after generation</label>}
+          {canStock && <label className="switch" style={{ marginTop: 14 }}><input type="checkbox" checked={addStock} onChange={e => setAddStock(e.target.checked)} /><i /> <span>Add to stock after generation</span></label>}
           <div className="row" style={{ marginTop: 16 }}>
             <button className="btn btn-rose btn-big" style={{ flex: 1, marginTop: 0 }} onClick={generate} disabled={!canCreate}><Icon name="generate" size={18} /> Generate Code</button>
-            <button className="btn btn-ghost btn-big" style={{ marginTop: 0 }} onClick={reset}>Reset</button>
-            <button className="btn btn-ghost btn-big" style={{ marginTop: 0 }} onClick={another} disabled={!saved}>+ Generate Another</button>
+            <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} onClick={reset}><Icon name="refresh" size={16} /> Reset</button>
+            <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} onClick={another} disabled={!saved}>+ Generate Another</button>
           </div>
           {err.length > 0 && <div className="msg error show">{err.length > 1 ? <ul>{err.map(e => <li key={e}>{e}</li>)}</ul> : err[0]}</div>}
           {info && <div className="msg success show">{info}</div>}
@@ -122,21 +122,22 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
           <div className="row" style={{ marginTop: 12, alignItems: 'flex-end' }}>
             <div className="field" style={{ width: 110 }}><label htmlFor="gCopies">Labels</label><input id="gCopies" inputMode="numeric" maxLength={4} value={copies} onChange={e => setCopies(e.target.value.replace(/\D/g, ''))} /></div>
             <button className="btn btn-primary" disabled={!saved} onClick={() => saved && printRec(saved, parseInt(copies, 10) || 1)}><Icon name="print" size={16} /> Print Label</button>
-            <button className="btn btn-ghost" disabled={!shown} onClick={download}>Download barcode</button>
+            <button className="btn btn-soft" disabled={!saved} title="Opens the print window: choose Save as PDF" onClick={() => saved && printRec(saved, parseInt(copies, 10) || 1)}><Icon name="records" size={16} /> Print PDF</button>
+            <button className="btn btn-soft" disabled={!shown} onClick={download}><Icon name="download" size={16} /> Download</button>
           </div>
           <div className="hint">{saved ? 'Print opens the print window: choose your TVS printer, or “Save as PDF”.' : 'Generate the code first, then print.'}</div>
         </div>
       </div>
       <div className="card" style={{ marginTop: 16 }}>
-        <h2>Recently Generated Codes</h2>
-        <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Code</th><th>Item Name</th><th>Month / Year</th><th>Serial</th><th className="num">MRP (₹)</th><th className="num">Stock</th><th>Created On</th><th>Action</th></tr></thead>
+        <div className="card-head"><h2>Recently Generated Codes</h2><a className="btn btn-pinkline btn-sm" style={{ marginLeft: 'auto' }} href="/records">View All →</a></div>
+        <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Code</th><th>Item Name</th><th>Month / Year</th><th>Serial</th><th className="num">MRP (₹)</th><th className="num">Qty</th><th>Created On</th><th>Action</th></tr></thead>
           <tbody>{recent.map((x, i) => (
             <tr key={x.code}><td data-l="#">{i + 1}</td><td className="mono" data-l="Code">{x.code}</td><td data-l="Item">{x.itemName}</td><td data-l="Month / Year">{x.month}/20{x.year}</td><td data-l="Serial">{x.serial}</td>
               <td className="num" data-l="MRP">{x.mrp ? formatINR(x.mrp) : '—'}</td><td className="num" data-l="Stock">{x.stock}</td><td data-l="Created">{when(x.createdAt)}</td>
               <td data-l="Action"><div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                 <button className="iconbtn" title="Print label" onClick={() => printRec({ code: x.code, itemName: x.itemName, month: x.month, year: x.year, serial: x.serial, mrp: x.mrp }, 1)}><Icon name="print" size={16} /></button>
-                <button className="iconbtn" title="Copy code" onClick={() => copy(x.code)}><Icon name="records" size={16} /></button>
-                {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => del(x.code)}><Icon name="alert" size={16} /></button>}</div></td></tr>))}
+                <button className="iconbtn" title="Copy code" onClick={() => copy(x.code)}><Icon name="copy" size={16} /></button>
+                {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => del(x.code)}><Icon name="trash" size={16} /></button>}</div></td></tr>))}
             {!recent.length && <tr className="empty-row"><td colSpan={9}>No codes yet.</td></tr>}</tbody></table></div>
       </div>
     </>

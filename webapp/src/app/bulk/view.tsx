@@ -70,25 +70,25 @@ export function BulkView({ items, canCreate, canStock }: { items: { code: string
         <div className="card">
           <h2>Bulk Generation Details</h2>
           <div className="fields f3">
-            <div className="field"><label htmlFor="bMode">What to print</label>
-              <select id="bMode" value={mode} onChange={e => setMode(e.target.value as 'range' | 'single')}><option value="range">A run of serials (001 to 010)</option><option value="single">One serial, many labels</option></select></div>
             <div className="field"><label htmlFor="bItem">Item Name *</label><select id="bItem" value={item} onChange={e => setItem(e.target.value)}>{items.map(i => <option key={i.code} value={i.code}>{i.name} ({i.code})</option>)}</select></div>
+            <div className="field"><label htmlFor="bCat">Category</label><input id="bCat" readOnly tabIndex={-1} value={items.find(i => i.code === item)?.name ?? ''} /></div>
             <div className="field"><label htmlFor="design">Design / Type <small>(optional)</small></label><DesignPicker value={design} onChange={setDesign} canAdd={canCreate} /></div>
             <div className="field"><label htmlFor="bMonth">Month *</label><select id="bMonth" value={month} onChange={e => setMonth(e.target.value)}>{MONTH_NAMES.map((n, i) => <option key={n} value={pad(i + 1, 2)}>{pad(i + 1, 2)} – {n}</option>)}</select></div>
             <div className="field"><label htmlFor="bYear">Year *</label><select id="bYear" value={year} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y} value={y}>{y} ({String(y).slice(2)})</option>)}</select></div>
-            <div className="field"><label htmlFor="bFrom">{single ? 'Serial number *' : 'Serial from *'}</label><input id="bFrom" inputMode="numeric" maxLength={5} placeholder="001" value={from} onChange={digits(setFrom)} /></div>
-            {!single && <div className="field"><label htmlFor="bTo">Serial to *</label><input id="bTo" inputMode="numeric" maxLength={5} placeholder="050" value={to} onChange={digits(setTo)} /></div>}
+            <div className="field"><label htmlFor="bFrom">{single ? 'Serial Number *' : 'Serial Range *'}</label><div className="row" style={{ flexWrap: 'nowrap', alignItems: 'center', gap: 8 }}><input id="bFrom" inputMode="numeric" maxLength={5} placeholder="001" value={from} onChange={digits(setFrom)} />{!single && <><span>To</span><input id="bTo" aria-label="Serial to" inputMode="numeric" maxLength={5} placeholder="050" value={to} onChange={digits(setTo)} /></>}</div></div>
             <div className="field"><label htmlFor="bMrp">MRP (₹) <small>(label only)</small></label><div className="rupee"><span>₹</span><input id="bMrp" inputMode="decimal" maxLength={10} placeholder="999" value={mrp} onChange={e => setMrp(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
             <div className="field"><label htmlFor="bRate">Last Rate (₹) *</label><div className="rupee"><span>₹</span><input id="bRate" inputMode="numeric" maxLength={9} placeholder="500" value={rate} onChange={digits(setRate)} /></div></div>
-            <div className="field"><label htmlFor="bCopies">{single ? 'Number of labels' : 'Quantity per code'}</label><input id="bCopies" inputMode="numeric" maxLength={4} value={copies} onChange={digits(setCopies)} /></div>
+            <div className="field"><label htmlFor="bCopies">{single ? 'Number of labels' : 'Quantity per code'}</label><input id="bCopies" type="number" min={1} max={9999} value={copies} onChange={digits(setCopies)} /></div>
           </div>
-          {canStock && <label className="toggle" style={{ marginTop: 12 }}><input type="checkbox" checked={stock} onChange={e => setStock(e.target.checked)} /> Also add stock in (labels = pieces)</label>}
+          <div className="row" style={{ marginTop: 12, alignItems: 'center', gap: 18 }}>
+            {canStock && <label className="switch"><input type="checkbox" checked={stock} onChange={e => setStock(e.target.checked)} /><i /> <span>Also add stock in (labels = pieces)</span></label>}
+            <div className="field" style={{ minWidth: 230, marginLeft: 'auto' }}><select id="bMode" aria-label="What to print" value={mode} onChange={e => setMode(e.target.value as 'range' | 'single')}><option value="range">A run of serials (001 to 010)</option><option value="single">One serial, many labels</option></select></div></div>
           {count > 0 && first.ok && last.ok && <div className="msg info show" style={{ marginTop: 12 }}>{count} barcode{count > 1 ? 's' : ''} will be generated{count > 1 ? `: ${first.code} to ${last.code}` : `: ${first.code}`}</div>}
           <p className="hint">{single ? 'Prints many labels of one code. If the code is already saved it is just reprinted.' : 'The serial keeps the digits you type: from 1 gives 1, 2 … 10; from 001 gives 001, 002 … 010.'}</p>
           <div className="row" style={{ marginTop: 8 }}>
             <button className="btn btn-rose btn-big" style={{ marginTop: 0 }} disabled={busy || !canCreate} onClick={() => run('save', false)}><Icon name="generate" size={18} /> Generate Bulk Codes</button>
-            <button className="btn btn-ghost btn-big" style={{ marginTop: 0 }} disabled={busy} onClick={() => run('preview', false)}>Preview List</button>
-            <button className="btn btn-ghost btn-big" style={{ marginTop: 0 }} onClick={reset}>Reset</button>
+            <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} onClick={reset}><Icon name="refresh" size={16} /> Reset</button>
+            <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} disabled={busy} onClick={() => run('preview', false)}><Icon name="records" size={16} /> Preview List</button>
           </div>
           {msg && <div className={'msg show ' + msg.k}>{msg.t.length > 1 ? <ul>{msg.t.map(t => <li key={t}>{t}</li>)}</ul> : msg.t[0]}</div>}
         </div>
@@ -98,8 +98,9 @@ export function BulkView({ items, canCreate, canStock }: { items: { code: string
           {prev ? <><div className="preview-stage small" style={{ marginTop: 10 }}><div className="preview-zoom" dangerouslySetInnerHTML={{ __html: prev.html }} /></div>{prev.warn.map(x => <div className="warnline" key={x}>{x}</div>)}<div className="hint">First label of the run.</div></>
             : <p className="sub" style={{ margin: '16px 0' }}>Fill item, month, year, first serial and rate to see the label.</p>}
           <div className="row" style={{ marginTop: 12 }}>
-            <button className="btn btn-primary" disabled={busy || !canCreate} onClick={() => run('save', true)}><Icon name="print" size={16} /> Save &amp; Print Labels</button>
-            <button className="btn btn-ghost" disabled={!made.length} onClick={() => printLabels(made.map(m => ({ rec: m, copies: parseInt(copies, 10) || 1 })), ls, preset || undefined)}>Print saved list again</button>
+            <button className="btn btn-primary" disabled={busy || !canCreate} onClick={() => run('save', true)}><Icon name="print" size={16} /> Print Labels</button>
+            <button className="btn btn-soft" disabled={!made.length} title="Opens the print window: choose Save as PDF" onClick={() => printLabels(made.map(m => ({ rec: m, copies: parseInt(copies, 10) || 1 })), ls, preset || undefined)}><Icon name="records" size={16} /> Print PDF</button>
+            <button className="btn btn-soft" disabled={!made.length} onClick={exportCsv}><Icon name="download" size={16} /> Download</button>
           </div>
         </div>
       </div>
@@ -115,8 +116,8 @@ export function BulkView({ items, canCreate, canStock }: { items: { code: string
         <div className="card" style={{ marginTop: 16 }}>
           <div className="toolbar" style={{ marginTop: 0 }}><h2 style={{ marginRight: 'auto' }}>Generated Codes ({made.length})</h2>
             <div className="field"><input placeholder="Search by code or serial…" aria-label="Search generated codes" value={q} onChange={e => setQ(e.target.value)} /></div>
-            <button className="btn btn-rose" onClick={exportCsv}>Export CSV</button></div>
-          <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Code</th><th>Item Name</th><th>Serial</th><th className="num">MRP (₹)</th><th>Status</th><th></th></tr></thead>
+            <button className="btn btn-soft" onClick={exportCsv}><Icon name="records" size={16} /> Export CSV</button><a className="btn btn-pinkline btn-sm" href="/records">View All →</a></div>
+          <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Code</th><th>Item Name</th><th>Serial</th><th className="num">MRP (₹)</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>{shownMade.map((m, i) => (
               <tr key={m.code}><td data-l="#">{i + 1}</td><td className="mono" data-l="Code">{m.code}</td><td data-l="Item">{m.itemName}</td><td data-l="Serial">{m.serial}</td><td className="num" data-l="MRP">{m.mrp ? formatINR(Number(m.mrp)) : '—'}</td><td data-l="Status">{m.fresh ? <span className="pass">New</span> : 'Already saved'}</td>
                 <td><button className="iconbtn" title="Print label" onClick={() => printLabels([{ rec: m, copies: parseInt(copies, 10) || 1 }], ls, preset || undefined)}><Icon name="print" size={16} /></button></td></tr>))}

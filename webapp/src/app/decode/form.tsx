@@ -6,12 +6,12 @@ import { formatINR } from '@/lib/core/helpers';
 import { PrintPanel } from '@/components/PrintPanel';
 import { extractCode } from '@/lib/core/scan';
 import { PhotoBox } from '@/components/PhotoBox';
-import { ScannerModal } from '@/components/ScannerModal';
+import { CameraScanner } from '@/components/CameraScanner';
 import { Icon } from '@/components/icons';
 import { downloadCsv } from '@/lib/csv';
 
 type Full = Omit<DecodedCode, 'rate'> & { rate: number | null };
-type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; rate: number | null } } | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; hasPhoto?: boolean; mrp: number | null; stock: number };
+type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; rate: number | null } } | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; hasPhoto?: boolean; mrp: number | null; stock: number; locs?: { name: string; qty: number }[] };
 interface Scan { id: string; at: string; code: string; itemName: string; mrp: number | null }
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
 
@@ -19,7 +19,7 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
   const [v, setV] = useState(initial.toUpperCase());
   const [res, setRes] = useState<Res | null>(null);
   const [note, setNote] = useState(''); const [showPrint, setShowPrint] = useState(false);
-  const [tab, setTab] = useState<'cam' | 'usb' | 'type'>('type'); const [cam, setCam] = useState(false);
+  const [tab, setTab] = useState<'cam' | 'usb' | 'type'>(initial ? 'type' : 'cam');
   const [days, setDays] = useState<1 | 7>(1); const [scans, setScans] = useState<Scan[]>([]);
   const seq = useRef(0); const box = useRef<HTMLInputElement>(null); const first = useRef(!!initial);
   const loadScans = useCallback(async () => { const r = await fetch('/api/scans?days=' + days); if (r.ok) setScans(await r.json()); }, [days]);
@@ -34,8 +34,8 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
     if (scan) loadScans();
   }, [loadScans]);
   useEffect(() => { const t = setTimeout(() => { run(v, true, first.current); first.current = false; }, 250); return () => clearTimeout(t); }, [v, run]);
-  const onCam = (c: string) => { setCam(false); const x = extractCode(c); setV(x); run(x, false, true); };
-  const pickTab = (t: 'cam' | 'usb' | 'type') => { setTab(t); if (t === 'cam') setCam(true); else setTimeout(() => box.current?.focus(), 50); };
+  const onCam = useCallback((c: string) => { const x = extractCode(c); setV(x); run(x, false, true); }, [run]);
+  const pickTab = (t: 'cam' | 'usb' | 'type') => { setTab(t); if (t !== 'cam') setTimeout(() => box.current?.focus(), 50); };
 
   async function save(d: Full) {
     if (d.rate == null) { setNote('This code\'s rate is hidden for you, so it cannot be saved from here.'); if (res && res.ok && res.ratesHidden === 'pin') window.dispatchEvent(new Event('av:askpin')); return; }
@@ -52,14 +52,13 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
         <button className={tab === 'usb' ? 'on' : ''} onClick={() => pickTab('usb')}><Icon name="generate" size={16} /> USB Scanner</button>
         <button className={tab === 'type' ? 'on' : ''} onClick={() => pickTab('type')}><Icon name="items" size={16} /> Enter Code</button>
       </div>
-      <p className="sub">{tab === 'cam' ? 'Tap Camera Scan to open the camera and point it at the barcode (Chrome on Android or computer).' : tab === 'usb' ? 'Click in the box and scan with your USB / Bluetooth scanner. The code is read and decoded automatically.' : 'Type or paste a code. It decodes as you type.'}</p>
-      <div className="row" style={{ flexWrap: 'nowrap' }}>
-        <input ref={box} className="codein" placeholder="SHT03260125HH" autoComplete="off" spellCheck={false} value={v} aria-label="Item code"
-          onChange={e => setV(extractCode(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') run(v, false, true); }} />
-        <button className="btn btn-rose" onClick={() => run(v, false, true)}>Decode</button>
-        {tab === 'cam' && <button className="btn btn-ghost" onClick={() => setCam(true)}>Open camera</button>}
-      </div>
-      {cam && <ScannerModal onCode={onCam} onClose={() => setCam(false)} />}
+      {tab === 'cam' ? <CameraScanner onCode={onCam} height={290} /> : <>
+        <p className="sub">{tab === 'usb' ? 'Click in the box and scan with your USB / Bluetooth scanner. The code is read and decoded automatically.' : 'Type or paste the item code and press Decode.'}</p>
+        <div className="row" style={{ flexWrap: 'nowrap' }}>
+          <input ref={box} className="codein" placeholder="SHT03260125HH" autoComplete="off" spellCheck={false} value={v} aria-label="Item code"
+            onChange={e => setV(extractCode(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') run(v, false, true); }} />
+          <button className="btn btn-rose" onClick={() => run(v, false, true)}>Decode</button>
+        </div></>}
     </div>
   );
   const history = (
@@ -104,10 +103,11 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
                 <div style={{ flex: 1 }}><b style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{d.itemName ?? <span className="fail">Not in Item Master</span>}</b> <span className="chip-code">{d.code}</span>
                   <dl className="kv2"><dt>Item code</dt><dd>{d.itemCode}</dd><dt>Design / Type</dt><dd>{full.design ?? '—'}</dd><dt>Month / Year</dt><dd>{d.month} – {d.monthName} / {d.fullYear} ({d.year})</dd><dt>Serial No.</dt><dd>{d.serial}</dd><dt>Rate code</dt><dd>{d.rateCode}</dd></dl></div>
               </div>
-              <div className="minis" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
+              <div className="minis" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
                 <div className="mini p"><small>MRP</small><b>{full.mrp ? formatINR(full.mrp) : '—'}</b></div>
                 <div className="mini g"><small>Last Rate</small><b style={{ fontSize: 16 }}>{rateCell(d.rate, full.ratesHidden)}</b></div>
                 <div className="mini g"><small>Current Stock</small><b>{full.saved ? full.stock + ' Pcs' : '—'}</b></div>
+                <div className="mini p"><small>Location</small><b style={{ fontSize: 15 }}>{full.saved ? ((full.locs ?? []).filter(l => l.qty > 0).map(l => l.name).join(', ') || '—') : '—'}</b></div>
               </div>
               <div className="row">
                 {full.saved ? <button className="btn btn-primary btn-sm" onClick={() => setShowPrint(!showPrint)}><Icon name="print" size={15} /> Print Label</button>

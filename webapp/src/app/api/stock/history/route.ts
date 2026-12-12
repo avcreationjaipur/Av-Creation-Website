@@ -1,12 +1,13 @@
 import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { route } from '@/lib/api';
+import { locName } from '@/lib/core/location';
 
 /** Stock movement history with stock before / after each entry. Filters: code, type (IN/OUT), from, to (YYYY-MM-DD, India time). */
 export const GET = route(async (req: Request) => {
   await requirePermission('stock.read');
   const q = new URL(req.url).searchParams;
-  const code = (q.get('code') ?? '').trim().toUpperCase(), type = q.get('type');
+  const code = (q.get('code') ?? '').trim().toUpperCase(), type = q.get('type'), loc = (q.get('location') ?? '').trim();
   const IST = 5.5 * 3600 * 1000, day = (v: string | null, end: boolean) => { if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return undefined; const t = Date.parse(v + 'T00:00:00Z') - IST; return new Date(end ? t + 86400000 : t); };
   const from = day(q.get('from'), false), to = day(q.get('to'), true);
   const take = Math.min(500, Math.max(1, Number(q.get('limit')) || 100));
@@ -15,8 +16,9 @@ export const GET = route(async (req: Request) => {
   for (const m of all) {
     const before = run.get(m.code) ?? 0, after = before + (m.type === 'IN' ? m.qty : -m.qty); run.set(m.code, after);
     if ((type === 'IN' || type === 'OUT') && m.type !== type) continue;
+    if (loc && locName(m.location) !== loc) continue;
     if (from && m.createdAt < from) continue; if (to && m.createdAt >= to) continue;
-    rows.push({ id: m.id, code: m.code, type: m.type, qty: m.qty, note: m.note, reverses: m.reverses, createdBy: m.createdBy, createdAt: m.createdAt, before, after });
+    rows.push({ id: m.id, code: m.code, type: m.type, qty: m.qty, note: m.note, location: locName(m.location), reverses: m.reverses, createdBy: m.createdBy, createdAt: m.createdAt, before, after });
   }
   rows.reverse(); const page = rows.slice(0, take);
   const [recs, users, done] = await Promise.all([

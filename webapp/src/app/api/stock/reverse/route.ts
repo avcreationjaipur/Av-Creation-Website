@@ -3,6 +3,7 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
+import { locName, stockAtLocation } from '@/lib/core/location';
 
 const Body = z.object({ id: z.string().min(1).max(60), note: z.string().max(100).optional() });
 
@@ -18,11 +19,10 @@ export const POST = route(async (req: Request) => {
     if (m.reverses) return { err: 'This is already a reversal entry. Add a normal stock entry instead.', status: 409 } as const;
     if (await tx.stockMove.count({ where: { reverses: m.id } })) return { err: 'This entry was already reversed.', status: 409 } as const;
     if (m.type === 'IN') { // taking back an IN must not push stock below zero
-      const [i, o] = await Promise.all([tx.stockMove.aggregate({ where: { code: m.code, type: 'IN' }, _sum: { qty: true } }), tx.stockMove.aggregate({ where: { code: m.code, type: 'OUT' }, _sum: { qty: true } })]);
-      const have = (i._sum.qty ?? 0) - (o._sum.qty ?? 0);
-      if (m.qty > have) return { err: `Cannot reverse: only ${have} in stock now, but this entry added ${m.qty}.`, status: 422 } as const;
+      const have = stockAtLocation(await tx.stockMove.findMany({ where: { code: m.code }, select: { type: true, qty: true, location: true } }), locName(m.location));
+      if (m.qty > have) return { err: `Cannot reverse: only ${have} in stock now at ${locName(m.location)}, but this entry added ${m.qty}.`, status: 422 } as const;
     }
-    const rev = await tx.stockMove.create({ data: { code: m.code, type: m.type === 'IN' ? 'OUT' : 'IN', qty: m.qty, note: ('Reversal' + (b.data.note ? ': ' + b.data.note : '')).slice(0, 190), reverses: m.id, createdBy: s.uid } });
+    const rev = await tx.stockMove.create({ data: { code: m.code, type: m.type === 'IN' ? 'OUT' : 'IN', qty: m.qty, note: ('Reversal' + (b.data.note ? ': ' + b.data.note : '')).slice(0, 190), reverses: m.id, location: locName(m.location), createdBy: s.uid } });
     return { rev, m } as const;
   });
   if ('err' in res) return Response.json({ error: res.err }, { status: res.status });

@@ -64,6 +64,7 @@ model StockMove {                           // old "Stock" tab: IN/OUT rows; sto
   note      String?
   device    String?
   reverses  String?                         // set when this row is a reversal of another movement
+  location  String?                         // store / location name (empty = Main Store)
   createdAt DateTime @default(now())
   createdBy String?
   @@index([code])
@@ -118,5 +119,13 @@ model DeletedRecord {                       // serial numbers of deleted codes a
 
 model Design {                              // Design / Type list (e.g. Hand Work, Block Print)
   name      String   @id
+  createdAt DateTime @default(now())
+}
+
+model Location {                            // stock locations / stores
+  name      String   @id
+  code      String   @default("")
+  active    Boolean  @default(true)
+  isDefault Boolean  @default(false)
   createdAt DateTime @default(now())
 }

@@ -20,9 +20,10 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS \`ItemPhoto\` (code VARCHAR(191) NOT NULL, mime VARCHAR(191) NOT NULL, data MEDIUMBLOB NOT NULL, size INT NOT NULL, updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), uploadedBy VARCHAR(191) NULL, PRIMARY KEY (code)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`DeletedRecord\` (code VARCHAR(191) NOT NULL, itemCode VARCHAR(191) NOT NULL, month VARCHAR(191) NOT NULL, year VARCHAR(191) NOT NULL, serial VARCHAR(191) NOT NULL, deletedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), deletedBy VARCHAR(191) NULL, PRIMARY KEY (code), KEY DeletedRecord_item_idx (itemCode, month, year)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Design\` (name VARCHAR(191) NOT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (name)) ${T}`,
+  `CREATE TABLE IF NOT EXISTS \`Location\` (name VARCHAR(191) NOT NULL, code VARCHAR(191) NOT NULL DEFAULT '', active TINYINT(1) NOT NULL DEFAULT 1, isDefault TINYINT(1) NOT NULL DEFAULT 0, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (name)) ${T}`,
 ];
 // Additive column changes (a duplicate-column error just means it already exists).
-const ADD_COLS = ['ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN design VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN printCount INT NOT NULL DEFAULT 0', 'ALTER TABLE `Item` ADD COLUMN minStock INT NOT NULL DEFAULT 2'];
+const ADD_COLS = ['ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN design VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN printCount INT NOT NULL DEFAULT 0', 'ALTER TABLE `Item` ADD COLUMN minStock INT NOT NULL DEFAULT 2', 'ALTER TABLE `StockMove` ADD COLUMN location VARCHAR(191) NULL'];
 
 // Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.
 const DROP_FKS = ['ALTER TABLE `StockMove` DROP FOREIGN KEY StockMove_code_fkey', 'ALTER TABLE `ItemRecord` DROP FOREIGN KEY ItemRecord_itemCode_fkey'];
@@ -39,4 +40,5 @@ export async function bootstrap(): Promise<void> {
     } else console.warn('[bootstrap] no users and SEED_OWNER_* not set – nobody can log in');
   }
   if (await db.item.count() === 0) await db.item.createMany({ data: DEFAULT_ITEMS });
+  if (!(await db.location.findUnique({ where: { name: 'Main Store' } }))) await db.location.create({ data: { name: 'Main Store', code: 'WH', isDefault: true } });
 }

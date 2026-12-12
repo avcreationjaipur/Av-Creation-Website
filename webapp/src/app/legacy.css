@@ -382,3 +382,21 @@ code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radiu
 .pagehead .pha{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .btn-pinkline{background:#fff;color:#d6336c;border:1.5px solid #f3b6c9}.btn-pinkline:hover{background:#fde6ed}
 @media(max-width:900px){.pagehead{flex-wrap:wrap;padding:14px 16px 4px}.pagehead .pha{width:100%;justify-content:flex-start;margin-left:0}.searchpill{min-width:0;flex:1}.pagehead h2{font-size:21px}.pagehead .phico{width:48px;height:48px}.chip-user b{display:none}}
+.btn-soft{background:#e8f3ee;color:var(--g8);border:0}.btn-soft:hover{background:#d9ece4}.btn-soft:disabled{opacity:.5}
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switch i{width:44px;height:24px;border-radius:999px;background:#cfd9d4;position:relative;transition:background .2s;flex:none}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch input:checked+i{background:#1c8a5a}.switch input:checked+i::after{transform:translateX(20px)}
+.switch input:focus-visible+i{outline:2px solid var(--g6);outline-offset:2px}
+.card>h2:first-child,.card-head h2{border-left:4px solid var(--g8);padding-left:10px;line-height:1.1}
+.camview{position:relative;background:#101915;border-radius:14px;overflow:hidden;display:grid;place-items:center}
+.camview video{width:100%;height:100%;object-fit:cover}
+.camframe{position:absolute;inset:12% 14%;pointer-events:none}
+.camframe i{position:absolute;width:34px;height:34px;border:4px solid #fff}
+.camframe i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:10px 0 0 0}.camframe i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.camframe i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 10px}.camframe i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.camframe span{position:absolute;left:4%;right:4%;top:50%;height:2px;background:#e0527a;box-shadow:0 0 8px #e0527a;animation:scanline 2.2s ease-in-out infinite alternate}
+@keyframes scanline{from{top:18%}to{top:82%}}
+.camctl{display:flex;justify-content:space-around;gap:8px;margin-top:10px;flex-wrap:wrap}
+.camscan:fullscreen{background:#000;display:flex;flex-direction:column}.camscan:fullscreen .camview{flex:1;height:auto!important;border-radius:0}.camscan:fullscreen .camctl{padding:10px;background:#000}
