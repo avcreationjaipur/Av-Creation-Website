@@ -19,9 +19,10 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS \`Upload\` (id VARCHAR(191) NOT NULL, fileName VARCHAR(191) NOT NULL, mimeType VARCHAR(191) NOT NULL, size INT NOT NULL, storageKey VARCHAR(191) NOT NULL, refType VARCHAR(191) NULL, refId VARCHAR(191) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), createdBy VARCHAR(191) NULL, PRIMARY KEY (id), UNIQUE KEY Upload_storageKey_key (storageKey)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`ItemPhoto\` (code VARCHAR(191) NOT NULL, mime VARCHAR(191) NOT NULL, data MEDIUMBLOB NOT NULL, size INT NOT NULL, updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), uploadedBy VARCHAR(191) NULL, PRIMARY KEY (code)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`DeletedRecord\` (code VARCHAR(191) NOT NULL, itemCode VARCHAR(191) NOT NULL, month VARCHAR(191) NOT NULL, year VARCHAR(191) NOT NULL, serial VARCHAR(191) NOT NULL, deletedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), deletedBy VARCHAR(191) NULL, PRIMARY KEY (code), KEY DeletedRecord_item_idx (itemCode, month, year)) ${T}`,
+  `CREATE TABLE IF NOT EXISTS \`Design\` (name VARCHAR(191) NOT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (name)) ${T}`,
 ];
 // Additive column changes (a duplicate-column error just means it already exists).
-const ADD_COLS = ['ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL'];
+const ADD_COLS = ['ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN design VARCHAR(191) NULL'];
 
 // Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.
 const DROP_FKS = ['ALTER TABLE `StockMove` DROP FOREIGN KEY StockMove_code_fkey', 'ALTER TABLE `ItemRecord` DROP FOREIGN KEY ItemRecord_itemCode_fkey'];

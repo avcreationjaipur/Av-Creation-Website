@@ -1,25 +1,36 @@
 'use client';
 import { extractCode } from '@/lib/core/scan';
-import { printReport } from '@/lib/report-print';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES } from '@/lib/core/coding';
+import { formatINR } from '@/lib/core/helpers';
+import { downloadCsv } from '@/lib/csv';
+import { Icon } from '@/components/icons';
 
-interface Row { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; in: number; out: number; stock: number }
-interface Move { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; reverses: string | null; reversed: boolean; createdAt: string }
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+interface Row { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; hasPhoto: boolean; rate: number | null; mrp: number | null; stock: number }
+interface Hist { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; reverses: string | null; reversed: boolean; createdAt: string; before: number; after: number; itemName: string; user: string }
+const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
+const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 export function StockView({ canWrite, initialCode, initialMode }: { canWrite: boolean; initialCode: string; initialMode?: 'IN' | 'OUT' }) {
-  const [rows, setRows] = useState<Row[]>([]); const [moves, setMoves] = useState<Move[]>([]);
+  const [rows, setRows] = useState<Row[]>([]); const [hist, setHist] = useState<Hist[]>([]); const [total, setTotal] = useState(0);
   const [mode, setMode] = useState<'IN' | 'OUT'>(initialMode ?? 'IN');
   const [code, setCode] = useState(initialCode.toUpperCase()); const [qty, setQty] = useState('1'); const [note, setNote] = useState('');
   const [fast, setFast] = useState(false);
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
-  const [q, setQ] = useState(''); const [itemF, setItemF] = useState(''); const [onlyIn, setOnlyIn] = useState(true);
+  const [fType, setFType] = useState(''); const [fFrom, setFFrom] = useState(''); const [fTo, setFTo] = useState(''); const [fCode, setFCode] = useState(initialCode.toUpperCase());
 
-  const load = useCallback(async () => { const r = await fetch('/api/stock'); if (r.ok) { const j = await r.json(); setRows(j.rows); setMoves(j.moves); } }, []);
-  useEffect(() => { load(); }, [load]);
+  const loadRows = useCallback(async () => { const r = await fetch('/api/stock'); if (r.ok) setRows((await r.json()).rows); }, []);
+  const loadHist = useCallback(async () => {
+    const p = new URLSearchParams({ limit: '100' }); if (fType) p.set('type', fType); if (fFrom) p.set('from', fFrom); if (fTo) p.set('to', fTo); if (fCode.trim()) p.set('code', fCode.trim());
+    const r = await fetch('/api/stock/history?' + p); if (r.ok) { const j = await r.json(); setHist(j.rows); setTotal(j.total); }
+  }, [fType, fFrom, fTo, fCode]);
+  useEffect(() => { loadRows(); }, [loadRows]);
+  useEffect(() => { loadHist(); }, [loadHist]);
+  const reload = () => { loadRows(); loadHist(); };
 
   const info = useMemo(() => rows.find(r => r.code === code.trim()), [rows, code]);
+  const n = parseInt(qty, 10) || 0;
+  const after = info ? (mode === 'IN' ? info.stock + n : info.stock - n) : 0;
 
   async function save(quantity: string) {
     const c = code.trim();
@@ -30,71 +41,81 @@ export function StockView({ canWrite, initialCode, initialMode }: { canWrite: bo
     if (!r.ok) { setMsg({ k: 'error', t: j.error }); return; }
     setMsg({ k: 'success', t: `Stock ${mode === 'IN' ? 'in' : 'out'} saved: ${quantity} × ${c}` });
     setCode(''); setNote(''); if (!fast) setQty('1');
-    load();
+    reload();
   }
   async function reverse(id: string) {
     if (!confirm('Reverse this entry? A new opposite entry will be added; the original stays in the history.')) return;
     const r = await fetch('/api/stock/reverse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
     const j = await r.json().catch(() => ({}));
     setMsg(r.ok ? { k: 'success', t: 'Reversed. A correcting entry was added.' } : { k: 'error', t: j.error ?? 'Could not reverse.' });
-    if (r.ok) load();
+    if (r.ok) reload();
   }
-
-  const items = useMemo(() => [...new Map(rows.map(r => [r.itemCode, r.itemName] as [string, string])).entries()], [rows]);
-  const shown = rows.filter(r => (!onlyIn || r.stock > 0) && (!itemF || r.itemCode === itemF) && (!q || r.code.includes(q.toUpperCase()) || r.itemName.toLowerCase().includes(q.toLowerCase())));
-  function printPdf() { printReport('Stock', ['Code', 'Item', 'Month / Year', 'Serial', 'In', 'Out', 'Stock'], shown.map(r => [r.code, r.itemName, r.month + '/' + r.year, r.serial, r.in, r.out, r.stock]), 'AV Creation'); }
-  function exportCsv() {
-    const lines = [['Code', 'Item', 'Month', 'Year', 'Serial', 'In', 'Out', 'Stock'], ...shown.map(r => [r.code, r.itemName, r.month, r.year, r.serial, r.in, r.out, r.stock])];
-    const blob = new Blob([lines.map(l => l.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'av-stock.csv'; a.click(); URL.revokeObjectURL(a.href);
-  }
+  const exportCsv = () => downloadCsv('av-stock-movements.csv', ['Date & Time', 'Type', 'Item Code', 'Item Name', 'Quantity', 'Stock Before', 'Stock After', 'Note', 'User'], hist.map(h => [new Date(h.createdAt).toLocaleString('en-IN'), h.type, h.code, h.itemName, h.qty, h.before, h.after, h.note ?? '', h.user]));
+  const out = mode === 'OUT';
   return (
     <>
-      <div className="g2">
+      <div className="two">
         <div className="card">
-          <h2>Stock In / Out</h2>
-          <p className="sub">Choose In or Out, then scan the label or type the code and press Enter.</p>
-          <div className="mode">
-            <button className={'in' + (mode === 'IN' ? ' on' : '')} onClick={() => setMode('IN')}>STOCK IN</button>
-            <button className={'out' + (mode === 'OUT' ? ' on' : '')} onClick={() => setMode('OUT')}>STOCK OUT</button>
+          <div className="tabs seg2">
+            <button className={mode === 'IN' ? 'on' : ''} onClick={() => setMode('IN')}><Icon name="in" size={18} /> Stock In (Add)</button>
+            <button className={'out' + (mode === 'OUT' ? ' on' : '')} onClick={() => setMode('OUT')}><Icon name="out" size={18} /> Stock Out (Remove)</button>
           </div>
-          <div className="field" style={{ marginTop: 14 }}><label htmlFor="sCode">Item code</label>
+          <div className="field"><label htmlFor="sCode">Scan / Enter Item Code *</label>
             <input id="sCode" className="scanbox" placeholder="Scan here" autoComplete="off" spellCheck={false} value={code}
               onChange={e => setCode(extractCode(e.target.value))}
               onKeyDown={e => { if (e.key === 'Enter' && canWrite) save(fast ? '1' : qty); }} /></div>
           <div className="fields" style={{ marginTop: 10 }}>
-            <div className="field"><label htmlFor="sQty">Quantity</label><input id="sQty" inputMode="numeric" maxLength={6} value={qty} onChange={e => setQty(e.target.value.replace(/\D/g, ''))} /></div>
-            <div className="field"><label htmlFor="sNote">Note <small>(optional)</small></label><input id="sNote" placeholder="e.g. Bill 245" maxLength={60} value={note} onChange={e => setNote(e.target.value)} /></div>
+            <div className="field"><label htmlFor="sQty">Quantity *</label><input id="sQty" inputMode="numeric" maxLength={6} value={qty} onChange={e => setQty(e.target.value.replace(/\D/g, ''))} /></div>
+            <div className="field"><label htmlFor="sNote">Reference / Note <small>(optional)</small></label><input id="sNote" placeholder="e.g. Bill No. 245" maxLength={60} value={note} onChange={e => setNote(e.target.value)} /></div>
           </div>
-          <label className="check" style={{ marginTop: 12 }}><input type="checkbox" checked={fast} onChange={e => setFast(e.target.checked)} /> Fast scan mode: save quantity 1 on every scan</label>
-          <button className="btn btn-primary btn-big" onClick={() => save(fast ? '1' : qty)} disabled={!canWrite}>SAVE STOCK {mode}</button>
+          <label className="toggle" style={{ marginTop: 12 }}><input type="checkbox" checked={fast} onChange={e => setFast(e.target.checked)} /> Fast scan mode: save quantity 1 on every scan</label>
+          <div className="row" style={{ marginTop: 14 }}>
+            <button className={'btn btn-big ' + (out ? 'btn-primary' : 'btn-rose')} style={{ flex: 1, marginTop: 0 }} onClick={() => save(fast ? '1' : qty)} disabled={!canWrite}>{out ? 'Remove Stock Out' : 'Add Stock In'}</button>
+            <button className="btn btn-ghost btn-big" style={{ marginTop: 0 }} onClick={() => { setCode(''); setQty('1'); setNote(''); setMsg(null); }}>Reset</button>
+          </div>
           {msg && <div className={'msg show ' + msg.k}>{msg.t}</div>}
-          {info && <div className="infocard show"><b>{info.itemName}</b> · {MONTH_NAMES[Number(info.month) - 1]} 20{info.year} · serial {info.serial}<div>In stock now: <span className="bigstock">{info.stock}</span> pieces</div></div>}
         </div>
         <div className="card">
-          <h2>Recent movements</h2>
-          <p className="sub">Latest stock in and out.{canWrite && ' Wrong entry? Tap Reverse – it adds a correcting entry, nothing is deleted.'}</p>
-          <div className="tbl-wrap"><table className="stack"><thead><tr><th>Type</th><th>Code</th><th className="num">Qty</th><th>When</th><th></th></tr></thead>
-            <tbody>{moves.map(m => (
-              <tr key={m.id}><td data-l="Type"><span className={'tag ' + (m.type === 'IN' ? 'in' : 'out')}>{m.type}</span></td><td className="mono" data-l="Code">{m.code}</td><td className="num" data-l="Qty">{m.qty}</td><td data-l="When">{when(m.createdAt)}</td>
-                <td>{m.reverses ? <span className="sub">reversal</span> : m.reversed ? <span className="sub">reversed</span> : canWrite && <button className="btn btn-ghost btn-sm" onClick={() => reverse(m.id)}>Reverse</button>}</td></tr>))}
-              {!moves.length && <tr className="empty-row"><td colSpan={5}>No movements yet.</td></tr>}</tbody></table></div>
+          <h2>Item Details {info && <span className="chip-code" style={{ float: 'right', fontSize: 12 }}>{info.code}</span>}</h2>
+          {!info ? <p className="sub">{code.trim() ? 'This code is not saved yet. Generate it first.' : 'Scan or type a code to see the item.'}</p> : (
+            <>
+              <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: 14, marginTop: 10 }}>
+                <div style={{ width: 130, flex: 'none' }}>{info.hasPhoto ? <img className="thumb big" alt="" src={'/api/photos?code=' + info.code} /> : <div className="nophoto" style={{ width: 130, height: 130 }}>No photo</div>}</div>
+                <dl className="kv2" style={{ flex: 1 }}>
+                  <dt>Item</dt><dd>{info.itemName} ({info.itemCode})</dd>
+                  <dt>Design / Type</dt><dd>{info.design ?? '—'}</dd>
+                  <dt>Month / Year</dt><dd>{info.month} – {MONTH_NAMES[Number(info.month) - 1]} / 20{info.year}</dd>
+                  <dt>Serial No.</dt><dd>{info.serial}</dd>
+                </dl>
+              </div>
+              <div className="minis">
+                <div className="mini p"><small>MRP</small><b>{info.mrp ? formatINR(info.mrp) : '—'}</b></div>
+                <div className="mini g"><small>Last Rate</small><b>{info.rate == null ? '₹ •••' : formatINR(info.rate)}</b></div>
+                <div className="mini g"><small>Current Stock</small><b>{info.stock} Pcs</b></div>
+                <div className={'mini ' + (out && after < 0 ? 'p' : 'p')}><small>After Stock {out ? 'Out' : 'In'}</small><b style={out && after < 0 ? { color: '#b23a5f' } : undefined}>{n ? after : info.stock} Pcs</b></div>
+              </div>
+              {out && after < 0 && <div className="msg error show">Not enough stock: only {info.stock} available.</div>}
+            </>
+          )}
         </div>
       </div>
-      <div className="card">
-        <h2>Current stock</h2>
-        <div className="row" style={{ margin: '10px 0 14px' }}>
-          <input placeholder="Search code or item" style={{ maxWidth: 280 }} value={q} onChange={e => setQ(e.target.value)} />
-          <select style={{ maxWidth: 200 }} value={itemF} onChange={e => setItemF(e.target.value)}><option value="">All items</option>{items.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
-          <label className="check"><input type="checkbox" checked={onlyIn} onChange={e => setOnlyIn(e.target.checked)} /> Only items in stock</label>
-          <button className="btn btn-outline btn-sm" style={{ marginLeft: 'auto' }} onClick={printPdf}>Print / PDF</button>
-          <button className="btn btn-outline btn-sm" onClick={exportCsv}>Export CSV</button>
+      <div className="card" id="history" style={{ marginTop: 16 }}>
+        <h2>Stock Movement History</h2>
+        <div className="toolbar">
+          <div className="field"><label htmlFor="hType">Movements</label><select id="hType" value={fType} onChange={e => setFType(e.target.value)}><option value="">All movements</option><option value="IN">Stock In only</option><option value="OUT">Stock Out only</option></select></div>
+          <div className="field"><label htmlFor="hFrom">From</label><input id="hFrom" type="date" max={today()} value={fFrom} onChange={e => setFFrom(e.target.value)} /></div>
+          <div className="field"><label htmlFor="hTo">To</label><input id="hTo" type="date" max={today()} value={fTo} onChange={e => setFTo(e.target.value)} /></div>
+          <div className="field"><label htmlFor="hCode">Item code</label><input id="hCode" placeholder="All codes" value={fCode} onChange={e => setFCode(extractCode(e.target.value))} /></div>
+          <button className="btn btn-ghost" onClick={() => { setFType(''); setFFrom(''); setFTo(''); setFCode(''); }}>Reset</button>
+          <button className="btn btn-rose" style={{ marginLeft: 'auto' }} onClick={exportCsv}>Export CSV</button>
         </div>
-        <div className="tbl-wrap"><table className="stack"><thead><tr><th>Code</th><th>Item</th><th>Month / Year</th><th>Serial</th><th className="num">In</th><th className="num">Out</th><th className="num">Stock</th></tr></thead>
-          <tbody>{shown.map(r => (
-            <tr key={r.code}><td className="mono" data-l="Code">{r.code}</td><td data-l="Item">{r.itemName}</td><td data-l="Month / Year">{r.month}/20{r.year}</td><td data-l="Serial">{r.serial}</td>
-              <td className="num" data-l="In">{r.in}</td><td className="num" data-l="Out">{r.out}</td><td className="num" data-l="Stock"><b>{r.stock}</b></td></tr>))}
-            {!shown.length && <tr className="empty-row"><td colSpan={7}>Nothing to show.</td></tr>}</tbody></table></div>
+        <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Date &amp; Time</th><th>Type</th><th>Item Code</th><th>Item Name</th><th className="num">Qty</th><th className="num">Before</th><th className="num">After</th><th>Reference / Note</th><th>User</th><th></th></tr></thead>
+          <tbody>{hist.map((m, i) => (
+            <tr key={m.id}><td data-l="#">{i + 1}</td><td data-l="When">{when(m.createdAt)}</td><td data-l="Type"><span className={'tag ' + (m.type === 'IN' ? 'in' : 'out')}>{m.type}</span></td><td className="mono" data-l="Code">{m.code}</td><td data-l="Item">{m.itemName}</td>
+              <td className="num" data-l="Qty">{m.qty}</td><td className="num" data-l="Before">{m.before}</td><td className="num" data-l="After">{m.after}</td><td data-l="Note">{m.note ?? ''}</td><td data-l="User">{m.user}</td>
+              <td>{m.reverses ? <span className="sub">reversal</span> : m.reversed ? <span className="sub">reversed</span> : canWrite && <button className="btn btn-ghost btn-sm" onClick={() => reverse(m.id)}>Reverse</button>}</td></tr>))}
+            {!hist.length && <tr className="empty-row"><td colSpan={11}>No movements found.</td></tr>}</tbody></table></div>
+        <p className="hint">Showing {hist.length} of {total} movements (latest first). Wrong entry? Tap Reverse – it adds a correcting entry, nothing is deleted.</p>
       </div>
     </>
   );

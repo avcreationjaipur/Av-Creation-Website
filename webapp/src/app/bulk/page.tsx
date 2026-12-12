@@ -8,5 +8,5 @@ export const dynamic = 'force-dynamic';
 export default async function Bulk() {
   const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
   const items = await db.item.findMany({ where: { active: true }, orderBy: { name: 'asc' } });
-  return <Shell name={s.name} role={s.role}><section className="page"><BulkView items={items.map(i => ({ code: i.code, name: i.name }))} canCreate={can(s.role, 'record.create')} canStock={can(s.role, 'stock.write')} /></section></Shell>;
+  return <Shell name={s.name} role={s.role}><section className="page dash"><BulkView items={items.map(i => ({ code: i.code, name: i.name }))} canCreate={can(s.role, 'record.create')} canStock={can(s.role, 'stock.write')} /></section></Shell>;
 }

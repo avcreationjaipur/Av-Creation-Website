@@ -8,21 +8,22 @@ import { ScannerModal } from './ScannerModal';
 import { Icon } from './icons';
 
 const PAGES = [
-  { href: '/dashboard', ico: 'dashboard', title: 'Dashboard', sec: 'Main' },
-  { href: '/generate', ico: 'generate', title: 'Generate Item Code', sec: 'Main' },
-  { href: '/decode', ico: 'decode', title: 'Decode Item Code', sec: 'Main' },
-  { href: '/stock', ico: 'stock', title: 'Stock In / Out', sec: 'Main' },
-  { href: '/bulk', ico: 'bulk', title: 'Bulk Print', sec: 'Labels' },
-  { href: '/records', ico: 'records', title: 'Saved Codes', sec: 'Labels' },
-  { href: '/labels', ico: 'labels', title: 'Label & Barcode Settings', sec: 'Labels' },
-  { href: '/items', ico: 'items', title: 'Item Name Master', sec: 'Masters' },
-  { href: '/rate-chart', ico: 'chart', title: 'BLACKSMITH Rate Chart', sec: 'Masters', pin: true },
-  { href: '/tests', ico: 'tests', title: 'Sample Test Cases', sec: 'Checks' },
-  { href: '/rate-checks', ico: 'check', title: 'Rate Code Checks', sec: 'Checks' },
-  { href: '/users', ico: 'users', title: 'Users & Roles', sec: 'Settings', owner: true },
-  { href: '/activity', ico: 'activity', title: 'Activity Log', sec: 'Settings', admin: true },
-  { href: '/settings', ico: 'settings', title: 'Settings', sec: 'Settings' },
-] as { href: string; ico: string; title: string; sec: string; pin?: boolean; owner?: boolean; admin?: boolean }[];
+  { href: '/dashboard', ico: 'dashboard', title: 'Dashboard', sub: '', sec: '' },
+  { href: '/generate', ico: 'generate', title: 'Generate Barcode', head: 'Generate Barcode / Item Code', sub: 'Create new item code, barcode and print labels.', sec: '' },
+  { href: '/bulk', ico: 'bulk', title: 'Bulk Generate', head: 'Bulk Generate Barcode', sub: 'Generate multiple item codes in one go with serial range and quantity.', sec: '' },
+  { href: '/decode', ico: 'decode', title: 'Decode / Scan', head: 'Decode / Scan Barcode', sub: 'Scan a barcode or QR code to view item details, stock and pricing.', sec: '' },
+  { href: '/stock', ico: 'stock', title: 'Stock In / Out', head: 'Stock In / Out', sub: 'Add stock (In) or remove stock (Out) by scanning or typing the barcode.', sec: '' },
+  { href: '/current-stock', ico: 'stock', title: 'Current Stock', head: 'Current Stock / Inventory', sub: 'View item-wise stock and value. Search, filter and export easily.', sec: '' },
+  { href: '/items', ico: 'items', title: 'Item Master', head: 'Item Master', sub: 'The item names and their 3-letter codes.', sec: '' },
+  { href: '/labels', ico: 'labels', title: 'Label Settings', head: 'Label & Barcode Settings', sub: 'Label size, lines, barcode and QR options for printing.', sec: '' },
+  { href: '/records', ico: 'records', title: 'Saved Codes', head: 'Saved Codes & Barcode History', sub: 'View, search and manage all generated barcodes with print and export options.', sec: '' },
+  { href: '/rate-chart', ico: 'chart', title: 'BLACKSMITH Rate Chart', head: 'BLACKSMITH Rate Chart', sub: 'The secret rate letters (PIN protected).', sec: '', pin: true },
+  { href: '/tests', ico: 'tests', title: 'Sample Test Cases', head: 'Sample Test Cases', sub: 'Run the built-in checks and verify the code logic.', sec: '' },
+  { href: '/rate-checks', ico: 'check', title: 'Rate Code Checks', head: 'Rate Code Checks', sub: 'Check how a rate turns into its hidden letters.', sec: '' },
+  { href: '/users', ico: 'users', title: 'Users & Roles', head: 'Users & Roles Management', sub: 'Manage system users and their roles.', sec: '', owner: true },
+  { href: '/activity', ico: 'activity', title: 'Activity Log', head: 'Activity Log', sub: 'Who did what and when.', sec: '', admin: true },
+  { href: '/settings', ico: 'settings', title: 'Settings', head: 'Settings', sub: 'Shop name, passwords, rate visibility and PIN lock.', sec: '' },
+] as { href: string; ico: string; title: string; head?: string; sub: string; sec: string; pin?: boolean; owner?: boolean; admin?: boolean }[];
 
 export function Shell({ name, role, scanOnly, children }: { name: string; role: string; scanOnly?: boolean; children: React.ReactNode }) {
   const path = usePathname(); const router = useRouter();
@@ -34,8 +35,9 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
   const poll = useCallback(async () => { try { const r = await fetch('/api/pin'); if (r.ok) { const j = await r.json(); setUnlocked(j.unlocked); setDefPin(j.defaultPin); } } catch { /* offline */ } }, []);
   useEffect(() => { poll(); const t = setInterval(poll, 15000); const f = () => setAskPin(true); const sc = () => setCam(true); window.addEventListener('av:askpin', f); window.addEventListener('av:scan', sc); return () => { clearInterval(t); window.removeEventListener('av:askpin', f); window.removeEventListener('av:scan', sc); }; }, [poll]);
   async function chip() { if (unlocked) { await fetch('/api/pin', { method: 'DELETE' }); window.location.reload(); } else setAskPin(true); }
-  const title = PAGES.find(p => path.startsWith(p.href))?.title ?? '';
-  let last = '';
+  const cur = PAGES.find(p => path.startsWith(p.href));
+  const [low, setLow] = useState(0);
+  useEffect(() => { if (scanOnly) return; fetch('/api/alerts').then(r => r.ok ? r.json() : null).then(j => j && setLow(j.low)).catch(() => {}); }, [scanOnly, path]);
   async function signOut() { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }
   return (
     <div className="app">
@@ -43,8 +45,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
         <div className="brand brand-img"><img src="/logo.png" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /><small>Smart Item Code System</small></div>
         <nav className="nav">
           {PAGES.filter(p => (!p.owner || role === 'OWNER') && (!p.admin || role === 'OWNER' || role === 'ADMIN') && (!scanOnly || p.href === '/decode' || p.href === '/settings')).map(p => {
-            const sec = p.sec !== last ? <div className="sec" key={'s' + p.sec}>{p.sec}</div> : null; last = p.sec;
-            return [sec, <Link key={p.href} href={p.href} className={path.startsWith(p.href) ? 'active' : ''} onClick={() => setOpen(false)}><Icon name={p.ico} size={18} /><span>{p.title}</span>{p.pin && <span className="pin">PIN</span>}</Link>];
+            return [<Link key={p.href} href={p.href} className={path.startsWith(p.href) ? 'active' : ''} onClick={() => setOpen(false)}><Icon name={p.ico} size={18} /><span>{p.title}</span>{p.pin && <span className="pin">PIN</span>}</Link>];
           })}
         </nav>
         <div className="help"><Icon name="help" size={22} /><div><b>Need Help?</b><a href="tel:+919529505211">+91 9529505211</a></div></div>
@@ -54,18 +55,20 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
       <div className="main">
         <header className="topbar">
           <button className="menu-btn" aria-label="Open menu" onClick={() => setOpen(!open)}><span /><span /><span /></button>
-          <h1>{title}</h1>
+          <h1>AV Creation – Barcode Generator</h1>
           <div className="top-right">
             <label className="searchpill"><Icon name="search" size={18} /><input className="quickscan" placeholder="Scan / type item code…" autoComplete="off" spellCheck={false} aria-label="Scan or type an item code" value={scan}
               onChange={e => setScan(extractCode(e.target.value))}
               onKeyDown={e => { if (e.key === 'Enter' && scan.trim()) { router.push('/decode?code=' + encodeURIComponent(scan.trim())); setScan(''); } }} /></label>
             <button className={'chip' + (unlocked ? ' unlocked' : '')} title="PIN lock" onClick={chip}>{unlocked ? 'Unlocked · tap to lock' : 'Locked'}</button>
             <button className="chip" title="Scan with camera" onClick={() => setCam(true)}>📷 Scan</button>
+            {!scanOnly && <Link className="bell" href="/current-stock?status=low" title={low ? low + ' low-stock items' : 'No low-stock items'} aria-label="Low stock alerts"><Icon name="alert" size={20} />{low > 0 && <i>{low > 99 ? '99+' : low}</i>}</Link>}
             <span className="chip chip-user" title="Signed in as"><i className="avatar">{(name.trim()[0] ?? '?').toUpperCase()}</i><span><b>{name}</b><small>{role === 'OWNER' ? 'Owner' : role === 'ADMIN' ? 'Admin' : role === 'STAFF' ? 'Staff' : 'Viewer'}</small></span></span>
             <button className="chip" onClick={signOut}>Sign out</button>
           </div>
         </header>
         {defPin && !path.startsWith('/settings') && <div className="notice" style={{ display: 'flex', gap: 12, alignItems: 'center', margin: '12px 30px 0', padding: '10px 14px', background: '#fff7e0', border: '1px solid #f0dfa8', borderRadius: 10, fontSize: 14 }}><span>Your PIN is still the default <b>1234</b>. Please change it in Settings.</span><Link className="btn btn-sm btn-rose" href="/settings">Change PIN</Link></div>}
+        {cur && cur.sub && <div className="pagehead"><div className="phico"><Icon name={cur.ico} size={26} /></div><div><h2>{cur.head ?? cur.title}</h2><p>{cur.sub}</p></div></div>}
         {children}
         {cam && <ScannerModal onCode={onScan} onClose={() => setCam(false)} />}
         {askPin && <PinDialog onCancel={() => setAskPin(false)} onDone={() => { setAskPin(false); window.location.reload(); }} />}

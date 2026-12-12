@@ -6,84 +6,123 @@ import { formatINR } from '@/lib/core/helpers';
 import { PrintPanel } from '@/components/PrintPanel';
 import { extractCode } from '@/lib/core/scan';
 import { PhotoBox } from '@/components/PhotoBox';
+import { ScannerModal } from '@/components/ScannerModal';
+import { Icon } from '@/components/icons';
+import { downloadCsv } from '@/lib/csv';
 
-type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; rate: number | null } } | { ok: true; data: Omit<DecodedCode, 'rate'> & { rate: number | null }; ratesHidden?: 'pin' | 'role' | null; saved: boolean; hasPhoto?: boolean; mrp: number | null; stock: number };
+type Full = Omit<DecodedCode, 'rate'> & { rate: number | null };
+type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; rate: number | null } } | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; hasPhoto?: boolean; mrp: number | null; stock: number };
+interface Scan { id: string; at: string; code: string; itemName: string; mrp: number | null }
+const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
 
 export function DecodeForm({ initial, canCreate, canDelete }: { initial: string; canCreate: boolean; canDelete: boolean }) {
   const [v, setV] = useState(initial.toUpperCase());
   const [res, setRes] = useState<Res | null>(null);
   const [note, setNote] = useState(''); const [showPrint, setShowPrint] = useState(false);
-  const seq = useRef(0);
-  const run = useCallback(async (code: string, quiet: boolean) => {
+  const [tab, setTab] = useState<'cam' | 'usb' | 'type'>('type'); const [cam, setCam] = useState(false);
+  const [days, setDays] = useState<1 | 7>(1); const [scans, setScans] = useState<Scan[]>([]);
+  const seq = useRef(0); const box = useRef<HTMLInputElement>(null); const first = useRef(!!initial);
+  const loadScans = useCallback(async () => { const r = await fetch('/api/scans?days=' + days); if (r.ok) setScans(await r.json()); }, [days]);
+  useEffect(() => { loadScans(); }, [loadScans]);
+  const run = useCallback(async (code: string, quiet: boolean, scan = false) => {
     if (!code.trim()) { setRes(null); return; }
     const n = ++seq.current;
-    const r = await fetch('/api/decode?code=' + encodeURIComponent(code));
+    const r = await fetch('/api/decode?code=' + encodeURIComponent(code) + (scan ? '&scan=1' : ''));
     if (n !== seq.current) return;
     setRes(r.ok ? await r.json() : { ok: false, errors: ['Could not decode. Please sign in again.'] });
     if (!quiet) setNote('');
-  }, []);
-  useEffect(() => { const t = setTimeout(() => run(v, true), 250); return () => clearTimeout(t); }, [v, run]);
+    if (scan) loadScans();
+  }, [loadScans]);
+  useEffect(() => { const t = setTimeout(() => { run(v, true, first.current); first.current = false; }, 250); return () => clearTimeout(t); }, [v, run]);
+  const onCam = (c: string) => { setCam(false); const x = extractCode(c); setV(x); run(x, false, true); };
+  const pickTab = (t: 'cam' | 'usb' | 'type') => { setTab(t); if (t === 'cam') setCam(true); else setTimeout(() => box.current?.focus(), 50); };
 
-  async function save(d: Omit<DecodedCode, 'rate'> & { rate: number | null }) {
+  async function save(d: Full) {
     if (d.rate == null) { setNote('This code\'s rate is hidden for you, so it cannot be saved from here.'); if (res && res.ok && res.ratesHidden === 'pin') window.dispatchEvent(new Event('av:askpin')); return; }
     const r = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: d.itemCode, month: d.month, year: d.year, serial: d.serial, rate: d.rate }) });
     const j = await r.json();
     setNote(r.ok ? 'Saved ' + d.code : (j.errors ?? [j.error]).join(' '));
     if (r.ok) run(d.code, false);
   }
+  const rateCell = (rate: number | null, hidden?: 'pin' | 'role' | null) => rate == null ? (hidden === 'role' ? <span className="sub">₹ ••• (not for your role)</span> : <>₹ ••• <button className="btn btn-sm btn-rose" onClick={() => window.dispatchEvent(new Event('av:askpin'))}>Show with PIN</button></>) : formatINR(rate);
+  const finder = (
+    <div className="card">
+      <div className="tabs">
+        <button className={tab === 'cam' ? 'on' : ''} onClick={() => pickTab('cam')}><Icon name="scan" size={16} /> Camera Scan</button>
+        <button className={tab === 'usb' ? 'on' : ''} onClick={() => pickTab('usb')}><Icon name="generate" size={16} /> USB Scanner</button>
+        <button className={tab === 'type' ? 'on' : ''} onClick={() => pickTab('type')}><Icon name="items" size={16} /> Enter Code</button>
+      </div>
+      <p className="sub">{tab === 'cam' ? 'Tap Camera Scan to open the camera and point it at the barcode (Chrome on Android or computer).' : tab === 'usb' ? 'Click in the box and scan with your USB / Bluetooth scanner. The code is read and decoded automatically.' : 'Type or paste a code. It decodes as you type.'}</p>
+      <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <input ref={box} className="codein" placeholder="SHT03260125HH" autoComplete="off" spellCheck={false} value={v} aria-label="Item code"
+          onChange={e => setV(extractCode(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') run(v, false, true); }} />
+        <button className="btn btn-rose" onClick={() => run(v, false, true)}>Decode</button>
+        {tab === 'cam' && <button className="btn btn-ghost" onClick={() => setCam(true)}>Open camera</button>}
+      </div>
+      {cam && <ScannerModal onCode={onCam} onClose={() => setCam(false)} />}
+    </div>
+  );
+  const history = (
+    <div className="card" style={{ marginTop: 16 }}>
+      <div className="toolbar" style={{ marginTop: 0 }}><h2 style={{ marginRight: 'auto' }}>Recent Scan History</h2>
+        <div className="field"><select aria-label="Period" value={days} onChange={e => setDays(Number(e.target.value) as 1 | 7)}><option value={1}>Today</option><option value={7}>Last 7 days</option></select></div>
+        <button className="btn btn-rose" disabled={!scans.length} onClick={() => downloadCsv('av-scan-history.csv', ['Scanned At', 'Code', 'Item', 'MRP'], scans.map(s => [new Date(s.at).toLocaleString('en-IN'), s.code, s.itemName, s.mrp ?? '']))}>Export CSV</button></div>
+      <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Scanned At</th><th>Code</th><th>Item Name</th><th className="num">MRP (₹)</th><th></th></tr></thead>
+        <tbody>{scans.map((s, i) => <tr key={s.id}><td data-l="#">{i + 1}</td><td data-l="Scanned">{when(s.at)}</td><td className="mono" data-l="Code">{s.code}</td><td data-l="Item">{s.itemName}</td><td className="num" data-l="MRP">{s.mrp ? formatINR(s.mrp) : '—'}</td>
+          <td><button className="iconbtn" title="View" onClick={() => { setV(s.code); run(s.code, false); }}><Icon name="decode" size={16} /></button></td></tr>)}
+          {!scans.length && <tr className="empty-row"><td colSpan={6}>No scans yet. Scan a label or press Decode.</td></tr>}</tbody></table></div>
+      <p className="hint">Only your own scans are listed.</p>
+    </div>
+  );
+
   if (res && res.ok && 'lastRateOnly' in res) {
     const x = res.data;
     return (
-      <div className="card">
-        <h2>Scan item</h2>
-        <p className="sub">Scan or type a code to see the Last Rate.</p>
-        <div className="row" style={{ flexWrap: 'nowrap' }}>
-          <input className="codein" placeholder="Item code" autoComplete="off" spellCheck={false} value={v} onChange={e => setV(extractCode(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') run(v, false); }} />
-          <button className="btn btn-rose" onClick={() => run(v, false)}>Show</button>
-        </div>
-        <div className="tbl-wrap" style={{ marginTop: 16 }}><table className="kv"><tbody>
-          <tr><td>Item Name</td><td>{x.itemName ?? <span className="fail">Not in Item Master</span>}</td></tr>
-          <tr className="hl"><td>Last Rate</td><td>{x.rate == null ? (res.ratesHidden === 'pin' ? <>₹ ••• <button className="btn btn-sm btn-rose" onClick={() => window.dispatchEvent(new Event('av:askpin'))}>Show with PIN</button></> : <span className="sub">₹ ••• (not available for your role)</span>) : formatINR(x.rate)}</td></tr>
-        </tbody></table></div>
-      </div>
+      <>{finder}
+        <div className="card" style={{ marginTop: 16 }}><h2>Item</h2>
+          <div className="tbl-wrap"><table className="kv"><tbody>
+            <tr><td>Item Name</td><td>{x.itemName ?? <span className="fail">Not in Item Master</span>}</td></tr>
+            <tr className="hl"><td>Last Rate</td><td>{rateCell(x.rate, res.ratesHidden)}</td></tr>
+          </tbody></table></div></div>{history}</>
     );
   }
   const d = res && res.ok && !('lastRateOnly' in res) ? res.data : null;
+  const full = res && res.ok && !('lastRateOnly' in res) ? res : null;
   return (
-    <div className="card">
-      <h2>Decode Item Code</h2>
-      <p className="sub">Type, paste or scan a code. It decodes as you type.</p>
-      <div className="row" style={{ flexWrap: 'nowrap' }}>
-        <input className="codein" placeholder="SHT03260125HH" autoComplete="off" spellCheck={false} value={v}
-          onChange={e => setV(extractCode(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') run(v, false); }} />
-        <button className="btn btn-rose" onClick={() => run(v, false)}>Decode</button>
+    <>
+      <div className="two">
+        {finder}
+        <div className="card">
+          <h2>Item Details {full && <span className="pill green" style={{ float: 'right' }}>{full.saved ? 'Code Found' : 'Valid code (not saved)'}</span>}</h2>
+          {res && !res.ok && <div className="msg error show">{res.errors.length > 1 ? <ul>{res.errors.map(e => <li key={e}>{e}</li>)}</ul> : res.errors[0]}</div>}
+          {note && <div className="msg info show">{note}</div>}
+          {!res && <p className="sub">Scan or type a code to see the item.</p>}
+          {full && d && (
+            <>
+              <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: 14, marginTop: 10 }}>
+                <div style={{ width: 120, flex: 'none' }}>{full.hasPhoto ? <img className="thumb big" alt="" src={'/api/photos?code=' + d.code} /> : <div className="nophoto" style={{ width: 120, height: 120 }}>No photo</div>}</div>
+                <div style={{ flex: 1 }}><b style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{d.itemName ?? <span className="fail">Not in Item Master</span>}</b> <span className="chip-code">{d.code}</span>
+                  <dl className="kv2"><dt>Item code</dt><dd>{d.itemCode}</dd><dt>Design / Type</dt><dd>{full.design ?? '—'}</dd><dt>Month / Year</dt><dd>{d.month} – {d.monthName} / {d.fullYear} ({d.year})</dd><dt>Serial No.</dt><dd>{d.serial}</dd><dt>Rate code</dt><dd>{d.rateCode}</dd></dl></div>
+              </div>
+              <div className="minis" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
+                <div className="mini p"><small>MRP</small><b>{full.mrp ? formatINR(full.mrp) : '—'}</b></div>
+                <div className="mini g"><small>Last Rate</small><b style={{ fontSize: 16 }}>{rateCell(d.rate, full.ratesHidden)}</b></div>
+                <div className="mini g"><small>Current Stock</small><b>{full.saved ? full.stock + ' Pcs' : '—'}</b></div>
+              </div>
+              <div className="row">
+                {full.saved ? <button className="btn btn-primary btn-sm" onClick={() => setShowPrint(!showPrint)}><Icon name="print" size={15} /> Print Label</button>
+                  : canCreate && <button className="btn btn-primary btn-sm" onClick={() => save(d)}>Save this code</button>}
+                {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?mode=IN&code=' + d.code}>+ Stock In</Link>}
+                {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?mode=OUT&code=' + d.code}>− Stock Out</Link>}
+                {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?code=' + d.code + '#history'}>View History</Link>}
+              </div>
+              {full.saved && <PhotoBox key={d.code} code={d.code} has={!!full.hasPhoto} canEdit={canCreate} canDelete={canDelete} />}
+              {full.saved && showPrint && <PrintPanel rec={{ code: d.code, itemName: d.itemName ?? d.itemCode, month: d.month, year: d.year, serial: d.serial, mrp: full.mrp }} />}
+            </>
+          )}
+        </div>
       </div>
-      {res && !res.ok && <div className="msg error show">{res.errors.length > 1 ? <ul>{res.errors.map(e => <li key={e}>{e}</li>)}</ul> : res.errors[0]}</div>}
-      {note && <div className="msg info show">{note}</div>}
-      {res && res.ok && !('lastRateOnly' in res) && d && (
-        <>
-          <div className="tbl-wrap" style={{ marginTop: 16 }}>
-            <table className="kv"><tbody>
-              <tr><td>Item Code</td><td><span className="chip-code">{d.itemCode}</span></td></tr>
-              <tr><td>Item Name</td><td>{d.itemName ?? <span className="fail">Not in Item Master</span>}</td></tr>
-              <tr><td>Month</td><td>{d.monthName} ({d.month})</td></tr>
-              <tr><td>Year</td><td>{d.fullYear} ({d.year})</td></tr>
-              <tr><td>Serial Number</td><td>{d.serial}</td></tr>
-              <tr><td>Rate Code</td><td><span className="chip-code">{d.rateCode}</span></td></tr>
-              <tr><td>MRP</td><td>{res.mrp ? formatINR(res.mrp) : <span className="sub">—</span>}</td></tr>
-              <tr><td>In stock</td><td>{res.saved ? <><b>{res.stock}</b> pieces</> : <span className="sub">Not saved yet</span>}</td></tr>
-              <tr className="hl"><td>Actual Last Rate</td><td>{d.rate == null ? (res.ratesHidden === 'role' ? <span className="sub">₹ ••• (not available for your role)</span> : <>₹ ••• <button className="btn btn-sm btn-rose" onClick={() => window.dispatchEvent(new Event('av:askpin'))}>Show with PIN</button></>) : formatINR(d.rate)}</td></tr>
-            </tbody></table>
-          </div>
-          {res.saved && <PhotoBox key={d.code} code={d.code} has={!!res.hasPhoto} canEdit={canCreate} canDelete={canDelete} />}
-          <div className="row" style={{ marginTop: 12 }}>
-            {res.saved && <button className="btn btn-ghost btn-sm" onClick={() => setShowPrint(!showPrint)}>Print label</button>}
-            {res.saved ? <Link className="btn btn-outline btn-sm" href={'/stock?code=' + d.code}>Stock in / out</Link>
-              : canCreate && <button className="btn btn-primary btn-sm" onClick={() => save(d)}>Save this code</button>}
-          </div>
-          {res.saved && showPrint && <PrintPanel rec={{ code: d.code, itemName: d.itemName ?? d.itemCode, month: d.month, year: d.year, serial: d.serial, mrp: res.mrp }} />}
-        </>
-      )}
-    </div>
+      {history}
+    </>
   );
 }

@@ -5,7 +5,7 @@ import { planBulk, type BulkInput, type ExistingRec } from '@/lib/core/bulk';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
 
-type Body = BulkInput & { action: 'preview' | 'save'; stock?: boolean };
+type Body = BulkInput & { action: 'preview' | 'save'; stock?: boolean; design?: string };
 
 /** Bulk: preview a run of serials, or save the new codes (+ optional stock in). Printing happens in the browser from the returned records. */
 export const POST = route(async (req: Request) => {
@@ -16,6 +16,8 @@ export const POST = route(async (req: Request) => {
 
   const item = await db.item.findUnique({ where: { code: String(b.itemCode ?? '').toUpperCase() } });
   if (!item) return Response.json({ errors: ['Please choose an item name.'] }, { status: 422 });
+  const design = String(b.design ?? '').trim().slice(0, 40);
+  if (design && !(await db.design.findUnique({ where: { name: design } }))) return Response.json({ errors: ['Unknown design. Add it first.'] }, { status: 422 });
   const yy = String(b.year ?? '').slice(-2), mm = String(b.month ?? '').padStart(2, '0');
   const rows = await db.itemRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true, mrp: true } });
   const gone = await db.deletedRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true } });
@@ -30,13 +32,13 @@ export const POST = route(async (req: Request) => {
 
   const mrpVal = plan.mrp === '' ? null : plan.mrp;
   await db.$transaction(async tx => {
-    if (fresh.length) await tx.itemRecord.createMany({ data: fresh.map(o => ({ code: o.code, itemCode: item.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, rate: o.parts.rate, rateCode: o.parts.rateCode, mrp: mrpVal, createdBy: s.uid })) });
+    if (fresh.length) await tx.itemRecord.createMany({ data: fresh.map(o => ({ code: o.code, itemCode: item.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, rate: o.parts.rate, rateCode: o.parts.rateCode, mrp: mrpVal, design: design || null, createdBy: s.uid })) });
     if (plan.mrp !== '') for (const o of usable) if (o.exists && o.exists.mrp !== plan.mrp) await tx.itemRecord.update({ where: { code: o.code }, data: { mrp: plan.mrp } });
     if (b.stock) await tx.stockMove.createMany({ data: usable.map(o => ({ code: o.code, type: 'IN' as const, qty: plan.copies, note: 'Bulk print', createdBy: s.uid })) });
   });
   await audit(s.uid, 'bulk.save', { item: item.code, month: mm, year: yy, ...counts, stock: !!b.stock });
   return Response.json({
     list: summary, counts, copies: plan.copies,
-    records: usable.map(o => ({ code: o.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, mrp: mrpVal ?? o.exists?.mrp ?? null })),
+    records: usable.map(o => ({ code: o.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, mrp: mrpVal ?? o.exists?.mrp ?? null, rate: o.parts.rate, fresh: !o.exists })),
   });
 });

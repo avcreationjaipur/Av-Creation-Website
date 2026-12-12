@@ -38,7 +38,7 @@ export async function requirePermission(p: Permission): Promise<Session> {
   if (!can(s.role, p)) throw new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403 });
   if (s.scanOnly) { // scan-only roles may only read through the scan screen's own endpoints
     const path = (await headers()).get('x-av-path') ?? '';
-    const ok = p === 'record.read' && ['/api/decode', '/api/photos', '/api/settings'].some(a => path === a);
+    const ok = p === 'record.read' && ['/api/decode', '/api/photos', '/api/settings', '/api/scans'].some(a => path === a);
     if (!ok) throw new Response(JSON.stringify({ error: 'Not allowed for your role (scan only).' }), { status: 403 });
   }
   return s;

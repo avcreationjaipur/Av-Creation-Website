@@ -47,6 +47,7 @@ model ItemRecord {                          // old "Records" tab: one generated 
   rate      Int
   rateCode  String
   mrp       Decimal? @db.Decimal(9, 2)      // never part of the code
+  design    String?                         // optional Design / Type (extra info, not part of the code)
   createdAt DateTime @default(now())
   device    String?
   createdBy String?
@@ -111,4 +112,9 @@ model DeletedRecord {                       // serial numbers of deleted codes a
   deletedAt DateTime @default(now())
   deletedBy String?
   @@index([itemCode, month, year])
+}
+
+model Design {                              // Design / Type list (e.g. Hand Work, Block Print)
+  name      String   @id
+  createdAt DateTime @default(now())
 }

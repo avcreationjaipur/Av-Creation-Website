@@ -1,0 +1,14 @@
+import { db } from '@/lib/db/prisma';
+import { requirePermission } from '@/lib/auth/session';
+import { route } from '@/lib/api';
+import { stockTotals, stockOf } from '@/lib/core/helpers';
+import { LOW_STOCK } from '@/lib/core/lowstock';
+
+/** Bell in the top bar: how many saved codes are low on stock (1 to LOW_STOCK pieces). */
+export const GET = route(async () => {
+  await requirePermission('stock.read');
+  const [recs, moves] = await Promise.all([db.itemRecord.findMany({ select: { code: true } }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
+  const t = stockTotals(moves); let low = 0;
+  for (const r of recs) { const n = stockOf(r.code, t); if (n > 0 && n <= LOW_STOCK) low++; }
+  return Response.json({ low });
+});
