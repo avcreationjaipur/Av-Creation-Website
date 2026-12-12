@@ -95,7 +95,7 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
             <tr><td>Serial No.</td><td className="mono">{x.serial ?? '—'}</td></tr>
             <tr><td>Item Code</td><td className="mono">{x.code}</td></tr>
             <tr className="hl"><td>Last Rate</td><td>{rateCell(x.rate, res.ratesHidden)}</td></tr>
-          </tbody></table></div></div>{nextBar}{history}</>
+          </tbody></table></div></div>{nextBar}</>
     );
   }
   const d = res && res.ok && !('lastRateOnly' in res) ? res.data : null;
@@ -136,7 +136,7 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
         </div>
       </div>
       {res && res.ok && nextBar}
-      {history}
+      {!scanOnly && history}
     </>
   );
 }
