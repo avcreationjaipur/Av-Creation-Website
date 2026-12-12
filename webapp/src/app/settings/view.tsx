@@ -1,4 +1,5 @@
 'use client';
+import { BackupPanel } from '@/components/BackupPanel';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/icons';
@@ -79,7 +80,7 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
       <div className="card" hidden={H('backup')}><h2>Data &amp; Backup</h2><p className="sub">Download all items, designs, codes, stock entries, locations and users (no passwords/PIN, no photos) as one file. Keep it safe.</p>
         {isOwner ? <button className="btn btn-rose" onClick={download}><Icon name="download" size={16} /> Download Backup</button> : <p className="hint">Only the Owner can download a backup.</p>}
         <p className="sub" style={{ marginTop: 12 }}>Import / export of codes: <Link href="/items">Item Master</Link> (CSV import) and <Link href="/records">Saved Codes</Link> (Export Excel).</p>
-        <Later>Auto backup, Restore backup (database ka daily backup Hostinger panel se hota hai)</Later></div>
+        {isOwner && <BackupPanel />}</div>
       <div className="card" hidden={H('integrations')}><h2>Integrations</h2><p className="sub">These need outside accounts, so they are not part of this version.</p>
         <Later>TallyPrime</Later><Later>WhatsApp alerts</Later><Later>Email alerts</Later><Later>SMS alerts</Later><Later>OTP / 2-factor login</Later></div>
       <div className="card" hidden={H('other')}><h2>Other Settings</h2><p className="sub">Currency ₹ (INR), dates in India time, theme Dark Green + Rose Pink. These are fixed for now.</p>
