@@ -1,0 +1,32 @@
+# Testing Report – AV Creation Web App (dev/webapp-nextjs, staging)
+
+Date: 2026-12-12. Honest status: what was run, and what was NOT.
+
+## Automated (run locally, `npm test`) – 19 tests, 0 failed
+| Area | What is checked | Result |
+|---|---|---|
+| Code logic parity | Rate encode/decode, code generate/decode, Code128 values/widths/barcode SVG vs the ORIGINAL tool's JavaScript, 5000 random inputs | PASS |
+| Label engine | 10 presets, default label config, 800 random `labelHTML` outputs identical to the original; print sheet | PASS |
+| Helpers | Stock totals, next serial, MRP parsing | PASS |
+| Bulk planning | Serial width kept, max 500, clash detection, copies, validation | PASS |
+| Sample cases | 7 sample codes + 7 rate cases (same as the original "Sample Test Cases" / "Rate Code Checks" screens) | PASS |
+| Types | strict `tsc` on core + tests | PASS |
+
+## Staging build (Hostinger)
+Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). Runtime log: no ERROR/WARN. Hostinger vulnerability list: empty after the zod / postcss / deepmerge-ts update.
+
+## NOT verified yet (needs a person in a browser)
+- Login, Generate, Decode, Stock, Saved Codes, Item Master, Bulk Print, Label settings, Rate Chart, Settings – page behaviour and look on desktop and mobile.
+- Real printing on the TVS LP 46 Dlite (size, offsets, barcode scanning).
+- PIN lock flow (unlock, auto-lock, hide rates), login lockout.
+- Import of the old tool's backup into the new DB.
+- PWA install, PDF export, image/document upload (not built yet).
+
+## Known differences from the old tool (intentional)
+- Item add/remove needs Owner/Admin.
+- Data lives in MySQL on the server (replaces Google Sheet sync).
+- Default PIN is still 1234 (as in the old tool); the app nags until it is changed.
+- The original Code128 self-check bug (a "99" pair) is kept for parity; it never affects printed barcodes.
+
+## Safety
+Public website and the old HTML tool are untouched. No production deploy, no DB reset. Rollback = redeploy a previous Hostinger build or switch off the branch deploy.

@@ -1,6 +1,6 @@
 # AV Creation – Web App (Next.js) · DEV SCAFFOLD
 
-Conversion of the **Barcode & Item Code tool** (old single-file HTML app) to Next.js + TypeScript + PostgreSQL.
+Conversion of the **Barcode & Item Code tool** (old single-file HTML app) to Next.js + TypeScript + MySQL (Prisma).
 **The public website (`/index.html`) is not touched.** Branch: `dev/webapp-nextjs`. Nothing here is deployed.
 
 ## Status (honest)
@@ -17,7 +17,7 @@ Conversion of the **Barcode & Item Code tool** (old single-file HTML app) to Nex
 ## Run locally
 ```bash
 cd webapp
-cp .env.example .env        # fill DATABASE_URL, DIRECT_URL (Neon/Supabase), AUTH_SECRET, SEED_OWNER_PASSWORD
+cp .env.example .env        # fill DATABASE_URL (mysql://…), AUTH_SECRET, SEED_OWNER_PASSWORD
 npm install
 npx prisma migrate dev --name init   # creates tables (does not touch any other DB)
 npm run db:seed                       # creates owner login + default items; never deletes
