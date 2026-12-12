@@ -11,7 +11,7 @@ import { PhotoBox } from '@/components/PhotoBox';
 import { CameraScanner } from '@/components/CameraScanner';
 import { Icon } from '@/components/icons';
 import { downloadCsv } from '@/lib/csv';
-import { scanFeedback, setSoundPref, soundPrefs } from '@/lib/scan-sound';
+import { beepOn, scanBeep, setBeepOn } from '@/lib/scan-sound';
 
 type Full = Omit<DecodedCode, 'rate'> & { rate: number | null };
 type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; serial?: string; rate: number | null } } | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; hasPhoto?: boolean; mrp: number | null; stock: number; locs?: { name: string; qty: number }[] };
@@ -33,19 +33,14 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
     if (n !== seq.current) return;
     const j: Res = r.ok ? await r.json() : { ok: false, errors: ['Could not decode. Please sign in again.'] };
     setRes(j);
-    if (scan) { // beep + spoken item name (never the rate)
-      if (!j.ok) scanFeedback(false, 'Code nahi mila');
-      else { const x = j.data as { itemName?: string | null; itemCode?: string; serial?: string }; const saved = 'lastRateOnly' in j || (j as { saved?: boolean }).saved;
-        scanFeedback(true, (x.itemName ?? x.itemCode ?? 'Item') + (x.serial ? ', number ' + Number(x.serial) : '') + (saved ? '' : ', yeh code save nahi hai')); }
-    }
+    if (scan) scanBeep(j.ok);
     if (!quiet) setNote('');
     if (scan) loadScans();
   }, [loadScans]);
   useEffect(() => { const t = setTimeout(() => { run(v, true, first.current); first.current = false; }, 250); return () => clearTimeout(t); }, [v, run]);
   const onCam = useCallback((c: string) => { const x = extractCode(c); setV(x); run(x, false, true); }, [run]);
-  const [snd, setSnd] = useState({ beep: true, voice: true });
-  useEffect(() => { setSnd(soundPrefs()); if ('speechSynthesis' in window) speechSynthesis.getVoices(); }, []);
-  const flip = (k: 'beep' | 'voice') => setSnd(p => { const n = { ...p, [k]: !p[k] }; setSoundPref(k, n[k]); return n; });
+  const [beep, setBeep] = useState(true);
+  useEffect(() => { setBeep(beepOn()); }, []);
   const pickTab = (t: 'cam' | 'usb' | 'type') => { setTab(t); if (t !== 'cam') setTimeout(() => box.current?.focus(), 50); };
 
   async function save(d: Full) {
@@ -73,9 +68,8 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
         <button className={tab === 'type' ? 'on' : ''} onClick={() => pickTab('type')}><Icon name="items" size={16} /> Enter Code</button>
       </div>
       <div className="sndrow"><span>After a scan:</span>
-        <button type="button" className={snd.beep ? 'on' : ''} aria-pressed={snd.beep} onClick={() => flip('beep')}>{snd.beep ? '🔊' : '🔇'} Beep</button>
-        <button type="button" className={snd.voice ? 'on' : ''} aria-pressed={snd.voice} onClick={() => flip('voice')}>{snd.voice ? '🗣️' : '🤐'} Voice</button>
-        <button type="button" onClick={() => scanFeedback(true, 'Lehenga, number 7')}>▶ Test</button></div>
+        <button type="button" className={beep ? 'on' : ''} aria-pressed={beep} onClick={() => { setBeepOn(!beep); setBeep(!beep); }}>{beep ? '🔊 Beep on' : '🔇 Beep off'}</button>
+        {beep && <button type="button" onClick={() => scanBeep(true)}>▶ Test</button>}</div>
       {tab === 'cam' ? <CameraScanner onCode={onCam} height={290} /> : <>
         <p className="sub">{tab === 'usb' ? 'Click in the box and scan with your USB / Bluetooth scanner. The code is read and decoded automatically.' : 'Type or paste the item code and press Decode.'}</p>
         <div className="row" style={{ flexWrap: 'nowrap' }}>
