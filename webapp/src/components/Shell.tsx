@@ -22,7 +22,7 @@ const PAGES = [
   { href: '/settings', title: 'Settings', sec: 'Settings' },
 ] as { href: string; title: string; sec: string; pin?: boolean; owner?: boolean }[];
 
-export function Shell({ name, role, children }: { name: string; role: string; children: React.ReactNode }) {
+export function Shell({ name, role, scanOnly, children }: { name: string; role: string; scanOnly?: boolean; children: React.ReactNode }) {
   const path = usePathname(); const router = useRouter();
   const [open, setOpen] = useState(false);
   const [scan, setScan] = useState('');
@@ -40,7 +40,7 @@ export function Shell({ name, role, children }: { name: string; role: string; ch
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
         <div className="brand brand-img"><img src="/logo.png" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /><small>Smart Item Code System</small></div>
         <nav className="nav">
-          {PAGES.filter(p => !p.owner || role === 'OWNER').map(p => {
+          {PAGES.filter(p => (!p.owner || role === 'OWNER') && (!scanOnly || p.href === '/decode' || p.href === '/settings')).map(p => {
             const sec = p.sec !== last ? <div className="sec" key={'s' + p.sec}>{p.sec}</div> : null; last = p.sec;
             return [sec, <Link key={p.href} href={p.href} className={path.startsWith(p.href) ? 'active' : ''} onClick={() => setOpen(false)}>{p.title}{p.pin && <span className="pin">PIN</span>}</Link>];
           })}

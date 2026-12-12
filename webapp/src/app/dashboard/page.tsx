@@ -12,7 +12,7 @@ const startOfTodayIST = () => { const n = Date.now() + IST; return new Date(n - 
 const ago = (d: Date) => { const m = Math.round((Date.now() - d.getTime()) / 60000); return m < 1 ? 'now' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; };
 
 export default async function Dashboard() {
-  const s = await getSession(); if (!s) redirect('/login');
+  const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
   const showRates = await ratesVisible(s);
   const [recs, moves, recent, recentMoves] = await Promise.all([
     db.itemRecord.findMany({ select: { code: true, itemName: true, rate: true, createdAt: true } }),

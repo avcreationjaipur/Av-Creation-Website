@@ -51,3 +51,11 @@ export async function rateAccess(s: { uid: string; role: string }): Promise<'ok'
   const c = await pinConfig(); return !c.hideRates || (await isUnlocked(s.uid)) ? 'ok' : 'pin';
 }
 export async function ratesVisible(s: { uid: string; role: string }): Promise<boolean> { return (await rateAccess(s)) === 'ok'; }
+
+/** Per-role screen modes (Owner is never restricted): scanOnly = only the Scan / Decode screen; lastRateOnly = scan shows just the item name and Last Rate. */
+async function roleList(k: string): Promise<string[]> {
+  const v = await read(k); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && (RATE_ROLE_CHOICES as readonly string[]).includes(x)) : [];
+}
+export const scanOnlyRoles = () => roleList('scanOnlyRoles');
+export const lastRateOnlyRoles = () => roleList('lastRateOnlyRoles');
+export async function setRoleList(k: 'scanOnlyRoles' | 'lastRateOnlyRoles', roles: string[]) { await write(k, roles); }

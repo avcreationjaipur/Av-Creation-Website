@@ -2,9 +2,11 @@ import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import type { Role, Permission } from './roles';
 import { can } from './roles';
+import { headers } from 'next/headers';
 import { db } from '../db/prisma';
+import { scanOnlyRoles, lastRateOnlyRoles } from './pin';
 
-export interface Session { uid: string; name: string; role: Role }
+export interface Session { uid: string; name: string; role: Role; scanOnly?: boolean; lastRateOnly?: boolean }
 const COOKIE = 'av_session';
 const key = () => {
   const s = process.env.AUTH_SECRET;
@@ -25,7 +27,8 @@ export async function getSession(): Promise<Session | null> {
     // Always trust the database for role / active, so a deactivated user or a role change takes effect at once.
     const u = await db.user.findUnique({ where: { id: String(payload.uid) }, select: { id: true, name: true, role: true, active: true } });
     if (!u || !u.active) return null;
-    return { uid: u.id, name: u.name, role: u.role as Role };
+    const so = u.role !== 'OWNER' && (await scanOnlyRoles()).includes(u.role); const lo = u.role !== 'OWNER' && (so || (await lastRateOnlyRoles()).includes(u.role));
+    return { uid: u.id, name: u.name, role: u.role as Role, scanOnly: so, lastRateOnly: lo };
   } catch { return null; }
 }
 /** For API routes: returns the session or throws a Response (401/403). */
@@ -33,5 +36,10 @@ export async function requirePermission(p: Permission): Promise<Session> {
   const s = await getSession();
   if (!s) throw new Response(JSON.stringify({ error: 'Not signed in' }), { status: 401 });
   if (!can(s.role, p)) throw new Response(JSON.stringify({ error: 'Not allowed' }), { status: 403 });
+  if (s.scanOnly) { // scan-only roles may only read through the scan screen's own endpoints
+    const path = (await headers()).get('x-av-path') ?? '';
+    const ok = p === 'record.read' && ['/api/decode', '/api/photos', '/api/settings'].some(a => path === a);
+    if (!ok) throw new Response(JSON.stringify({ error: 'Not allowed for your role (scan only).' }), { status: 403 });
+  }
   return s;
 }

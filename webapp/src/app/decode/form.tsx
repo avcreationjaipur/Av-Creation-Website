@@ -7,7 +7,7 @@ import { PrintPanel } from '@/components/PrintPanel';
 import { extractCode } from '@/lib/core/scan';
 import { PhotoBox } from '@/components/PhotoBox';
 
-type Res = { ok: false; errors: string[] } | { ok: true; data: Omit<DecodedCode, 'rate'> & { rate: number | null }; ratesHidden?: 'pin' | 'role' | null; saved: boolean; hasPhoto?: boolean; mrp: number | null; stock: number };
+type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; rate: number | null } } | { ok: true; data: Omit<DecodedCode, 'rate'> & { rate: number | null }; ratesHidden?: 'pin' | 'role' | null; saved: boolean; hasPhoto?: boolean; mrp: number | null; stock: number };
 
 export function DecodeForm({ initial, canCreate, canDelete }: { initial: string; canCreate: boolean; canDelete: boolean }) {
   const [v, setV] = useState(initial.toUpperCase());
@@ -24,14 +24,31 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
   }, []);
   useEffect(() => { const t = setTimeout(() => run(v, true), 250); return () => clearTimeout(t); }, [v, run]);
 
-  async function save(d: NonNullable<Extract<Res, { ok: true }>['data']>) {
+  async function save(d: Omit<DecodedCode, 'rate'> & { rate: number | null }) {
     if (d.rate == null) { setNote('This code\'s rate is hidden for you, so it cannot be saved from here.'); if (res && res.ok && res.ratesHidden === 'pin') window.dispatchEvent(new Event('av:askpin')); return; }
     const r = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: d.itemCode, month: d.month, year: d.year, serial: d.serial, rate: d.rate }) });
     const j = await r.json();
     setNote(r.ok ? 'Saved ' + d.code : (j.errors ?? [j.error]).join(' '));
     if (r.ok) run(d.code, false);
   }
-  const d = res && res.ok ? res.data : null;
+  if (res && res.ok && 'lastRateOnly' in res) {
+    const x = res.data;
+    return (
+      <div className="card">
+        <h2>Scan item</h2>
+        <p className="sub">Scan or type a code to see the Last Rate.</p>
+        <div className="row" style={{ flexWrap: 'nowrap' }}>
+          <input className="codein" placeholder="Item code" autoComplete="off" spellCheck={false} value={v} onChange={e => setV(extractCode(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') run(v, false); }} />
+          <button className="btn btn-rose" onClick={() => run(v, false)}>Show</button>
+        </div>
+        <div className="tbl-wrap" style={{ marginTop: 16 }}><table className="kv"><tbody>
+          <tr><td>Item Name</td><td>{x.itemName ?? <span className="fail">Not in Item Master</span>}</td></tr>
+          <tr className="hl"><td>Last Rate</td><td>{x.rate == null ? (res.ratesHidden === 'pin' ? <>₹ ••• <button className="btn btn-sm btn-rose" onClick={() => window.dispatchEvent(new Event('av:askpin'))}>Show with PIN</button></> : <span className="sub">₹ ••• (not available for your role)</span>) : formatINR(x.rate)}</td></tr>
+        </tbody></table></div>
+      </div>
+    );
+  }
+  const d = res && res.ok && !('lastRateOnly' in res) ? res.data : null;
   return (
     <div className="card">
       <h2>Decode Item Code</h2>
@@ -43,7 +60,7 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
       </div>
       {res && !res.ok && <div className="msg error show">{res.errors.length > 1 ? <ul>{res.errors.map(e => <li key={e}>{e}</li>)}</ul> : res.errors[0]}</div>}
       {note && <div className="msg info show">{note}</div>}
-      {res && res.ok && d && (
+      {res && res.ok && !('lastRateOnly' in res) && d && (
         <>
           <div className="tbl-wrap" style={{ marginTop: 16 }}>
             <table className="kv"><tbody>

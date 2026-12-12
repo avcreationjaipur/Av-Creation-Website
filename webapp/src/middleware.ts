@@ -8,7 +8,8 @@ export function middleware(req: NextRequest) {
     const origin = req.headers.get('origin');
     const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0].trim();
     if (origin) { let oh = ''; try { oh = new URL(origin).host; } catch { /* bad origin */ } if (oh !== host) return NextResponse.json({ error: 'Blocked: cross-site request' }, { status: 403 }); }
-    return NextResponse.next();
+    const h = new Headers(req.headers); h.set('x-av-path', p);
+    return NextResponse.next({ request: { headers: h } });
   }
   if (!has && (p.startsWith('/dashboard') || p.startsWith('/generate') || p.startsWith('/decode') || p.startsWith('/stock') || p.startsWith('/bulk') || p.startsWith('/d/') || p.startsWith('/labels') || p.startsWith('/rate-chart') || p.startsWith('/tests') || p.startsWith('/rate-checks') || p.startsWith('/settings') || p.startsWith('/users') || p.startsWith('/records') || p.startsWith('/items'))) { const u = new URL('/login', req.url); u.searchParams.set('next', p + req.nextUrl.search); return NextResponse.redirect(u); }
   return NextResponse.next();

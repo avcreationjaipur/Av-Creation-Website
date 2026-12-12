@@ -5,6 +5,6 @@ import { Shell } from '@/components/Shell';
 import { ChartView } from './view';
 export const dynamic = 'force-dynamic';
 export default async function RateChart() {
-  const s = await getSession(); if (!s) redirect('/login');
+  const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
   return <Shell name={s.name} role={s.role}><section className="page"><ChartView unlocked={await isUnlocked(s.uid)} blocked={!(await rateRoles()).includes(s.role)} /></section></Shell>;
 }

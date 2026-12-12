@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: boolean }) {
   const [shop, setShop] = useState(''); const [hide, setHide] = useState(false); const [auto, setAuto] = useState('5');
   const [pwOld, setPwOld] = useState(''); const [pwNew, setPwNew] = useState(''); const [wmsg, setWmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
-  const [roles, setRoles] = useState<string[]>(['ADMIN']); const [oldPin, setOldPin] = useState(''); const [newPin, setNewPin] = useState('');
+  const [roles, setRoles] = useState<string[]>(['ADMIN']); const [scanOnly, setScanOnly] = useState<string[]>([]); const [lastOnly, setLastOnly] = useState<string[]>([]); const [oldPin, setOldPin] = useState(''); const [newPin, setNewPin] = useState('');
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null); const [pmsg, setPmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
-  useEffect(() => { fetch('/api/settings').then(r => r.json()).then(j => { setShop(j.shopName); setHide(!!j.hideRates); setAuto(String(j.autoLock)); setRoles((j.rateRoles as string[]).filter(r => r !== 'OWNER')); }); }, []);
+  useEffect(() => { fetch('/api/settings').then(r => r.json()).then(j => { setShop(j.shopName); setHide(!!j.hideRates); setAuto(String(j.autoLock)); setRoles((j.rateRoles as string[]).filter(r => r !== 'OWNER')); setScanOnly(j.scanOnlyRoles ?? []); setLastOnly(j.lastRateOnlyRoles ?? []); }); }, []);
   async function put(body: Record<string, unknown>, ok: string) {
     const r = await fetch('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     setMsg(r.ok ? { k: 'success', t: ok } : { k: 'error', t: (await r.json().catch(() => ({}))).error ?? 'Could not save.' });
@@ -40,6 +40,18 @@ export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: 
         {(['ADMIN', 'STAFF', 'VIEWER'] as const).map(r => (
           <label className="check" key={r} style={{ display: 'block', marginBottom: 8 }}><input type="checkbox" disabled={!isOwner} checked={roles.includes(r)}
             onChange={e => { const n = e.target.checked ? [...roles, r] : roles.filter(x => x !== r); setRoles(n); put({ rateRoles: n }, 'Saved.'); }} /> {r === 'ADMIN' ? 'Admin' : r === 'STAFF' ? 'Staff' : 'Viewer'}</label>))}
+        {!isOwner && <p className="hint">Only the Owner can change this.</p>}
+      </div>
+      <div className="card"><h2>Role-wise screen access</h2><p className="sub">Tick what each role gets. The Owner always has full access.</p>
+        <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Role</th><th>Only Last Rate on scan</th><th>Only Scan screen</th></tr></thead><tbody>
+          {(['ADMIN', 'STAFF', 'VIEWER'] as const).map(r => (
+            <tr key={r}><td>{r === 'ADMIN' ? 'Admin' : r === 'STAFF' ? 'Staff' : 'Viewer'}</td>
+              <td><input type="checkbox" aria-label={r + ' only last rate'} disabled={!isOwner || scanOnly.includes(r)} checked={lastOnly.includes(r) || scanOnly.includes(r)}
+                onChange={e => { const n = e.target.checked ? [...lastOnly, r] : lastOnly.filter(x => x !== r); setLastOnly(n); put({ lastRateOnlyRoles: n }, 'Saved.'); }} /></td>
+              <td><input type="checkbox" aria-label={r + ' only scan'} disabled={!isOwner} checked={scanOnly.includes(r)}
+                onChange={e => { const n = e.target.checked ? [...scanOnly, r] : scanOnly.filter(x => x !== r); setScanOnly(n); put({ scanOnlyRoles: n }, 'Saved.'); }} /></td></tr>))}
+        </tbody></table></div>
+        <p className="hint"><b>Only Last Rate:</b> scanning shows just the item name and Last Rate (no month, serial, MRP or stock). <b>Only Scan screen:</b> the person sees only the Scan screen (this also shows only Last Rate). The Last Rate itself still follows “Who can see actual rates” and the PIN lock.</p>
         {!isOwner && <p className="hint">Only the Owner can change this.</p>}
       </div>
       <div className="card"><h2>PIN lock</h2><p className="sub">The PIN protects the BLACKSMITH chart, and the actual rates if you turn that on below.</p>

@@ -21,5 +21,6 @@ export const GET = route(async (req: Request) => {
     stock = (i._sum.qty ?? 0) - (o._sum.qty ?? 0);
   }
   const acc = await rateAccess(sess); const show = acc === 'ok';
+  if (sess.lastRateOnly) return Response.json({ ok: true, lastRateOnly: true, ratesHidden: show ? null : acc, data: { code: r.data.code, itemName: r.data.itemName ?? null, rate: show ? r.data.rate : null } });
   return Response.json({ ...r, data: { ...r.data, rate: show ? r.data.rate : null }, ratesHidden: acc === 'ok' ? null : acc, saved: !!rec, hasPhoto: !!photo, mrp: rec?.mrp == null ? null : Number(rec.mrp), stock });
 });

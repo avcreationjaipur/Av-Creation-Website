@@ -6,7 +6,7 @@ import { Shell } from '@/components/Shell';
 import { GenerateForm } from './form';
 export const dynamic = 'force-dynamic';
 export default async function Generate() {
-  const s = await getSession(); if (!s) redirect('/login');
+  const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
   const items = await db.item.findMany({ where: { active: true }, orderBy: { name: 'asc' } });
   return (
     <Shell name={s.name} role={s.role}>

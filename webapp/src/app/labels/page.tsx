@@ -5,6 +5,6 @@ import { Shell } from '@/components/Shell';
 import { LabelSettingsView } from './view';
 export const dynamic = 'force-dynamic';
 export default async function Labels() {
-  const s = await getSession(); if (!s) redirect('/login');
+  const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
   return <Shell name={s.name} role={s.role}><section className="page"><LabelSettingsView canEdit={can(s.role, 'settings.write')} /></section></Shell>;
 }
