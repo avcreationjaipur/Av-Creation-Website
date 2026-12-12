@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 import { Modal } from '@/components/Modal';
+import { printLabels, useLabelSettings } from '@/lib/label-client';
 
 interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rate: number; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -12,6 +13,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
   const [q, setQ] = useState(''); const [f, setF] = useState(''); const [limit, setLimit] = useState(50);
   const [dlg, setDlg] = useState<{ kind: 'mrp' | 'del'; rec: Rec } | null>(null);
   const [mrpIn, setMrpIn] = useState(''); const [toast, setToast] = useState('');
+  const [sel, setSel] = useState<Set<string>>(new Set()); const [copies, setCopies] = useState('1'); const [ls] = useLabelSettings();
   const load = useCallback(async () => { const r = await fetch('/api/records'); if (r.ok) setRecs(await r.json()); setLoaded(true); }, []);
   useEffect(() => { load(); }, [load]);
   const say = (t: string) => { setToast(t); setTimeout(() => setToast(''), 2500); };
@@ -23,6 +25,8 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
   }, [recs, q, f]);
   const rows = all.slice(0, limit);
 
+  const toggle = (c: string, on: boolean) => { const n = new Set(sel); if (on) n.add(c); else n.delete(c); setSel(n); };
+  const printRows = (list: Rec[]) => { if (!printLabels(list.map(r => ({ rec: r, copies: parseInt(copies, 10) || 1 })), ls)) say('Nothing to print'); };
   async function saveMrp() {
     if (!dlg) return;
     const r = await fetch('/api/records?code=' + dlg.rec.code, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mrp: mrpIn }) });
@@ -42,26 +46,33 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
   return (
     <div className="card">
       <h2>Saved Codes</h2>
-      <p className="sub">Every code you have generated. Search, check stock, change MRP or delete.</p>
+      <p className="sub">Every code you have generated. Search, reprint labels, check stock, change MRP or delete.</p>
       <div className="row" style={{ marginBottom: 14 }}>
         <input placeholder="Search code, item or serial" style={{ maxWidth: 280 }} value={q} onChange={e => { setQ(e.target.value); setLimit(50); }} />
         <select style={{ maxWidth: 200 }} value={f} onChange={e => { setF(e.target.value); setLimit(50); }}><option value="">All items</option>{items.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
-        <button className="btn btn-outline btn-sm" style={{ marginLeft: 'auto' }} onClick={exportCsv}>Export CSV</button>
+        <div className="row" style={{ marginLeft: 'auto' }}>
+          <label htmlFor="rCopies" style={{ fontSize: 13, color: 'var(--muted)' }}>Copies</label>
+          <input id="rCopies" inputMode="numeric" maxLength={4} style={{ width: 70 }} value={copies} onChange={e => setCopies(e.target.value.replace(/\D/g, ''))} />
+          <button className="btn btn-primary btn-sm" disabled={!sel.size} onClick={() => printRows(recs.filter(r => sel.has(r.code)))}>Print selected ({sel.size})</button>
+          <button className="btn btn-outline btn-sm" onClick={exportCsv}>Export CSV</button>
+        </div>
       </div>
       <div className="tbl-wrap"><table className="stack">
-        <thead><tr><th>Code</th><th>Item</th><th>Month / Year</th><th>Serial</th><th>Rate</th><th>MRP</th><th className="num">Stock</th><th>Created</th><th></th></tr></thead>
+        <thead><tr><th><input type="checkbox" aria-label="Select all" checked={rows.length > 0 && rows.every(r => sel.has(r.code))} onChange={e => { const n = new Set(sel); rows.forEach(r => e.target.checked ? n.add(r.code) : n.delete(r.code)); setSel(n); }} /></th><th>Code</th><th>Item</th><th>Month / Year</th><th>Serial</th><th>Rate</th><th>MRP</th><th className="num">Stock</th><th>Created</th><th></th></tr></thead>
         <tbody>{rows.map(r => (
           <tr key={r.code}>
+            <td><input type="checkbox" aria-label={'Select ' + r.code} checked={sel.has(r.code)} onChange={e => toggle(r.code, e.target.checked)} /></td>
             <td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td>
             <td data-l="Month / Year">{(MONTH_NAMES[Number(r.month) - 1] ?? r.month).slice(0, 3)} 20{r.year}</td><td data-l="Serial">{r.serial}</td>
             <td data-l="Rate">{formatINR(r.rate)}</td><td data-l="MRP">{r.mrp ? formatINR(r.mrp) : <span className="sub">—</span>}</td>
             <td className="num" data-l="Stock">{r.stock}</td><td data-l="Created">{when(r.createdAt)}</td>
             <td><div className="row" style={{ flexWrap: 'nowrap' }}>
+              <button className="btn btn-ghost btn-sm" onClick={() => printRows([r])}>Print</button>
               {canEdit && <button className="btn btn-outline btn-sm" onClick={() => { setMrpIn(r.mrp ? String(r.mrp) : ''); setDlg({ kind: 'mrp', rec: r }); }}>MRP</button>}
               {canDelete && <button className="del" title="Delete" onClick={() => setDlg({ kind: 'del', rec: r })}>×</button>}
             </div></td>
           </tr>))}
-          {loaded && !rows.length && <tr className="empty-row"><td colSpan={9}>{recs.length ? 'Nothing matches.' : 'No saved codes yet. Generate one first.'}</td></tr>}
+          {loaded && !rows.length && <tr className="empty-row"><td colSpan={10}>{recs.length ? 'Nothing matches.' : 'No saved codes yet. Generate one first.'}</td></tr>}
         </tbody></table></div>
       {all.length > limit && <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}><button className="btn btn-ghost btn-sm" onClick={() => setLimit(limit + 50)}>Show more</button></div>}
       {dlg?.kind === 'mrp' && (

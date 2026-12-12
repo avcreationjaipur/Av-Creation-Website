@@ -1,0 +1,103 @@
+/**
+ * Label engine – TypeScript port of "LABEL ENGINE" in the original tool. Builds a label in real millimetres.
+ * Pure functions (no DOM): the page injects the returned HTML into the print area.
+ */
+import { MONTH_NAMES, barcodeSVG, code128Widths } from './coding.ts';
+
+export interface Preset { id: string; w: number; h: number; cols: number; gap: number; margin: number }
+export const BUILTIN_PRESETS: Preset[] = [
+  { id: 'b50x25', w: 50, h: 25, cols: 1, gap: 0, margin: 0 },
+  { id: 'b38x25x2', w: 38, h: 25, cols: 2, gap: 2, margin: 1 },
+  { id: 'b50x25x2', w: 50, h: 25, cols: 2, gap: 2, margin: 1 },
+  { id: 'b33x22x3', w: 33, h: 22, cols: 3, gap: 2, margin: 1 },
+  { id: 'b50x38', w: 50, h: 38, cols: 1, gap: 0, margin: 0 },
+  { id: 'b60x40', w: 60, h: 40, cols: 1, gap: 0, margin: 0 },
+  { id: 'b75x50', w: 75, h: 50, cols: 1, gap: 0, margin: 0 },
+  { id: 'b100x50', w: 100, h: 50, cols: 1, gap: 0, margin: 0 },
+  { id: 'b100x75', w: 100, h: 75, cols: 1, gap: 0, margin: 0 },
+  { id: 'b100x150', w: 100, h: 150, cols: 1, gap: 0, margin: 0 },
+];
+export const presetName = (p: Preset): string => `${p.w} × ${p.h} mm`;
+export const presetPageW = (p: Preset): number => +(p.margin * 2 + p.cols * p.w + (p.cols - 1) * p.gap).toFixed(2);
+
+interface Line { show: boolean; font: number; text?: string }
+export interface LabelCfg {
+  shop: Line; item: Line; code: Line; mrp: Line & { text: string }; line1: Line & { text: string }; line2: Line & { text: string };
+  module: number; barH: number; pad: number; offX: number; offY: number; border: boolean;
+}
+export const DEFAULT_LABEL: LabelCfg = {
+  shop: { show: true, font: 8 }, item: { show: true, font: 7 }, code: { show: true, font: 8 }, mrp: { show: true, text: 'MRP ₹', font: 9 },
+  line1: { show: false, text: '', font: 7 }, line2: { show: false, text: '', font: 7 },
+  module: 0, barH: 0, pad: 1.5, offX: 0, offY: 0, border: false,
+};
+export const DEFAULT_PRESET_ID = 'b50x25';
+export const DEFAULT_SHOP = 'AV Creation';
+
+/** Merge saved (partial) settings over the defaults – same as the original getLabelCfg(). */
+export function mergeLabelCfg(c: Record<string, unknown> | null | undefined): LabelCfg {
+  const d = DEFAULT_LABEL; const x: Record<string, unknown> = c ?? {};
+  const m = <T extends object>(k: string, base: T): T => ({ ...base, ...((x[k] as object | undefined) ?? {}) });
+  const n = (k: string, dflt: number): number => (x[k] as number | undefined) ?? dflt;
+  return {
+    shop: m('shop', d.shop), item: m('item', d.item), code: m('code', d.code), mrp: m('mrp', d.mrp), line1: m('line1', d.line1), line2: m('line2', d.line2),
+    module: n('module', d.module), barH: n('barH', d.barH), pad: n('pad', d.pad), offX: n('offX', d.offX), offY: n('offY', d.offY), border: !!x.border,
+  };
+}
+
+export const ptToMm = (pt: number): number => pt * 0.3528;
+const num = (v: unknown, d = 0): number => { const x = parseFloat(String(v)); return Number.isFinite(x) ? x : d; };
+const int = (v: unknown, d = 0): number => { const x = parseInt(String(v), 10); return Number.isFinite(x) ? x : d; };
+export const q8 = (mm: unknown): number => Math.round(num(mm) * 8) / 8;
+const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+export const fmtMrp = (v: unknown): string => Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+export interface LabelRec { code: string; itemName: string; month: string; year: string; serial: string; mrp: number | string | null }
+
+export function fillPlaceholders(text: string, rec: LabelRec, shopName: string): string {
+  return String(text || '').replace(/\{(ITEM|CODE|MONTH|MONTHNAME|YEAR|SERIAL|SHOP|MRP)\}/g, (_, k: string) => (({
+    ITEM: rec.itemName, CODE: rec.code, MONTH: rec.month, MONTHNAME: MONTH_NAMES[int(rec.month) - 1] || '', YEAR: '20' + rec.year, SERIAL: rec.serial, SHOP: shopName, MRP: rec.mrp ? fmtMrp(rec.mrp) : '',
+  } as Record<string, string>)[k] ?? ''));
+}
+
+export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: string): { html: string; warn: string[]; dots: number; barW: number } {
+  const top: { t: string; f: number; cls: string }[] = [], bottom: { t: string; f: number; cls: string }[] = [];
+  if (cfg.shop.show) top.push({ t: shopName, f: cfg.shop.font, cls: 'b' });
+  if (cfg.item.show) top.push({ t: rec.itemName, f: cfg.item.font, cls: '' });
+  if (cfg.code.show) bottom.push({ t: rec.code, f: cfg.code.font, cls: 'code' });
+  if (cfg.mrp.show && rec.mrp !== '' && rec.mrp != null && Number(rec.mrp) > 0) bottom.push({ t: (cfg.mrp.text || '') + fmtMrp(rec.mrp), f: cfg.mrp.font, cls: 'b' });
+  for (const k of ['line1', 'line2'] as const) if (cfg[k].show && cfg[k].text) bottom.push({ t: fillPlaceholders(cfg[k].text, rec, shopName), f: cfg[k].font, cls: '' });
+  const lines = [...top, ...bottom];
+  const textH = lines.reduce((a, l) => a + ptToMm(l.f) * 1.15, 0) + 0.4 * lines.length;
+  const padMm = Math.max(0, cfg.pad);
+
+  const modules = code128Widths(rec.code).reduce((a, b) => a + b, 0);
+  const fits = (d: number) => modules * d * 0.125 + 2 * Math.max(10 * d * 0.125, 1.5) <= p.w;
+  let dots = int(cfg.module);
+  if (!dots) { dots = 1; for (let d = 4; d >= 1; d--) if (fits(d)) { dots = d; break; } }
+  const barW = modules * dots * 0.125;
+  let barH = num(cfg.barH) > 0 ? num(cfg.barH) : Math.min(22, p.h - 2 * padMm - textH - 0.4);
+  const warn: string[] = [];
+  if (!fits(dots)) warn.push(`Barcode (${barW.toFixed(1)} mm) is too wide for a ${p.w} mm label. Choose thinner bars or a wider label.`);
+  if (barH < 4) { warn.push('Too little height left for the barcode. Turn off a line or reduce font sizes.'); barH = Math.max(barH, 3); }
+  if (dots === 1 && !warn.length) warn.push('Bars are 1 dot thin on this size. Do a test scan before printing many.');
+  const offX = q8(cfg.offX);
+  const barLeft = Math.max(0, q8((p.w - barW) / 2 + offX) - dots * 0.125);
+  const line = (l: { t: string; f: number; cls: string }) => `<div class="t ${l.cls}" style="font-size:${l.f}pt;max-width:${(p.w - 2 * padMm).toFixed(2)}mm;transform:translateX(${offX}mm)">${esc(l.t)}</div>`;
+  const html = `<div class="lbl" style="width:${p.w}mm;height:${p.h}mm;padding:${padMm}mm 0;${cfg.border ? 'outline:0.2mm solid #000;outline-offset:-0.3mm;' : ''}">` +
+    `<div class="lbl-in" style="transform:translateY(${num(cfg.offY)}mm)">${top.map(line).join('')}<div class="bcrow" style="padding-left:${barLeft}mm">${barcodeSVG(rec.code, dots * 0.125, barH)}</div>${bottom.map(line).join('')}</div></div>`;
+  return { html, warn, dots, barW };
+}
+
+/** HTML for the print area (one .pp page per row of labels) plus the @page rule. entries: [{rec, copies}] */
+export function printSheet(entries: { rec: LabelRec; copies: number }[], p: Preset, cfg: LabelCfg, shopName: string): { pageCss: string; html: string; count: number } {
+  const list: LabelRec[] = [];
+  entries.forEach(e => { for (let i = 0; i < Math.max(0, int(e.copies, 1)); i++) list.push(e.rec); });
+  const pageW = presetPageW(p);
+  const rows: LabelRec[][] = []; for (let i = 0; i < list.length; i += p.cols) rows.push(list.slice(i, i + p.cols));
+  const cache = new Map<string, string>();
+  const lab = (r: LabelRec) => { if (!cache.has(r.code)) cache.set(r.code, labelHTML(r, cfg, p, shopName).html); return cache.get(r.code) as string; };
+  return {
+    pageCss: `@page{size:${pageW}mm ${p.h}mm;margin:0}`, count: list.length,
+    html: rows.map(r => `<div class="pp" style="width:${pageW}mm;height:${(p.h - 0.4).toFixed(2)}mm;padding-left:${p.margin}mm;gap:${p.gap}mm">${r.map(lab).join('')}</div>`).join(''),
+  };
+}

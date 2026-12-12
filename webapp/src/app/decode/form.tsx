@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type DecodedCode } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
+import { PrintPanel } from '@/components/PrintPanel';
 
 type Res = { ok: false; errors: string[] } | { ok: true; data: DecodedCode; saved: boolean; mrp: number | null; stock: number };
 
 export function DecodeForm({ initial, canCreate }: { initial: string; canCreate: boolean }) {
   const [v, setV] = useState(initial.toUpperCase());
   const [res, setRes] = useState<Res | null>(null);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(''); const [showPrint, setShowPrint] = useState(false);
   const seq = useRef(0);
   const run = useCallback(async (code: string, quiet: boolean) => {
     if (!code.trim()) { setRes(null); return; }
@@ -55,9 +56,11 @@ export function DecodeForm({ initial, canCreate }: { initial: string; canCreate:
             </tbody></table>
           </div>
           <div className="row" style={{ marginTop: 12 }}>
+            {res.saved && <button className="btn btn-ghost btn-sm" onClick={() => setShowPrint(!showPrint)}>Print label</button>}
             {res.saved ? <Link className="btn btn-outline btn-sm" href={'/stock?code=' + d.code}>Stock in / out</Link>
               : canCreate && <button className="btn btn-primary btn-sm" onClick={() => save(d)}>Save this code</button>}
           </div>
+          {res.saved && showPrint && <PrintPanel rec={{ code: d.code, itemName: d.itemName ?? d.itemCode, month: d.month, year: d.year, serial: d.serial, mrp: res.mrp }} />}
         </>
       )}
     </div>

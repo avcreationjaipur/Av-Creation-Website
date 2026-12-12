@@ -1,8 +1,9 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { PrintPanel } from '@/components/PrintPanel';
 import { MONTH_NAMES, barcodeSVG, encodeRate, isValidRate, isValidSerial, SERIAL_MAX_DIGITS, pad } from '@/lib/core/coding';
 
-interface Saved { code: string; itemCode: string; month: string; year: string; serial: string; rateCode: string }
+interface Saved { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rateCode: string; mrp: number | null }
 
 export function GenerateForm({ items, canCreate, canStock }: { items: { code: string; name: string }[]; canCreate: boolean; canStock: boolean }) {
   const now = new Date(), thisYear = now.getFullYear();
@@ -32,7 +33,7 @@ export function GenerateForm({ items, canCreate, canStock }: { items: { code: st
     const res = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: item, month, year, serial, rate, mrp }) });
     const j = await res.json();
     if (!res.ok) { setErr(j.errors ?? [j.error ?? 'Could not save']); return; }
-    setSaved({ code: j.code, itemCode: j.itemCode, month: j.month, year: j.year, serial: j.serial, rateCode: j.rateCode });
+    setSaved({ code: j.code, itemCode: j.itemCode, itemName: j.itemName, month: j.month, year: j.year, serial: j.serial, rateCode: j.rateCode, mrp: j.mrp == null ? null : Number(j.mrp) });
     setInfo(`Saved ${j.code}` + (j.mrp ? ` · MRP ₹${Number(j.mrp).toLocaleString('en-IN')}` : '') + '.');
     setSerialAuto(true); loadSerial(); // next serial fills itself
   }
@@ -90,6 +91,7 @@ export function GenerateForm({ items, canCreate, canStock }: { items: { code: st
         <button className="btn btn-outline" onClick={reset}>Reset</button>
         <button className="btn btn-ghost" onClick={another}>Generate Another</button>
       </div>
+      {saved && <PrintPanel rec={saved} />}
       {saved && canStock && (
         <div className="printpanel show">
           <h3 style={{ marginTop: 0 }}>Add to stock — {itemName} · {saved.code}</h3>
