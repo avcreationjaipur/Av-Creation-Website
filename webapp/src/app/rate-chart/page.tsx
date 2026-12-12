@@ -1,0 +1,10 @@
+import { redirect } from 'next/navigation';
+import { getSession } from '@/lib/auth/session';
+import { isUnlocked } from '@/lib/auth/pin';
+import { Shell } from '@/components/Shell';
+import { ChartView } from './view';
+export const dynamic = 'force-dynamic';
+export default async function RateChart() {
+  const s = await getSession(); if (!s) redirect('/login');
+  return <Shell name={s.name} role={s.role}><section className="page"><ChartView unlocked={await isUnlocked(s.uid)} /></section></Shell>;
+}

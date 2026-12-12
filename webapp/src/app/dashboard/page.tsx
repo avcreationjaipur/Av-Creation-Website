@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { db } from '@/lib/db/prisma';
 import { getSession } from '@/lib/auth/session';
+import { ratesVisible } from '@/lib/auth/pin';
 import { Shell } from '@/components/Shell';
 import { stockTotals, stockOf, formatINR } from '@/lib/core/helpers';
 export const dynamic = 'force-dynamic';
@@ -12,6 +13,7 @@ const ago = (d: Date) => { const m = Math.round((Date.now() - d.getTime()) / 600
 
 export default async function Dashboard() {
   const s = await getSession(); if (!s) redirect('/login');
+  const showRates = await ratesVisible(s.uid);
   const [recs, moves, recent, recentMoves] = await Promise.all([
     db.itemRecord.findMany({ select: { code: true, itemName: true, rate: true, createdAt: true } }),
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true } }),
@@ -36,7 +38,7 @@ export default async function Dashboard() {
           <div className="stat dark"><small>Saved item codes</small><b>{recs.length}</b><span>{recs.length ? 'all time' : 'none yet'}</span></div>
           <div className="stat"><small>Pieces in stock</small><b>{pieces}</b><span>{bars.length} items</span></div>
           <div className="stat"><small>Today stock in / out</small><b>{tin} / {tout}</b><span>pieces</span></div>
-          <div className="stat"><small>Stock value (last rate)</small><b>{formatINR(value)}</b><span>at last rate</span></div>
+          <div className="stat"><small>Stock value (last rate)</small><b>{showRates ? formatINR(value) : '₹ •••'}</b><span>{showRates ? 'at last rate' : 'enter PIN to see'}</span></div>
         </div>
         <div className="g2">
           <div className="card"><h2>Stock by item</h2><p className="sub">Pieces currently in stock for each item name.</p>

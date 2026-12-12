@@ -3,10 +3,12 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { stockTotals, stockOf } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
+import { ratesVisible } from '@/lib/auth/pin';
 import { audit } from '@/lib/audit';
 
 export const GET = route(async () => {
-  await requirePermission('stock.read');
+  const sess = await requirePermission('stock.read');
+  const show = await ratesVisible(sess.uid);
   const [moves, recs, recent] = await Promise.all([
     db.stockMove.findMany({ select: { code: true, type: true, qty: true } }),
     db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, month: true, year: true, serial: true, rate: true, mrp: true }, orderBy: { createdAt: 'desc' }, take: 2000 }),
@@ -14,7 +16,7 @@ export const GET = route(async () => {
   ]);
   const t = stockTotals(moves);
   return Response.json({
-    rows: recs.map(r => ({ ...r, mrp: r.mrp === null ? null : Number(r.mrp), in: t.get(r.code)?.in ?? 0, out: t.get(r.code)?.out ?? 0, stock: stockOf(r.code, t) })),
+    rows: recs.map(r => ({ ...r, rate: show ? r.rate : null, mrp: r.mrp === null ? null : Number(r.mrp), in: t.get(r.code)?.in ?? 0, out: t.get(r.code)?.out ?? 0, stock: stockOf(r.code, t) })),
     moves: recent,
   });
 });

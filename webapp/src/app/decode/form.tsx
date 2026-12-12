@@ -5,7 +5,7 @@ import { type DecodedCode } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 import { PrintPanel } from '@/components/PrintPanel';
 
-type Res = { ok: false; errors: string[] } | { ok: true; data: DecodedCode; saved: boolean; mrp: number | null; stock: number };
+type Res = { ok: false; errors: string[] } | { ok: true; data: Omit<DecodedCode, 'rate'> & { rate: number | null }; saved: boolean; mrp: number | null; stock: number };
 
 export function DecodeForm({ initial, canCreate }: { initial: string; canCreate: boolean }) {
   const [v, setV] = useState(initial.toUpperCase());
@@ -22,7 +22,8 @@ export function DecodeForm({ initial, canCreate }: { initial: string; canCreate:
   }, []);
   useEffect(() => { const t = setTimeout(() => run(v, true), 250); return () => clearTimeout(t); }, [v, run]);
 
-  async function save(d: DecodedCode) {
+  async function save(d: NonNullable<Extract<Res, { ok: true }>['data']>) {
+    if (d.rate == null) { setNote('Enter your PIN first: this code\'s rate is hidden.'); window.dispatchEvent(new Event('av:askpin')); return; }
     const r = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: d.itemCode, month: d.month, year: d.year, serial: d.serial, rate: d.rate }) });
     const j = await r.json();
     setNote(r.ok ? 'Saved ' + d.code : (j.errors ?? [j.error]).join(' '));
@@ -52,7 +53,7 @@ export function DecodeForm({ initial, canCreate }: { initial: string; canCreate:
               <tr><td>Rate Code</td><td><span className="chip-code">{d.rateCode}</span></td></tr>
               <tr><td>MRP</td><td>{res.mrp ? formatINR(res.mrp) : <span className="sub">—</span>}</td></tr>
               <tr><td>In stock</td><td>{res.saved ? <><b>{res.stock}</b> pieces</> : <span className="sub">Not saved yet</span>}</td></tr>
-              <tr className="hl"><td>Actual Last Rate</td><td>{formatINR(d.rate)}</td></tr>
+              <tr className="hl"><td>Actual Last Rate</td><td>{d.rate == null ? <>₹ ••• <button className="btn btn-sm btn-rose" onClick={() => window.dispatchEvent(new Event('av:askpin'))}>Show with PIN</button></> : formatINR(d.rate)}</td></tr>
             </tbody></table>
           </div>
           <div className="row" style={{ marginTop: 12 }}>

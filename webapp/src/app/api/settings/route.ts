@@ -2,6 +2,7 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
+import { pinConfig, setPinOptions } from '@/lib/auth/pin';
 import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, presetPageW, type Preset } from '@/lib/core/label';
 
 const KEYS = ['shopName', 'defaultPreset', 'customPresets', 'label'] as const;
@@ -14,7 +15,7 @@ async function load() {
   return { shopName: typeof m.shopName === 'string' && m.shopName ? m.shopName : DEFAULT_SHOP, defaultPreset: typeof m.defaultPreset === 'string' ? m.defaultPreset : DEFAULT_PRESET_ID, customPresets: custom, label: mergeLabelCfg(m.label as Record<string, unknown> | undefined) };
 }
 
-export const GET = route(async () => { await requirePermission('record.read'); return Response.json(await load()); });
+export const GET = route(async () => { await requirePermission('record.read'); const c = await pinConfig(); return Response.json({ ...(await load()), hideRates: c.hideRates, autoLock: c.autoLock }); });
 
 const validPreset = (p: unknown): p is Preset => {
   const x = p as Preset; const n = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
@@ -35,7 +36,11 @@ export const PUT = route(async (req: Request) => {
     if (![...BUILTIN_PRESETS, ...custom].some(p => p.id === b.defaultPreset)) return Response.json({ error: 'Unknown label size.' }, { status: 422 });
     set.defaultPreset = b.defaultPreset;
   }
-  for (const [key, v] of Object.entries(set)) await db.setting.upsert({ where: { key }, update: { value: JSON.stringify(v) }, create: { key, value: JSON.stringify(v) } });
+  const po: { hideRates?: boolean; autoLock?: number } = {};
+  if ('hideRates' in b) { if (typeof b.hideRates !== 'boolean') return Response.json({ error: 'Invalid value.' }, { status: 422 }); po.hideRates = b.hideRates; }
+  if ('autoLock' in b) { const a = Number(b.autoLock); if (!Number.isInteger(a) || a < 1 || a > 120) return Response.json({ error: 'Auto-lock must be 1 to 120 minutes.' }, { status: 422 }); po.autoLock = a; }
+  if (Object.keys(po).length) { await setPinOptions(po); set.pinOptions = po; }
+  for (const [key, v] of Object.entries(set).filter(([k]) => k !== 'pinOptions')) await db.setting.upsert({ where: { key }, update: { value: JSON.stringify(v) }, create: { key, value: JSON.stringify(v) } });
   await audit(s.uid, 'settings.update', { keys: Object.keys(set) });
-  return Response.json(await load());
+  const c = await pinConfig(); return Response.json({ ...(await load()), hideRates: c.hideRates, autoLock: c.autoLock });
 });

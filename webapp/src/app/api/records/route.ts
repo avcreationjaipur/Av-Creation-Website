@@ -4,10 +4,11 @@ import { requirePermission } from '@/lib/auth/session';
 import { generateCode } from '@/lib/core/coding';
 import { nextSerial, parseMrp, stockTotals, stockOf } from '@/lib/core/helpers';
 import { route } from '@/lib/api';
+import { ratesVisible } from '@/lib/auth/pin';
 import { audit } from '@/lib/audit';
 
 export const GET = route(async (req: Request) => {
-  await requirePermission('record.read');
+  const sess = await requirePermission('record.read');
   const q = new URL(req.url).searchParams;
   // Helper for the serial auto-advance in the form: ?next=JKT&month=12&year=26
   if (q.get('next')) {
@@ -16,7 +17,8 @@ export const GET = route(async (req: Request) => {
   }
   const [recs, moves] = await Promise.all([db.itemRecord.findMany({ orderBy: { createdAt: 'desc' }, take: 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
   const t = stockTotals(moves);
-  return Response.json(recs.map(r => ({ ...r, mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
+  const show = await ratesVisible(sess.uid);
+  return Response.json(recs.map(r => ({ ...r, rate: show ? r.rate : null, mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
 });
 
 const Body = z.object({ itemCode: z.string(), month: z.coerce.number(), year: z.union([z.string(), z.number()]), serial: z.union([z.string(), z.number()]), rate: z.union([z.string(), z.number()]), mrp: z.union([z.string(), z.number()]).optional(), device: z.string().max(60).optional() });

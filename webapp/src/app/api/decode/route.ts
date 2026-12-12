@@ -2,10 +2,11 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { decodeCode } from '@/lib/core/coding';
 import { route } from '@/lib/api';
+import { ratesVisible } from '@/lib/auth/pin';
 
 /** Decodes a code and, if it was saved, adds its MRP and current stock. */
 export const GET = route(async (req: Request) => {
-  await requirePermission('record.read');
+  const sess = await requirePermission('record.read');
   const items = await db.item.findMany();
   const r = decodeCode(new URL(req.url).searchParams.get('code'), items);
   if (!r.ok) return Response.json(r);
@@ -18,5 +19,6 @@ export const GET = route(async (req: Request) => {
     ]);
     stock = (i._sum.qty ?? 0) - (o._sum.qty ?? 0);
   }
-  return Response.json({ ...r, saved: !!rec, mrp: rec?.mrp == null ? null : Number(rec.mrp), stock });
+  const show = await ratesVisible(sess.uid);
+  return Response.json({ ...r, data: { ...r.data, rate: show ? r.data.rate : null }, ratesHidden: !show, saved: !!rec, mrp: rec?.mrp == null ? null : Number(rec.mrp), stock });
 });

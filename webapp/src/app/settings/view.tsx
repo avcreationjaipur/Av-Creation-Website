@@ -1,0 +1,40 @@
+'use client';
+import { useEffect, useState } from 'react';
+
+export function SettingsView({ canEdit }: { canEdit: boolean }) {
+  const [shop, setShop] = useState(''); const [hide, setHide] = useState(false); const [auto, setAuto] = useState('5');
+  const [oldPin, setOldPin] = useState(''); const [newPin, setNewPin] = useState('');
+  const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null); const [pmsg, setPmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
+  useEffect(() => { fetch('/api/settings').then(r => r.json()).then(j => { setShop(j.shopName); setHide(!!j.hideRates); setAuto(String(j.autoLock)); }); }, []);
+  async function put(body: Record<string, unknown>, ok: string) {
+    const r = await fetch('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    setMsg(r.ok ? { k: 'success', t: ok } : { k: 'error', t: (await r.json().catch(() => ({}))).error ?? 'Could not save.' });
+  }
+  async function changePin() {
+    const r = await fetch('/api/pin', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ old: oldPin, new: newPin }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { setOldPin(''); setNewPin(''); setPmsg({ k: 'success', t: 'PIN changed.' }); } else setPmsg({ k: 'error', t: j.error ?? 'Could not change PIN.' });
+  }
+  const dis = !canEdit;
+  return (
+    <div className="g2" style={{ alignItems: 'start' }}>
+      <div className="card"><h2>Shop</h2><p className="sub">The shop name printed on labels.</p>
+        <div className="field"><label htmlFor="sShop">Shop name</label><input id="sShop" maxLength={40} disabled={dis} value={shop} onChange={e => setShop(e.target.value)} /></div>
+        {canEdit && <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => put({ shopName: shop }, 'Shop name saved.')}>Save</button>}
+      </div>
+      <div className="card"><h2>PIN lock</h2><p className="sub">The PIN protects the BLACKSMITH chart, and the actual rates if you turn that on below.</p>
+        <div className="fields">
+          <div className="field"><label htmlFor="pOld">Current PIN</label><input id="pOld" type="password" inputMode="numeric" maxLength={8} disabled={dis} value={oldPin} onChange={e => setOldPin(e.target.value)} /></div>
+          <div className="field"><label htmlFor="pNew">New PIN <small>(4–8 digits)</small></label><input id="pNew" type="password" inputMode="numeric" maxLength={8} disabled={dis} value={newPin} onChange={e => setNewPin(e.target.value)} /></div>
+        </div>
+        {canEdit && <button className="btn btn-rose" style={{ marginTop: 12 }} onClick={changePin}>Change PIN</button>}
+        {pmsg && <div className={'msg show ' + pmsg.k}>{pmsg.t}</div>}
+        <hr style={{ margin: '18px 0', border: 0, borderTop: '1px solid #e3ece7' }} />
+        <label className="check"><input type="checkbox" disabled={dis} checked={hide} onChange={e => { setHide(e.target.checked); put({ hideRates: e.target.checked }, e.target.checked ? 'Actual rates are now hidden until the PIN is entered.' : 'Actual rates are visible.'); }} /> Hide actual rates everywhere until PIN is entered</label>
+        <div className="field" style={{ marginTop: 12, maxWidth: 240 }}><label htmlFor="sAuto">Lock again after (minutes)</label><input id="sAuto" inputMode="numeric" maxLength={3} disabled={dis} value={auto} onChange={e => setAuto(e.target.value.replace(/\D/g, ''))} onBlur={() => put({ autoLock: Number(auto) }, 'Auto-lock saved.')} /></div>
+        {msg && <div className={'msg show ' + msg.k}>{msg.t}</div>}
+        {!canEdit && <p className="hint">Only an Owner or Admin can change these settings.</p>}
+      </div>
+    </div>
+  );
+}

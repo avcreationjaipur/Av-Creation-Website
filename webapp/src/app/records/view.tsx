@@ -5,7 +5,7 @@ import { formatINR } from '@/lib/core/helpers';
 import { Modal } from '@/components/Modal';
 import { printLabels, useLabelSettings } from '@/lib/label-client';
 
-interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rate: number; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
+interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rate: number | null; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelete: boolean }) {
@@ -39,7 +39,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
   }
   function exportCsv() {
     const head = ['Code', 'Item code', 'Item', 'Month', 'Year', 'Serial', 'Rate code', 'Last rate', 'MRP', 'Stock', 'Created', 'Device'];
-    const lines = [head, ...all.map(r => [r.code, r.itemCode, r.itemName, r.month, r.year, r.serial, r.rateCode, r.rate, r.mrp ?? '', r.stock, r.createdAt, r.device ?? ''])];
+    const lines = [head, ...all.map(r => [r.code, r.itemCode, r.itemName, r.month, r.year, r.serial, r.rateCode, r.rate ?? '', r.mrp ?? '', r.stock, r.createdAt, r.device ?? ''])];
     const csv = lines.map(l => l.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'saved-codes.csv'; a.click(); URL.revokeObjectURL(a.href);
   }
@@ -64,7 +64,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
             <td><input type="checkbox" aria-label={'Select ' + r.code} checked={sel.has(r.code)} onChange={e => toggle(r.code, e.target.checked)} /></td>
             <td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td>
             <td data-l="Month / Year">{(MONTH_NAMES[Number(r.month) - 1] ?? r.month).slice(0, 3)} 20{r.year}</td><td data-l="Serial">{r.serial}</td>
-            <td data-l="Rate">{formatINR(r.rate)}</td><td data-l="MRP">{r.mrp ? formatINR(r.mrp) : <span className="sub">—</span>}</td>
+            <td data-l="Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td><td data-l="MRP">{r.mrp ? formatINR(r.mrp) : <span className="sub">—</span>}</td>
             <td className="num" data-l="Stock">{r.stock}</td><td data-l="Created">{when(r.createdAt)}</td>
             <td><div className="row" style={{ flexWrap: 'nowrap' }}>
               <button className="btn btn-ghost btn-sm" onClick={() => printRows([r])}>Print</button>
