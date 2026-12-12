@@ -8,9 +8,9 @@ interface Row { code: string; itemCode: string; itemName: string; month: string;
 interface Move { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; reverses: string | null; reversed: boolean; createdAt: string }
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-export function StockView({ canWrite, initialCode }: { canWrite: boolean; initialCode: string }) {
+export function StockView({ canWrite, initialCode, initialMode }: { canWrite: boolean; initialCode: string; initialMode?: 'IN' | 'OUT' }) {
   const [rows, setRows] = useState<Row[]>([]); const [moves, setMoves] = useState<Move[]>([]);
-  const [mode, setMode] = useState<'IN' | 'OUT'>('IN');
+  const [mode, setMode] = useState<'IN' | 'OUT'>(initialMode ?? 'IN');
   const [code, setCode] = useState(initialCode.toUpperCase()); const [qty, setQty] = useState('1'); const [note, setNote] = useState('');
   const [fast, setFast] = useState(false);
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
