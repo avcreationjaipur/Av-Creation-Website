@@ -2,8 +2,21 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { decodeCode } from '@/lib/core/coding';
 import { route } from '@/lib/api';
+
+/** Decodes a code and, if it was saved, adds its MRP and current stock. */
 export const GET = route(async (req: Request) => {
   await requirePermission('record.read');
   const items = await db.item.findMany();
-  return Response.json(decodeCode(new URL(req.url).searchParams.get('code'), items));
+  const r = decodeCode(new URL(req.url).searchParams.get('code'), items);
+  if (!r.ok) return Response.json(r);
+  const rec = await db.itemRecord.findUnique({ where: { code: r.data.code } });
+  let stock = 0;
+  if (rec) {
+    const [i, o] = await Promise.all([
+      db.stockMove.aggregate({ where: { code: rec.code, type: 'IN' }, _sum: { qty: true } }),
+      db.stockMove.aggregate({ where: { code: rec.code, type: 'OUT' }, _sum: { qty: true } }),
+    ]);
+    stock = (i._sum.qty ?? 0) - (o._sum.qty ?? 0);
+  }
+  return Response.json({ ...r, saved: !!rec, mrp: rec?.mrp == null ? null : Number(rec.mrp), stock });
 });

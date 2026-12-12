@@ -14,3 +14,8 @@
 | Tests / Rate checks | `tests/` (node) | logic tests done; in-app page TODO |
 | Settings (Sheet URL/SYNC_KEY) | `Setting` table | TODO (Sheet sync replaced by DB) |
 Purchase / Sales / Payment: do not exist in the old tool → later phase (as agreed).
+
+## UI note
+`src/app/legacy.css` is copied from the original tool, so colours, sidebar, cards, result panel and tables look the same.
+Ported screens in this look: Login, Dashboard, Generate, Decode (live), Stock In/Out (+ undo, CSV export), top-bar quick scan.
+Not ported yet: PIN lock / hide-rates, Print label, Bulk print, Saved Codes, Label settings, Rate chart, Items master, Tests pages, Settings & Sync.

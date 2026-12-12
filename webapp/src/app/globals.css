@@ -1,7 +1,0 @@
-@import "tailwindcss";
-:root { --green:#102D24; --rose:#E83F69; --ivory:#F8F4EE; }
-body { background: var(--ivory); color: var(--green); font-family: system-ui, sans-serif; }
-.btn { background: var(--rose); color:#fff; border-radius:.5rem; padding:.55rem 1rem; font-weight:600; }
-.btn:disabled { opacity:.5; }
-.card { background:#fff; border-radius:.75rem; padding:1rem; box-shadow:0 1px 4px #0001; }
-.inp { border:1px solid #0003; border-radius:.5rem; padding:.5rem .7rem; width:100%; background:#fff; }

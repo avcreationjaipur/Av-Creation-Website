@@ -1,4 +1,4 @@
-import './globals.css';
+import './legacy.css';
 import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'AV Creation – Item Code System', manifest: '/manifest.webmanifest' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

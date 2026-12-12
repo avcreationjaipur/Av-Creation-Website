@@ -1,34 +1,64 @@
 'use client';
-import { useState } from 'react';
-import { barcodeSVG, type DecodeResult } from '@/lib/core/coding';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { type DecodedCode } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 
-export function DecodeForm() {
-  const [code, setCode] = useState('');
-  const [res, setRes] = useState<DecodeResult | null>(null);
-  async function decode(e: React.FormEvent) {
-    e.preventDefault();
+type Res = { ok: false; errors: string[] } | { ok: true; data: DecodedCode; saved: boolean; mrp: number | null; stock: number };
+
+export function DecodeForm({ initial, canCreate }: { initial: string; canCreate: boolean }) {
+  const [v, setV] = useState(initial.toUpperCase());
+  const [res, setRes] = useState<Res | null>(null);
+  const [note, setNote] = useState('');
+  const seq = useRef(0);
+  const run = useCallback(async (code: string, quiet: boolean) => {
+    if (!code.trim()) { setRes(null); return; }
+    const n = ++seq.current;
     const r = await fetch('/api/decode?code=' + encodeURIComponent(code));
-    setRes(r.ok ? await r.json() : { ok: false, errors: ['Could not decode (are you signed in?)'] });
+    if (n !== seq.current) return;
+    setRes(r.ok ? await r.json() : { ok: false, errors: ['Could not decode. Please sign in again.'] });
+    if (!quiet) setNote('');
+  }, []);
+  useEffect(() => { const t = setTimeout(() => run(v, true), 250); return () => clearTimeout(t); }, [v, run]);
+
+  async function save(d: DecodedCode) {
+    const r = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: d.itemCode, month: d.month, year: d.year, serial: d.serial, rate: d.rate }) });
+    const j = await r.json();
+    setNote(r.ok ? 'Saved ' + d.code : (j.errors ?? [j.error]).join(' '));
+    if (r.ok) run(d.code, false);
   }
+  const d = res && res.ok ? res.data : null;
   return (
-    <div className="card max-w-xl space-y-3">
-      <form onSubmit={decode} className="flex gap-2">
-        <input className="inp" placeholder="e.g. JKT1226125HH" value={code} onChange={e => setCode(e.target.value)} autoCapitalize="characters" />
-        <button className="btn">Decode</button>
-      </form>
-      {res && !res.ok && <p role="alert" className="text-red-700">{res.errors.join(' ')}</p>}
-      {res && res.ok && (
-        <div className="space-y-2">
-          <dl className="grid grid-cols-2 gap-1 text-sm">
-            <dt>Item</dt><dd>{res.data.itemName ?? '(unknown)'} ({res.data.itemCode})</dd>
-            <dt>Month / Year</dt><dd>{res.data.monthName} {res.data.fullYear}</dd>
-            <dt>Serial</dt><dd>{res.data.serial}</dd>
-            <dt>Rate code</dt><dd>{res.data.rateCode}</dd>
-            <dt>Rate</dt><dd>{formatINR(res.data.rate)}</dd>
-          </dl>
-          <div dangerouslySetInnerHTML={{ __html: barcodeSVG(res.data.code, 0.4, 14) }} />
-        </div>
+    <div className="card">
+      <h2>Decode Item Code</h2>
+      <p className="sub">Type, paste or scan a code. It decodes as you type.</p>
+      <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <input className="codein" placeholder="SHT03260125HH" autoComplete="off" spellCheck={false} value={v}
+          onChange={e => setV(e.target.value.toUpperCase())} onKeyDown={e => { if (e.key === 'Enter') run(v, false); }} />
+        <button className="btn btn-rose" onClick={() => run(v, false)}>Decode</button>
+      </div>
+      {res && !res.ok && <div className="msg error show">{res.errors.length > 1 ? <ul>{res.errors.map(e => <li key={e}>{e}</li>)}</ul> : res.errors[0]}</div>}
+      {note && <div className="msg info show">{note}</div>}
+      {res && res.ok && d && (
+        <>
+          <div className="tbl-wrap" style={{ marginTop: 16 }}>
+            <table className="kv"><tbody>
+              <tr><td>Item Code</td><td><span className="chip-code">{d.itemCode}</span></td></tr>
+              <tr><td>Item Name</td><td>{d.itemName ?? <span className="fail">Not in Item Master</span>}</td></tr>
+              <tr><td>Month</td><td>{d.monthName} ({d.month})</td></tr>
+              <tr><td>Year</td><td>{d.fullYear} ({d.year})</td></tr>
+              <tr><td>Serial Number</td><td>{d.serial}</td></tr>
+              <tr><td>Rate Code</td><td><span className="chip-code">{d.rateCode}</span></td></tr>
+              <tr><td>MRP</td><td>{res.mrp ? formatINR(res.mrp) : <span className="sub">—</span>}</td></tr>
+              <tr><td>In stock</td><td>{res.saved ? <><b>{res.stock}</b> pieces</> : <span className="sub">Not saved yet</span>}</td></tr>
+              <tr className="hl"><td>Actual Last Rate</td><td>{formatINR(d.rate)}</td></tr>
+            </tbody></table>
+          </div>
+          <div className="row" style={{ marginTop: 12 }}>
+            {res.saved ? <Link className="btn btn-outline btn-sm" href={'/stock?code=' + d.code}>Stock in / out</Link>
+              : canCreate && <button className="btn btn-primary btn-sm" onClick={() => save(d)}>Save this code</button>}
+          </div>
+        </>
       )}
     </div>
   );
