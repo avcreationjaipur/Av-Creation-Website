@@ -615,7 +615,7 @@ function logout(){KEY=null;TOOLHTML=null;try{sessionStorage.removeItem(SK)}catch
 async function openTool(){
  try{if(!TOOLHTML)TOOLHTML=await decrypt(KEY)}catch(e){logout();openModal();return}
  const fr=document.createElement('iframe');fr.title='Barcode and Item Code';fr.allow='clipboard-write';
- const html=TOOLHTML.replace('<body>','<body class="authed">').replace('</head>','<style>#signOut{display:none!important}</style></head>');
+ const FIX='<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\\"#\\"]");if(!a)return;e.preventDefault();var h=a.getAttribute("href");if(location.hash!==h)location.hash=h;else window.dispatchEvent(new HashChangeEvent("hashchange"))},true)<\/script>';const html=TOOLHTML.replace('<head>','<head>'+FIX).replace('<body>','<body class="authed">').replace('</head>','<style>#signOut{display:none!important}</style></head>');
  fr.srcdoc=html;$('#ptFr').innerHTML='';$('#ptFr').appendChild(fr);$('#ptTn').textContent='Barcode & Item Code';$('#ptBody').hidden=true;$('#ptApp').hidden=false;$('#ptBack').focus()}
 lgBtn.onclick=()=>{if(!window.crypto||!crypto.subtle){alert('Please use a recent browser over https to log in.');return}KEY?openPortal():openModal()};
 $('#lgBk').onclick=closeModal;$('#lgX').onclick=closeModal;
@@ -625,7 +625,7 @@ $('#lgF').onsubmit=async e=>{e.preventDefault();const m=$('#lgM').value.trim(),p
  if(now<blocked){er.textContent='Too many tries. Please wait '+Math.ceil((blocked-now)/1000)+' seconds.';return}
  if(m.length!=10){er.textContent='Please enter your 10 digit mobile number.';return}if(!p){er.textContent='Please enter your password.';return}
  er.textContent='';g.disabled=true;g.textContent='Checking...';
- try{const raw=await derive(m,p),key=await aes(raw);TOOLHTML=await decrypt(key);KEY=key;keep(raw);fails=0;$('#lgP').value='';closeModal();label();openPortal()}
+ try{const raw=await derive(m,p),key=await aes(raw);TOOLHTML=await decrypt(key);KEY=key;keep(raw);fails=0;$('#lgP').value='';closeModal();label();openPortal();openTool()}
  catch(x){fails++;if(fails>=5){blocked=Date.now()+60000;fails=0}er.textContent='Wrong mobile number or password.';$('#lgP').select()}
  g.disabled=false;g.textContent='Log in'};
 $('#ptHome').onclick=closePortal;$('#ptOut').onclick=logout;$('#ptBack').onclick=showGrid;
@@ -633,7 +633,7 @@ document.querySelector('.ptc.live').onclick=openTool;
 document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if(!M.hidden)closeModal();else if(!P.hidden){if(!$('#ptApp').hidden)showGrid();else closePortal()}});
 try{const s=sessionStorage.getItem(SK);if(s&&window.crypto&&crypto.subtle)aes(b64(s)).then(k=>{KEY=k;label()})}catch(e){}
 })();
-runIntro(()=>go(0));
+go(0);
 const lk=$('#lk'),sr=v=>{$('#sr').classList.toggle('on',v);if(v)$('#si').focus()};
 $('#bg').onclick=()=>lk.classList.toggle('open');lk.onclick=e=>{if(e.target.tagName=='A'){lk.classList.remove('open');lk.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a==e.target))}};
 $('#sb').onclick=()=>sr(1);$('#sx').onclick=()=>sr(0);addEventListener('scroll',()=>$('#nv').classList.toggle('s',scrollY>40));
