@@ -47,3 +47,7 @@ Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). 
 
 ## Safety
 Public website and the old HTML tool are untouched. No production deploy, no DB reset. Rollback = redeploy a previous Hostinger build or switch off the branch deploy.
+
+## Rounds 1–3 (UI + integrity) – what was and was not checked
+- Automated: `node --test` 24 pass / 0 fail (code logic, barcode, label fit). Hostinger staging builds compiled and type-checked; runtime ERROR/WARN logs empty after each deploy.
+- NOT verified: visual match with mock-ups, mobile layout, real label printing (TVS LP 46 Dlite 50×25), camera scan, PWA install, Staff/scan-only login, stock-out limit and Reverse live, Reports/Activity filters with real data. These need a manual pass on staging before any production decision.
