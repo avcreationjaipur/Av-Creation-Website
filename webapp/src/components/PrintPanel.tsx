@@ -1,14 +1,14 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
-import { allPresets, getPreset, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
+import { allPresets, getPreset, linkOrigin, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
 
 /** Label preview + size + copies + PRINT button (same layout as the original "Print label" panel). */
 export function PrintPanel({ rec, className = 'printpanel show' }: { rec: LabelRec; className?: string }) {
   const [s] = useLabelSettings();
   const [preset, setPreset] = useState(''); const [copies, setCopies] = useState('1'); const [msg, setMsg] = useState('');
   const p = getPreset(s, preset || undefined);
-  const prev = useMemo(() => labelHTML(rec, s.label, p, s.shopName, qrOpts(s)), [rec, s, p]);
+  const prev = useMemo(() => labelHTML(rec, s.label, p, s.shopName, qrOpts(s), linkOrigin(s)), [rec, s, p]);
   return (
     <div className={className}>
       <h3 style={{ marginTop: 0 }}>Print label</h3>

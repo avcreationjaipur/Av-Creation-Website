@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_LABEL, DEFAULT_PRESET_ID, labelHTML, QR_SIZES, presetName, presetPageW, type LabelCfg, type LabelRec, type Preset } from '@/lib/core/label';
-import { allPresets, getPreset, printLabels, qrOpts, FALLBACK_SETTINGS, type LabelSettings } from '@/lib/label-client';
+import { allPresets, getPreset, printLabels, qrOpts, linkOrigin, FALLBACK_SETTINGS, type LabelSettings } from '@/lib/label-client';
+import { code128Widths } from '@/lib/core/coding';
 import { Modal } from '@/components/Modal';
 
 type LineKey = 'shop' | 'item' | 'code' | 'mrp' | 'line1' | 'line2';
@@ -37,7 +38,7 @@ export function LabelSettingsView({ canEdit }: { canEdit: boolean }) {
 
   const p = getPreset(s, prevId || undefined);
   const qrNow = s.qr ?? { show: false, mm: 12 };
-  const L = useMemo(() => labelHTML(rec, cfg, p, s.shopName, qrOpts({ ...s, qr: qrNow })), [rec, cfg, p, s, qrNow]);
+  const L = useMemo(() => labelHTML(rec, cfg, p, s.shopName, qrOpts({ ...s, qr: qrNow }), linkOrigin(s)), [rec, cfg, p, s, qrNow]);
   const scale = Math.min(2.2, Math.max(0.4, (stageW - 48) / (presetPageW(p) * 3.78)));
   const one = L.html;
 
@@ -108,6 +109,14 @@ export function LabelSettingsView({ canEdit }: { canEdit: boolean }) {
             <div className="field" style={{ alignSelf: 'end' }}><label className="check"><input type="checkbox" disabled={!canEdit} checked={cfg.border} onChange={e => change({ ...cfg, border: e.target.checked })} /> Print border (for alignment)</label></div>
           </div>
           {!canEdit && <p className="hint">Only an Owner or Admin can change these settings. You can still preview and test print.</p>}
+        </div>
+
+        <div className="card">
+          <h2>Link inside the barcode</h2>
+          <p className="sub">Off: the barcode holds only the item code (as before). On: it holds <b>{typeof window !== 'undefined' ? window.location.host : 'your-site'}/d/CODE</b>. A barcode scanner still gives the right code, and a phone that reads the barcode can open the item.</p>
+          <label className="check"><input type="checkbox" disabled={!canEdit} checked={!!s.linkBarcode} onChange={e => put({ linkBarcode: e.target.checked })} /> Put the link inside the barcode</label>
+          {(() => { const t = (typeof window !== 'undefined' ? window.location.host : 'x') + '/d/' + rec.code; const m = code128Widths(t).reduce((a, b) => a + b, 0); return <p className="hint">This link barcode is about <b>{(m * 0.25).toFixed(0)} mm</b> wide with normal 2-dot bars (<b>{(m * 0.125).toFixed(0)} mm</b> with thin 1-dot bars). Your label is {p.w} mm wide{p.w < m * 0.125 + 3 ? ' – too small for this, use a wider label or keep this off.' : '.'}</p>; })()}
+          <p className="hint">The link has this site&apos;s address in it. Print link labels only once the final address is live – labels printed now stop opening if the address changes.</p>
         </div>
 
         <div className="card">

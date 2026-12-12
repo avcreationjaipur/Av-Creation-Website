@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type DecodedCode } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 import { PrintPanel } from '@/components/PrintPanel';
+import { extractCode } from '@/lib/core/scan';
 import { PhotoBox } from '@/components/PhotoBox';
 
 type Res = { ok: false; errors: string[] } | { ok: true; data: Omit<DecodedCode, 'rate'> & { rate: number | null }; ratesHidden?: 'pin' | 'role' | null; saved: boolean; hasPhoto?: boolean; mrp: number | null; stock: number };
@@ -37,7 +38,7 @@ export function DecodeForm({ initial, canCreate, canDelete }: { initial: string;
       <p className="sub">Type, paste or scan a code. It decodes as you type.</p>
       <div className="row" style={{ flexWrap: 'nowrap' }}>
         <input className="codein" placeholder="SHT03260125HH" autoComplete="off" spellCheck={false} value={v}
-          onChange={e => setV(e.target.value.toUpperCase())} onKeyDown={e => { if (e.key === 'Enter') run(v, false); }} />
+          onChange={e => setV(extractCode(e.target.value))} onKeyDown={e => { if (e.key === 'Enter') run(v, false); }} />
         <button className="btn btn-rose" onClick={() => run(v, false)}>Decode</button>
       </div>
       {res && !res.ok && <div className="msg error show">{res.errors.length > 1 ? <ul>{res.errors.map(e => <li key={e}>{e}</li>)}</ul> : res.errors[0]}</div>}

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { PinDialog } from './PinDialog';
+import { extractCode } from '@/lib/core/scan';
 import { ScannerModal } from './ScannerModal';
 
 const PAGES = [
@@ -26,7 +27,7 @@ export function Shell({ name, role, children }: { name: string; role: string; ch
   const [open, setOpen] = useState(false);
   const [scan, setScan] = useState('');
   const [cam, setCam] = useState(false);
-  const onScan = useCallback((c: string) => { setCam(false); router.push('/decode?code=' + encodeURIComponent(c)); }, [router]);
+  const onScan = useCallback((c: string) => { setCam(false); router.push('/decode?code=' + encodeURIComponent(extractCode(c))); }, [router]);
   const [unlocked, setUnlocked] = useState(false); const [askPin, setAskPin] = useState(false); const [defPin, setDefPin] = useState(false);
   const poll = useCallback(async () => { try { const r = await fetch('/api/pin'); if (r.ok) { const j = await r.json(); setUnlocked(j.unlocked); setDefPin(j.defaultPin); } } catch { /* offline */ } }, []);
   useEffect(() => { poll(); const t = setInterval(poll, 15000); const f = () => setAskPin(true); window.addEventListener('av:askpin', f); return () => { clearInterval(t); window.removeEventListener('av:askpin', f); }; }, [poll]);
@@ -53,7 +54,7 @@ export function Shell({ name, role, children }: { name: string; role: string; ch
           <h1>{title}</h1>
           <div className="top-right">
             <input className="quickscan" placeholder="Scan / type code" autoComplete="off" spellCheck={false} aria-label="Scan or type an item code" value={scan}
-              onChange={e => setScan(e.target.value.toUpperCase())}
+              onChange={e => setScan(extractCode(e.target.value))}
               onKeyDown={e => { if (e.key === 'Enter' && scan.trim()) { router.push('/decode?code=' + encodeURIComponent(scan.trim())); setScan(''); } }} />
             <button className={'chip' + (unlocked ? ' unlocked' : '')} title="PIN lock" onClick={chip}>{unlocked ? 'Unlocked · tap to lock' : 'Locked'}</button>
             <button className="chip" title="Scan with camera" onClick={() => setCam(true)}>📷 Scan</button>

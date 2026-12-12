@@ -37,6 +37,8 @@ Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). 
 - QR on labels (optional, Label & Barcode Settings → QR code on the label): the QR generator was checked by decoding 5 sample links and a rendered 50 × 25 mm label with OpenCV (all read correctly) and by unit tests. NOT tested with a real phone camera or on the TVS printer. On 50 × 25 mm the barcode gets narrower (1-dot bars): do a barcode-scanner test print before using it.
 - Scanning the QR opens `/decode?code=…`; if the phone is not signed in it asks for login and then returns to that page.
 
+- Link inside the barcode (optional, off by default; Label & Barcode Settings): barcode text becomes `host/d/CODE`; `/d/CODE` redirects to Decode (login first if needed); Scan boxes and the camera scan accept both the plain code and the link. Encoder checked identical to the original's for 12 link strings; extractCode unit-tested. NOT tested with a real scanner, phone or printer. Needs a wide label (about 94 mm at 2-dot bars). Print link labels only after the final address is live.
+
 ## Known differences from the old tool (intentional)
 - Item add/remove needs Owner/Admin.
 - Data lives in MySQL on the server (replaces Google Sheet sync).

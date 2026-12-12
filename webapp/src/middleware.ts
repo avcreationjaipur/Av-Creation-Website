@@ -10,7 +10,7 @@ export function middleware(req: NextRequest) {
     if (origin) { let oh = ''; try { oh = new URL(origin).host; } catch { /* bad origin */ } if (oh !== host) return NextResponse.json({ error: 'Blocked: cross-site request' }, { status: 403 }); }
     return NextResponse.next();
   }
-  if (!has && (p.startsWith('/dashboard') || p.startsWith('/generate') || p.startsWith('/decode') || p.startsWith('/stock') || p.startsWith('/bulk') || p.startsWith('/labels') || p.startsWith('/rate-chart') || p.startsWith('/tests') || p.startsWith('/rate-checks') || p.startsWith('/settings') || p.startsWith('/users') || p.startsWith('/records') || p.startsWith('/items'))) { const u = new URL('/login', req.url); u.searchParams.set('next', p + req.nextUrl.search); return NextResponse.redirect(u); }
+  if (!has && (p.startsWith('/dashboard') || p.startsWith('/generate') || p.startsWith('/decode') || p.startsWith('/stock') || p.startsWith('/bulk') || p.startsWith('/d/') || p.startsWith('/labels') || p.startsWith('/rate-chart') || p.startsWith('/tests') || p.startsWith('/rate-checks') || p.startsWith('/settings') || p.startsWith('/users') || p.startsWith('/records') || p.startsWith('/items'))) { const u = new URL('/login', req.url); u.searchParams.set('next', p + req.nextUrl.search); return NextResponse.redirect(u); }
   return NextResponse.next();
 }
-export const config = { matcher: ['/api/:path*', '/dashboard/:path*', '/generate/:path*', '/decode/:path*', '/stock/:path*', '/bulk/:path*', '/labels/:path*', '/rate-chart/:path*', '/tests/:path*', '/rate-checks/:path*', '/settings/:path*', '/users/:path*', '/records/:path*', '/items/:path*'] };
+export const config = { matcher: ['/api/:path*', '/dashboard/:path*', '/generate/:path*', '/decode/:path*', '/stock/:path*', '/bulk/:path*', '/d/:path*', '/labels/:path*', '/rate-chart/:path*', '/tests/:path*', '/rate-checks/:path*', '/settings/:path*', '/users/:path*', '/records/:path*', '/items/:path*'] };

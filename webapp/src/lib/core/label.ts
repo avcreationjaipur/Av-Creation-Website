@@ -64,11 +64,11 @@ export function fillPlaceholders(text: string, rec: LabelRec, shopName: string):
 export interface QrOpts { origin: string; mm: number }
 export const QR_SIZES = [10, 12, 14, 16] as const;
 
-export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: string, qr?: QrOpts | null): { html: string; warn: string[]; dots: number; barW: number } {
+export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: string, qr?: QrOpts | null, linkOrigin?: string | null): { html: string; warn: string[]; dots: number; barW: number } {
   if (qr && qr.origin && qr.mm > 0 && qr.mm + 20 <= p.w) {
     const gap = 1;
-    const left = labelHTML(rec, { ...cfg, border: false }, { ...p, w: +(p.w - qr.mm - gap).toFixed(2) }, shopName);
-    const url = `${qr.origin.replace(/\/$/, '')}/decode?code=${encodeURIComponent(rec.code)}`;
+    const left = labelHTML(rec, { ...cfg, border: false }, { ...p, w: +(p.w - qr.mm - gap).toFixed(2) }, shopName, null, linkOrigin);
+    const url = `${qr.origin.replace(/\/$/, '')}/d/${encodeURIComponent(rec.code)}`;
     let svg = ''; try { svg = qrSVG(url, qr.mm); } catch { left.warn.push('The QR link is too long to print.'); }
     const html = `<div class="lbl lblq" style="width:${p.w}mm;height:${p.h}mm;${cfg.border ? 'outline:0.2mm solid #000;outline-offset:-0.3mm;' : ''}">${left.html}<div class="qrbox" style="width:${qr.mm}mm;height:${qr.mm}mm;margin-left:${gap}mm;align-self:center;flex:none;line-height:0">${svg}</div></div>`;
     return { ...left, html };
@@ -83,7 +83,8 @@ export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: str
   const textH = lines.reduce((a, l) => a + ptToMm(l.f) * 1.15, 0) + 0.4 * lines.length;
   const padMm = Math.max(0, cfg.pad);
 
-  const modules = code128Widths(rec.code).reduce((a, b) => a + b, 0);
+  const bcText = linkOrigin ? `${linkOrigin.replace(/^https?:\/\//, '').replace(/\/$/, '')}/d/${rec.code}` : rec.code; // link barcode: host/d/CODE
+  const modules = code128Widths(bcText).reduce((a, b) => a + b, 0);
   const fits = (d: number) => modules * d * 0.125 + 2 * Math.max(10 * d * 0.125, 1.5) <= p.w;
   let dots = int(cfg.module);
   if (!dots) { dots = 1; for (let d = 4; d >= 1; d--) if (fits(d)) { dots = d; break; } }
@@ -97,18 +98,18 @@ export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: str
   const barLeft = Math.max(0, q8((p.w - barW) / 2 + offX) - dots * 0.125);
   const line = (l: { t: string; f: number; cls: string }) => `<div class="t ${l.cls}" style="font-size:${l.f}pt;max-width:${(p.w - 2 * padMm).toFixed(2)}mm;transform:translateX(${offX}mm)">${esc(l.t)}</div>`;
   const html = `<div class="lbl" style="width:${p.w}mm;height:${p.h}mm;padding:${padMm}mm 0;${cfg.border ? 'outline:0.2mm solid #000;outline-offset:-0.3mm;' : ''}">` +
-    `<div class="lbl-in" style="transform:translateY(${num(cfg.offY)}mm)">${top.map(line).join('')}<div class="bcrow" style="padding-left:${barLeft}mm">${barcodeSVG(rec.code, dots * 0.125, barH)}</div>${bottom.map(line).join('')}</div></div>`;
+    `<div class="lbl-in" style="transform:translateY(${num(cfg.offY)}mm)">${top.map(line).join('')}<div class="bcrow" style="padding-left:${barLeft}mm">${barcodeSVG(bcText, dots * 0.125, barH)}</div>${bottom.map(line).join('')}</div></div>`;
   return { html, warn, dots, barW };
 }
 
 /** HTML for the print area (one .pp page per row of labels) plus the @page rule. entries: [{rec, copies}] */
-export function printSheet(entries: { rec: LabelRec; copies: number }[], p: Preset, cfg: LabelCfg, shopName: string, qr?: QrOpts | null): { pageCss: string; html: string; count: number } {
+export function printSheet(entries: { rec: LabelRec; copies: number }[], p: Preset, cfg: LabelCfg, shopName: string, qr?: QrOpts | null, linkOrigin?: string | null): { pageCss: string; html: string; count: number } {
   const list: LabelRec[] = [];
   entries.forEach(e => { for (let i = 0; i < Math.max(0, int(e.copies, 1)); i++) list.push(e.rec); });
   const pageW = presetPageW(p);
   const rows: LabelRec[][] = []; for (let i = 0; i < list.length; i += p.cols) rows.push(list.slice(i, i + p.cols));
   const cache = new Map<string, string>();
-  const lab = (r: LabelRec) => { if (!cache.has(r.code)) cache.set(r.code, labelHTML(r, cfg, p, shopName, qr).html); return cache.get(r.code) as string; };
+  const lab = (r: LabelRec) => { if (!cache.has(r.code)) cache.set(r.code, labelHTML(r, cfg, p, shopName, qr, linkOrigin).html); return cache.get(r.code) as string; };
   return {
     pageCss: `@page{size:${pageW}mm ${p.h}mm;margin:0}`, count: list.length,
     html: rows.map(r => `<div class="pp" style="width:${pageW}mm;height:${(p.h - 0.4).toFixed(2)}mm;padding-left:${p.margin}mm;gap:${p.gap}mm">${r.map(lab).join('')}</div>`).join(''),

@@ -1,4 +1,5 @@
 'use client';
+import { extractCode } from '@/lib/core/scan';
 import { printReport } from '@/lib/report-print';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES } from '@/lib/core/coding';
@@ -53,7 +54,7 @@ export function StockView({ canWrite, initialCode }: { canWrite: boolean; initia
           </div>
           <div className="field" style={{ marginTop: 14 }}><label htmlFor="sCode">Item code</label>
             <input id="sCode" className="scanbox" placeholder="Scan here" autoComplete="off" spellCheck={false} value={code}
-              onChange={e => setCode(e.target.value.toUpperCase())}
+              onChange={e => setCode(extractCode(e.target.value))}
               onKeyDown={e => { if (e.key === 'Enter' && canWrite) save(fast ? '1' : qty); }} /></div>
           <div className="fields" style={{ marginTop: 10 }}>
             <div className="field"><label htmlFor="sQty">Quantity</label><input id="sQty" inputMode="numeric" maxLength={6} value={qty} onChange={e => setQty(e.target.value.replace(/\D/g, ''))} /></div>
