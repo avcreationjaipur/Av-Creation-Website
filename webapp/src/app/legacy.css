@@ -51,7 +51,7 @@ body{font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1
 }
 
 /* ---------- Pages ---------- */
-.page{display:block;padding:24px;max-width:1200px;width:100%;animation:rise .35s ease both}
+.page{display:block;padding:24px;max-width:none;width:100%;animation:rise .35s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(max-width:600px){.page{padding:14px}}
 .card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-bottom:18px}
@@ -276,7 +276,7 @@ code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radiu
 .chip-user span{display:block;line-height:1.15}.chip-user b{display:block;font-size:13px;color:var(--g8)}.chip-user small{font-size:11px;color:var(--muted);font-weight:500}
 @media(max-width:900px){.searchpill{display:none}}
 
-.dash{max-width:1500px}
+.dash{max-width:none}
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:20px;min-height:130px;border-radius:20px;padding:22px 28px;margin-bottom:18px;color:#fff;background:linear-gradient(110deg,#0b2e22 0%,#0f3d2e 55%,#145240 100%);box-shadow:var(--shadow)}
 .hero-txt{position:relative;z-index:2;max-width:46%}
 .hero-txt h2{font-family:var(--serif);font-size:30px;color:#fff;line-height:1.15}
