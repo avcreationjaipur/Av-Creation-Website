@@ -1,4 +1,5 @@
 'use client';
+import { YearPicker } from '@/components/YearPicker';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MONTH_NAMES, barcodeSVG, encodeRate, generateCode, mapFromKey, isValidRate, isValidSerial, SERIAL_MAX_DIGITS, pad } from '@/lib/core/coding';
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
@@ -100,7 +101,6 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
     const r = await fetch('/api/records?code=' + code, { method: 'DELETE' }); const j = await r.json().catch(() => ({}));
     setInfo(r.ok ? 'Deleted ' + code : j.error ?? 'Could not delete.'); if (r.ok) { if (saved?.code === code) setSaved(null); loadRecent(); loadSerial(); }
   }
-  const years = Array.from({ length: 6 }, (_, i) => thisYear - 2 + i);
   const printRec = (rec: LabelRec, n: number) => { if (!printLabels([{ rec, copies: n }], ls, preset || undefined)) setErr(['Nothing to print.']); };
   /** Print / Save-as-PDF: prints the saved code; if the code is not saved yet, saves it first (same as Generate Code) and then prints. */
   async function printNow(pdf: boolean) {
@@ -125,7 +125,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
             <div className="field"><label htmlFor="gMonth">Month *</label>
               <select id="gMonth" value={month} onChange={e => setMonth(e.target.value)}>{MONTH_NAMES.map((n, i) => <option key={n} value={pad(i + 1, 2)}>{pad(i + 1, 2)} – {n}</option>)}</select></div>
             <div className="field"><label htmlFor="gYear">Year *</label>
-              <select id="gYear" value={year} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y} value={y}>{y} ({String(y).slice(2)})</option>)}</select></div>
+              <YearPicker id="gYear" value={year} onChange={setYear} /></div>
             <div className="field">
               <label htmlFor="gSerial">Serial Number *</label>
               <input id="gSerial" inputMode="numeric" maxLength={5} placeholder="e.g. 12 or 012" autoComplete="off" value={serial} onChange={e => { setSerialAuto(false); setSerial(e.target.value.replace(/\D/g, '')); }} />
