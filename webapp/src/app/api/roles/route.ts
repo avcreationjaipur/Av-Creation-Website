@@ -5,7 +5,7 @@ import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
 import { ALL_PERMISSIONS, baseFor, type Permission } from '@/lib/auth/roles';
 
-const GRANTABLE = ALL_PERMISSIONS.filter(p => p !== 'user.manage');
+const GRANTABLE: Permission[] = ALL_PERMISSIONS.filter(p => p !== 'user.manage');
 const parse = (t: string): Permission[] => { try { return (JSON.parse(t) as Permission[]).filter(p => GRANTABLE.includes(p)); } catch { return []; } };
 
 /** Owner only. Extra roles (Purchase, Stock, Barcode …) with their own permission list. */
@@ -23,7 +23,7 @@ export const POST = route(async (req: Request) => {
   const b = Body.safeParse(await req.json().catch(() => null));
   if (!b.success) return Response.json({ error: b.error.issues[0]?.message ?? 'Invalid input' }, { status: 422 });
   if (['owner', 'admin', 'staff', 'viewer'].includes(b.data.name.toLowerCase())) return Response.json({ error: 'That name is used by a built-in role.' }, { status: 422 });
-  const perms = [...new Set(b.data.perms)].filter((p): p is Permission => (GRANTABLE as string[]).includes(p));
+  const perms = [...new Set(b.data.perms)].filter((p): p is Permission => GRANTABLE.includes(p as Permission));
   if (perms.some(p => p !== 'record.read' && p !== 'stock.read') && !perms.includes('record.read')) perms.push('record.read');
   const baseRole = baseFor(perms);
   const data = { baseRole, perms: JSON.stringify(perms) };
