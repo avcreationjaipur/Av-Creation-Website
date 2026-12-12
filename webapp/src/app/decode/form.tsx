@@ -46,7 +46,16 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
     if (r.ok) run(d.code, false);
   }
   const rateCell = (rate: number | null, hidden?: 'pin' | 'role' | null) => rate == null ? (hidden === 'role' ? <span className="sub">₹ ••• (not for your role)</span> : <>₹ ••• <button className="btn btn-sm btn-rose" onClick={() => window.dispatchEvent(new Event('av:askpin'))}>Show with PIN</button></>) : formatINR(rate);
-  const finder = (
+  const again = (t: 'cam' | 'usb' | 'type') => { setRes(null); setV(''); setNote(''); pickTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const nextBar = (
+    <div className="card" style={{ marginTop: 16 }}><h2>Scan next code</h2>
+      <div className="row">
+        <button className="btn btn-rose" onClick={() => again('cam')}><Icon name="scan" size={16} /> New Scan</button>
+        <button className="btn btn-primary" onClick={() => again('usb')}><Icon name="generate" size={16} /> USB Scan</button>
+        <button className="btn btn-ghost" onClick={() => again('type')}><Icon name="items" size={16} /> Enter Code</button>
+      </div></div>
+  );
+  const finderCard = (
     <div className="card">
       <div className="tabs">
         <button className={tab === 'cam' ? 'on' : ''} onClick={() => pickTab('cam')}><Icon name="scan" size={16} /> Camera Scan</button>
@@ -62,6 +71,7 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
         </div></>}
     </div>
   );
+  const finder = res && res.ok ? null : finderCard;
   const history = (
     <div className="card" style={{ marginTop: 16 }}>
       <div className="toolbar" style={{ marginTop: 0 }}><h2 style={{ marginRight: 'auto' }}>Recent Scan History</h2>
@@ -79,18 +89,18 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
     const x = res.data;
     return (
       <>{finder}
-        <div className="card" style={{ marginTop: 16 }}><h2>Item</h2>
+        <div className="card" style={finder ? { marginTop: 16 } : undefined}><h2>Item</h2>
           <div className="tbl-wrap"><table className="kv"><tbody>
             <tr><td>Item Name</td><td>{x.itemName ?? <span className="fail">Not in Item Master</span>}</td></tr>
             <tr className="hl"><td>Last Rate</td><td>{rateCell(x.rate, res.ratesHidden)}</td></tr>
-          </tbody></table></div></div>{history}</>
+          </tbody></table></div></div>{nextBar}{history}</>
     );
   }
   const d = res && res.ok && !('lastRateOnly' in res) ? res.data : null;
   const full = res && res.ok && !('lastRateOnly' in res) ? res : null;
   return (
     <>
-      <div className="two">
+      <div className={finder ? 'two' : undefined}>
         {finder}
         <div className="card">
           <h2>Item Details {full && <span className="pill green" style={{ float: 'right' }}>{full.saved ? 'Code Found' : 'Valid code (not saved)'}</span>}</h2>
@@ -123,6 +133,7 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
           )}
         </div>
       </div>
+      {res && res.ok && nextBar}
       {history}
     </>
   );
