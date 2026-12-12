@@ -1,0 +1,41 @@
+import { db } from '@/lib/db/prisma';
+import { can } from '@/lib/auth/roles';
+import { requirePermission } from '@/lib/auth/session';
+import { planBulk, type BulkInput, type ExistingRec } from '@/lib/core/bulk';
+import { route } from '@/lib/api';
+import { audit } from '@/lib/audit';
+
+type Body = BulkInput & { action: 'preview' | 'save'; stock?: boolean };
+
+/** Bulk: preview a run of serials, or save the new codes (+ optional stock in). Printing happens in the browser from the returned records. */
+export const POST = route(async (req: Request) => {
+  const s = await requirePermission('record.create');
+  const b = await req.json().catch(() => null) as Body | null;
+  if (!b || typeof b !== 'object') return Response.json({ errors: ['Invalid input'] }, { status: 400 });
+  if (b.action === 'save' && b.stock && !can(s.role, 'stock.write')) return Response.json({ errors: ['You are not allowed to add stock.'] }, { status: 403 });
+
+  const item = await db.item.findUnique({ where: { code: String(b.itemCode ?? '').toUpperCase() } });
+  if (!item) return Response.json({ errors: ['Please choose an item name.'] }, { status: 422 });
+  const yy = String(b.year ?? '').slice(-2), mm = String(b.month ?? '').padStart(2, '0');
+  const rows = await db.itemRecord.findMany({ where: { itemCode: item.code, month: mm, year: yy }, select: { code: true, itemCode: true, month: true, year: true, serial: true, mrp: true } });
+  const existing: ExistingRec[] = rows.map(r => ({ ...r, mrp: r.mrp === null ? null : Number(r.mrp) }));
+  const plan = planBulk({ ...b, itemCode: item.code }, existing);
+  if (plan.errs) return Response.json({ errors: plan.errs }, { status: 422 });
+
+  const usable = plan.list.filter(o => !o.clash), fresh = usable.filter(o => !o.exists);
+  const summary = plan.list.map((o, i) => ({ n: i + 1, code: o.code, serial: o.parts.serial, status: o.clash ? 'clash' : o.exists ? 'exists' : 'new', clashWith: o.clash?.code ?? null }));
+  const counts = { codes: usable.length, fresh: fresh.length, labels: usable.length * plan.copies, skipped: plan.list.length - usable.length };
+  if (b.action !== 'save') return Response.json({ list: summary, counts, copies: plan.copies });
+
+  const mrpVal = plan.mrp === '' ? null : plan.mrp;
+  await db.$transaction(async tx => {
+    if (fresh.length) await tx.itemRecord.createMany({ data: fresh.map(o => ({ code: o.code, itemCode: item.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, rate: o.parts.rate, rateCode: o.parts.rateCode, mrp: mrpVal, createdBy: s.uid })) });
+    if (plan.mrp !== '') for (const o of usable) if (o.exists && o.exists.mrp !== plan.mrp) await tx.itemRecord.update({ where: { code: o.code }, data: { mrp: plan.mrp } });
+    if (b.stock) await tx.stockMove.createMany({ data: usable.map(o => ({ code: o.code, type: 'IN' as const, qty: plan.copies, note: 'Bulk print', createdBy: s.uid })) });
+  });
+  await audit(s.uid, 'bulk.save', { item: item.code, month: mm, year: yy, ...counts, stock: !!b.stock });
+  return Response.json({
+    list: summary, counts, copies: plan.copies,
+    records: usable.map(o => ({ code: o.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, mrp: mrpVal ?? o.exists?.mrp ?? null })),
+  });
+});

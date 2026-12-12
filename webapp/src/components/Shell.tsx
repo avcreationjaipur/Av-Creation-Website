@@ -8,6 +8,7 @@ const PAGES = [
   { href: '/generate', title: 'Generate Item Code', sec: 'Main' },
   { href: '/decode', title: 'Decode Item Code', sec: 'Main' },
   { href: '/stock', title: 'Stock In / Out', sec: 'Main' },
+  { href: '/bulk', title: 'Bulk Print', sec: 'Labels' },
   { href: '/records', title: 'Saved Codes', sec: 'Labels' },
   { href: '/items', title: 'Item Name Master', sec: 'Masters' },
 ];
