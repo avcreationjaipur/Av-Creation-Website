@@ -1,4 +1,5 @@
 'use client';
+import { PhotoCell } from '@/components/PhotoCell';
 import Link from 'next/link';
 import { printReport } from '@/lib/report-print';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -85,7 +86,7 @@ export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelet
           <tbody>{rows.map((r, i) => (
             <tr key={r.code}>
               <td><input type="checkbox" aria-label={'Select ' + r.code} checked={sel.has(r.code)} onChange={e => toggle(r.code, e.target.checked)} /></td><td data-l="#">{(cur - 1) * PER + i + 1}</td>
-              <td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td>
+              <td data-l="Photo"><PhotoCell code={r.code} has={!!r.hasPhoto} canEdit={canEdit} onDone={load} /></td>
               <td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td><td data-l="Category"><span className="pill rose">{r.itemName}</span></td><td data-l="Design">{r.design ?? '—'}</td>
               <td className="num" data-l="MRP">{r.mrp ? formatINR(r.mrp) : '—'}</td>{ratesShown && <td className="num" data-l="Last Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td>}
               <td className="num" data-l="Qty">{r.stock}</td><td data-l="Generated">{when(r.createdAt)}</td><td className="num" data-l="Prints">{r.printCount}</td>
