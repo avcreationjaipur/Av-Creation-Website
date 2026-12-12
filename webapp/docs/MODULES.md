@@ -1,18 +1,20 @@
 # Module map (old app → new app)
 | Old page | New | Status |
 |---|---|---|
-| Sign-in + PIN lock | `/login`, roles | scaffold (PIN lock → re-auth for rate chart: TODO) |
-| Dashboard | `/dashboard`, `/api/dashboard` | basic counts |
-| Generate | `/generate`, `/api/records` (+ `?next=` serial), `/api/stock` | scaffold: generate, auto/manual serial, MRP, separate "Add to stock", barcode |
-| Decode | `/decode`, `/api/decode` | page written (untested build) |
-| Stock | `/stock`, `/api/stock` | page written: list, search, In/Out |
-| Bulk print (+MRP column) | – | TODO (needs label engine port) |
-| Records | `/api/records` GET | API only, UI TODO |
-| Labels (print/PDF, TVS printer) | – | TODO |
-| BLACKSMITH rate chart (PIN) | – | TODO |
-| Items | `/api/items` GET | create/edit TODO |
-| Tests / Rate checks | `tests/` (node) | logic tests done; in-app page TODO |
-| Settings (Sheet URL/SYNC_KEY) | `Setting` table | TODO (Sheet sync replaced by DB) |
+| Sign-in + PIN lock | `/login`, `/api/pin`, top-bar lock chip | done (server-enforced PIN, auto-lock, optional hide-rates) |
+| Dashboard | `/dashboard` | done |
+| Generate | `/generate`, `/api/records` | done |
+| Decode | `/decode`, `/api/decode` | done (+ photo, role-aware rate) |
+| Stock | `/stock`, `/api/stock` | done (+ Print/PDF) |
+| Bulk print | `/bulk`, `/api/bulk` | done |
+| Saved codes | `/records` | done (+ thumbnails, Print/PDF) |
+| Labels (print, TVS printer) | `/labels`, label engine | done (+ optional QR); real-printer test pending |
+| BLACKSMITH rate chart (PIN) | `/rate-chart` | done |
+| Items | `/items` | done |
+| Tests / Rate checks | `/tests`, `/rate-checks` | done |
+| Settings | `/settings` | shop name, PIN, hide-rates, auto-lock, who sees rates, my password (Google Sheet sync replaced by the DB) |
+| New: users & roles | `/users`, `/api/users` | done (Owner only) |
+| New: camera scan, photos, PWA | top bar, `/api/photos`, manifest | done, not phone-tested |
 Purchase / Sales / Payment: do not exist in the old tool → later phase (as agreed).
 
 ## UI note
