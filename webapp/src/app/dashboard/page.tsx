@@ -10,6 +10,8 @@ import { ScanTile } from '@/components/ScanTile';
 import { StockChart, type Day } from '@/components/StockChart';
 import { stockTotals, stockOf, formatINR } from '@/lib/core/helpers';
 import { branchScope } from '@/lib/branch';
+import { LiveClock } from '@/components/LiveClock';
+import { TvMode } from '@/components/TvMode';
 export const dynamic = 'force-dynamic';
 
 const IST = 5.5 * 3600 * 1000, DAY = 86400000;
@@ -59,7 +61,6 @@ export default async function Dashboard() {
   const top = [...sold.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5); const totalSold = [...sold.values()].reduce((a, b) => a + b, 0);
   const who = new Map(users.map(u => [u.id, u.name]));
   const feed = logs.map(l => { let d: Record<string, unknown> = {}; try { d = JSON.parse(String(l.detail ?? '{}')); } catch { /* none */ } const code = typeof d.code === 'string' ? d.code : ''; return { id: l.id, at: l.createdAt, act: ACTS[l.action], code, item: code ? nameOf.get(code) ?? '' : l.action === 'bulk.save' ? String(d.item ?? '') : '', user: l.userId ? who.get(l.userId) ?? '' : '' }; });
-  const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }), weekday = new Date().toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' });
   const kpi = [
     { k: 'g', ico: 'generate', l: 'Total Items', v: recs.length.toLocaleString('en-IN'), sub: `${itemNames} item names`, wave: cntSeries, dl: pctVs(cntSeries) },
     { k: 'p', ico: 'stock', l: 'Total Pieces', v: pieces.toLocaleString('en-IN'), sub: 'in stock now', wave: pcsSeries, dl: pctVs(pcsSeries) },
@@ -74,7 +75,7 @@ export default async function Dashboard() {
           <div className="hero-txt"><h2>Welcome Back, {s.name}!</h2><p>Smart Barcode • Smart Inventory • Smart Business</p></div>
           <img className="hero-photo" src="/hero-art.webp" alt="" aria-hidden="true" />
           <div className="hero-brand"><b>AV Creation</b><span>Tradition Meets Technology</span></div>
-          <div className="hero-date"><Icon name="records" size={20} /><div><b>{dateStr}</b><span>{weekday}</span></div></div>
+          <div className="hero-side"><LiveClock /><TvMode /></div>
         </div>
         <div className="kpis">{kpi.map(c => <div className={'kpi ' + c.k} key={c.l}><div className="kico"><Icon name={c.ico} size={26} /></div><div className="kbody"><small>{c.l}</small><b>{c.v}{c.dl !== null && c.dl !== undefined && <em className={'dl ' + (c.dl >= 0 ? 'up' : 'dn')}>{c.dl >= 0 ? '↑' : '↓'} {Math.abs(c.dl)}%</em>}</b><span>{c.sub}</span></div><Spark data={c.wave} color={c.k === 'g' ? '#2f8f6b' : '#e0527a'} /></div>)}</div>
         <div className="dgrid">
