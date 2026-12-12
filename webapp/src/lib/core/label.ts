@@ -83,7 +83,13 @@ export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: str
   const textH = lines.reduce((a, l) => a + ptToMm(l.f) * 1.15, 0) + 0.4 * lines.length;
   const padMm = Math.max(0, cfg.pad);
 
-  const bcText = linkOrigin ? `${linkOrigin.replace(/^https?:\/\//, '').replace(/\/$/, '')}/d/${rec.code}` : rec.code; // link barcode: host/d/CODE
+  // Link barcode: host/d/CODE. If even 1-dot bars would not fit the label, fall back to the plain code (never print a cut-off barcode).
+  let bcText = rec.code; let linkWarn = '';
+  if (linkOrigin) {
+    const lt = `${linkOrigin.replace(/^https?:\/\//, '').replace(/\/$/, '')}/d/${rec.code}`;
+    const lm = code128Widths(lt).reduce((a, b) => a + b, 0);
+    if (lm * 0.25 + 3 <= p.w) bcText = lt; else linkWarn = `The link barcode needs about ${(lm * 0.25 + 3).toFixed(0)} mm for scannable (2-dot) bars, so it does not fit this ${p.w} mm label. The plain code barcode is printed instead.`;
+  }
   const modules = code128Widths(bcText).reduce((a, b) => a + b, 0);
   const fits = (d: number) => modules * d * 0.125 + 2 * Math.max(10 * d * 0.125, 1.5) <= p.w;
   let dots = int(cfg.module);
@@ -93,6 +99,7 @@ export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: str
   const warn: string[] = [];
   if (!fits(dots)) warn.push(`Barcode (${barW.toFixed(1)} mm) is too wide for a ${p.w} mm label. Choose thinner bars or a wider label.`);
   if (barH < 4) { warn.push('Too little height left for the barcode. Turn off a line or reduce font sizes.'); barH = Math.max(barH, 3); }
+  if (linkWarn) warn.push(linkWarn);
   if (dots === 1 && !warn.length) warn.push('Bars are 1 dot thin on this size. Do a test scan before printing many.');
   const offX = q8(cfg.offX);
   const barLeft = Math.max(0, q8((p.w - barW) / 2 + offX) - dots * 0.125);

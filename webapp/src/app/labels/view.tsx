@@ -125,6 +125,7 @@ export function LabelSettingsView({ canEdit }: { canEdit: boolean }) {
           <label className="check"><input type="checkbox" disabled={!canEdit} checked={qrNow.show} onChange={e => put({ qr: { ...qrNow, show: e.target.checked } })} /> Print a QR code on labels</label>
           <div className="field" style={{ marginTop: 12, maxWidth: 260 }}><label htmlFor="qrMm">QR size</label>
             <select id="qrMm" disabled={!canEdit} value={String(qrNow.mm)} onChange={e => put({ qr: { ...qrNow, mm: parseInt(e.target.value, 10) } })}>{QR_SIZES.map(m => <option key={m} value={m}>{m} mm{m === 12 ? ' (recommended)' : ''}</option>)}</select></div>
+          {(() => { const a = labelHTML(rec, cfg, p, s.shopName).dots, b = labelHTML(rec, cfg, p, s.shopName, { origin: 'https://x.example', mm: qrNow.mm }).dots; return b < a ? <p className="hint err"><b>On this label ({p.w} × {p.h} mm) the QR makes the barcode thinner: {a} dots → {b} dot{b > 1 ? 's' : ''}.</b> Thin bars are harder for a laser scanner. Keep the QR off if scanning speed matters.</p> : null; })()}
           <p className="hint">The QR needs room: on a 50 × 25 mm label the barcode gets narrower. Do a test print and scan it with the phone before printing many.</p>
         </div>
       </div>

@@ -21,3 +21,13 @@ test('label without QR is unchanged, with QR adds a box', () => {
   assert.ok(q.html.includes('qrbox') && q.html.includes('<svg'));
   assert.equal(labelHTML(rec, DEFAULT_LABEL, p, 'AV Creation', null).html, plain.html);
 });
+
+test('link barcode falls back to the plain code when it cannot fit', () => {
+  const rec = { code: 'ODH12260011IKH', itemName: 'Odhani', month: '12', year: '26', serial: '001', mrp: 2250 };
+  const small = labelHTML(rec, DEFAULT_LABEL, BUILTIN_PRESETS[0], 'AV', null, 'https://avcreation.cloud'); // 50 mm label
+  const plain = labelHTML(rec, DEFAULT_LABEL, BUILTIN_PRESETS[0], 'AV');
+  assert.equal(small.html, plain.html);
+  assert.ok(small.warn.some(w => w.includes('does not fit')));
+  const wide = labelHTML(rec, DEFAULT_LABEL, { id: 'c1', w: 100, h: 30, cols: 1, gap: 2, margin: 0 }, 'AV', null, 'https://avcreation.cloud');
+  assert.ok(wide.barW > 40 && !wide.warn.some(w => w.includes('does not fit')));
+});

@@ -14,3 +14,6 @@ Nothing here has been done on production. Production is deployed ONLY after the 
 - Hostinger keeps previous builds: redeploy the previous successful build (or point the branch deploy back to the last good commit) – takes about 2 minutes.
 - Database changes are additive only (new tables / columns), so an older build still runs on the same database.
 - Take a database export (Hostinger hPanel → Databases → phpMyAdmin → Export) before the first production start.
+
+## Label size note
+The shop prints on **50 × 25 mm** labels (TVS LP 46 Dlite). On this size: the link-in-barcode option does not fit (the app prints the plain barcode instead and warns), and the optional QR makes the barcode thinner (2 dots → 1 dot). Keep both OFF on 50 × 25 unless a test print scans well; use the app's 📷 Scan button on the phone instead.
