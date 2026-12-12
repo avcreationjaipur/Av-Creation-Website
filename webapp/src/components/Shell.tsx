@@ -37,6 +37,22 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
   const [unlocked, setUnlocked] = useState(false); const [askPin, setAskPin] = useState(false); const [defPin, setDefPin] = useState(false);
   const poll = useCallback(async () => { try { const r = await fetch('/api/pin'); if (r.ok) { const j = await r.json(); setUnlocked(j.unlocked); setDefPin(j.defaultPin); } } catch { /* offline */ } }, []);
   useEffect(() => { poll(); const t = setInterval(poll, 15000); const f = () => setAskPin(true); const sc = () => setCam(true); window.addEventListener('av:askpin', f); window.addEventListener('av:scan', sc); return () => { clearInterval(t); window.removeEventListener('av:askpin', f); window.removeEventListener('av:scan', sc); }; }, [poll]);
+  // USB / Bluetooth scanners type the code very fast and press Enter: on any page (when no box is focused) open that code on the Decode page.
+  useEffect(() => {
+    let buf = '', last = 0;
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const now = Date.now();
+      if (e.key === 'Enter') { const c = buf; buf = ''; if (/^[A-Za-z0-9]{6,40}$/.test(c)) { e.preventDefault(); router.push('/decode?code=' + encodeURIComponent(c.toUpperCase())); } return; }
+      if (e.key.length !== 1) return;
+      if (now - last > 80) buf = '';
+      buf += e.key; last = now;
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [router]);
   async function chip() { if (unlocked) { await fetch('/api/pin', { method: 'DELETE' }); window.location.reload(); } else setAskPin(true); }
   const cur = PAGES.find(p => path.startsWith(p.href));
   const [menu, setMenu] = useState(false);
