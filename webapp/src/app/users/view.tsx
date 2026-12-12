@@ -1,54 +1,118 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal } from '@/components/Modal';
 import { Icon } from '@/components/icons';
+import { PageActions } from '@/components/PageActions';
+import { PERMISSIONS, PERM_GROUPS, ALL_PERMISSIONS, type Permission, type Role } from '@/lib/auth/roles';
 
-interface U { id: string; loginId: string; name: string; role: 'OWNER' | 'ADMIN' | 'STAFF' | 'VIEWER'; active: boolean; lastLoginAt: string | null }
-const ROLE_NAME = { OWNER: 'Owner', ADMIN: 'Admin', STAFF: 'Staff', VIEWER: 'Viewer' } as const;
-const ROLE_HELP = 'Admin: everything except users. Staff: generate, stock, print, delete codes. Viewer: only look.';
+interface U { id: string; loginId: string; name: string; role: 'OWNER' | 'ADMIN' | 'STAFF' | 'VIEWER'; customRole: string | null; email: string | null; active: boolean; lastLoginAt: string | null }
+interface CR { name: string; baseRole: string; perms: Permission[]; users: number }
+interface Log { id: string; action: string; createdAt: string; user: string; ip?: string | null; device?: string | null; detail: string | null }
+const BUILTIN = { OWNER: 'Owner', ADMIN: 'Admin', STAFF: 'Staff', VIEWER: 'Viewer' } as const;
+const roleOf = (u: U) => u.customRole ?? BUILTIN[u.role];
+const initials = (n: string) => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+const when = (iso: string | null) => iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }) : 'never';
+const LOGIN_LABEL: Record<string, string> = { 'login.ok': 'Signed in', 'login.fail': 'Wrong password tried' };
+const SUGGEST = ['Purchase', 'Stock', 'Barcode', 'Sales', 'Reports', 'Operator'];
+type Tab = 'users' | 'roles' | 'log';
 
 export function UsersView() {
-  const [users, setUsers] = useState<U[]>([]); const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
-  const [f, setF] = useState({ loginId: '', name: '', role: 'STAFF', password: '' });
+  const [tab, setTab] = useState<Tab>('users'); const [users, setUsers] = useState<U[]>([]); const [roles, setRoles] = useState<CR[]>([]); const [logs, setLogs] = useState<Log[]>([]);
+  const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
+  const [f, setF] = useState({ loginId: '', name: '', role: 'STAFF', email: '', password: '' }); const [addOpen, setAddOpen] = useState(false);
   const [fr, setFr] = useState(''); const [fs, setFs] = useState(''); const [fq, setFq] = useState('');
-  const [reset, setReset] = useState<U | null>(null); const [pw, setPw] = useState('');
-  const load = useCallback(async () => { const r = await fetch('/api/users'); if (r.ok) setUsers(await r.json()); }, []);
+  const [reset, setReset] = useState<U | null>(null); const [pw, setPw] = useState(''); const [edit, setEdit] = useState<U | null>(null);
+  const [selRole, setSelRole] = useState('ADMIN'); const [draft, setDraft] = useState<Permission[]>([]); const [newName, setNewName] = useState('');
+  const load = useCallback(async () => { const [a, b] = await Promise.all([fetch('/api/users'), fetch('/api/roles')]); if (a.ok) setUsers(await a.json()); if (b.ok) setRoles(await b.json()); }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (tab === 'log') fetch('/api/activity?limit=500&from=2020-01-01&to=2099-12-31').then(r => r.ok ? r.json() : []).then((l: Log[]) => setLogs(l.filter(x => x.action.startsWith('login.')))); }, [tab]);
+  const custom = roles.find(r => r.name === selRole) ?? null;
+  const builtin = (selRole === 'ADMIN' || selRole === 'STAFF' || selRole === 'VIEWER') ? PERMISSIONS[selRole as Role] : null;
+  useEffect(() => { setDraft(custom ? custom.perms : []); }, [custom?.name, roles.length]); // eslint-disable-line react-hooks/exhaustive-deps
   async function call(url: string, method: string, body: unknown, ok: string): Promise<boolean> {
-    const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
     if (r.ok) { setMsg({ k: 'success', t: ok }); await load(); return true; }
     setMsg({ k: 'error', t: (await r.json().catch(() => ({}))).error ?? 'Failed.' }); return false;
   }
-  async function add() { if (await call('/api/users', 'POST', f, 'User added.')) setF({ loginId: '', name: '', role: 'STAFF', password: '' }); }
-  const shown = users.filter(u => (!fr || u.role === fr) && (!fs || (fs === 'on') === u.active) && (!fq || (u.name + ' ' + u.loginId).toLowerCase().includes(fq.toLowerCase())));
-  const cnt = (r: string) => users.filter(u => u.role === r).length;
+  async function add() { if (await call('/api/users', 'POST', f, 'User added.')) { setF({ loginId: '', name: '', role: 'STAFF', email: '', password: '' }); setAddOpen(false); } }
+  const shown = users.filter(u => (!fr || roleOf(u) === fr) && (!fs || (fs === 'on') === u.active) && (!fq || (u.name + ' ' + u.loginId + ' ' + (u.email ?? '')).toLowerCase().includes(fq.toLowerCase())));
+  const roleNames = useMemo(() => ['Owner', 'Admin', 'Staff', 'Viewer', ...roles.map(r => r.name)], [roles]);
+  const toggle = (p: Permission) => setDraft(d => d.includes(p) ? d.filter(x => x !== p) : [...d, p]);
+  const cards = [['g', 'users', 'Total Users', users.length], ['p', 'shield', 'Total Roles', 4 + roles.length], ['g', 'check', 'Active', users.filter(u => u.active).length], ['p', 'lock', 'Inactive', users.filter(u => !u.active).length], ['g', 'key', 'Total Permissions', ALL_PERMISSIONS.length]];
+  const ro = !custom; // built-in roles are fixed
+  const shownPerms = custom ? draft : builtin ?? [];
   return (<>
-    <div className="kpis">{[['g', 'users', 'Total Users', users.length], ['p', 'check', 'Active', users.filter(u => u.active).length], ['g', 'settings', 'Admins', cnt('ADMIN')], ['p', 'generate', 'Staff', cnt('STAFF')], ['g', 'decode', 'Viewers', cnt('VIEWER')]].map(([c, i, l, v]) => <div className={'kpi ' + c} key={String(l)}><div className="kico"><Icon name={String(i)} size={26} /></div><div><small>{l}</small><b>{v}</b></div></div>)}</div>
-    <div className="card">
-      <h2>Users &amp; Roles</h2><p className="sub">Create logins for your staff. {ROLE_HELP} Who sees actual rates is set in Settings.</p>
+    <PageActions>
+      <button className="btn btn-soft" onClick={() => setTab('log')}><Icon name="clock" size={16} /> Access Log</button>
+      <button className="btn btn-rose" onClick={() => { setAddOpen(true); setTab('users'); }}><Icon name="plus" size={16} /> Add User</button>
+    </PageActions>
+    <div className="kpis">{cards.map(([c, i, l, v]) => <div className={'kpi ' + c} key={String(l)}><div className="kico"><Icon name={String(i)} size={26} /></div><div><small>{l}</small><b>{v}</b></div></div>)}</div>
+    {msg && <div className={'msg show ' + msg.k}>{msg.t}</div>}
+    <div className="tabs wide" role="tablist">{([['users', 'Users'], ['roles', 'Roles & Permissions'], ['log', 'Access Log']] as [Tab, string][]).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+
+    {tab === 'users' && <div className="card">
       <div className="toolbar">
-        <div className="field"><label htmlFor="ufR">Role</label><select id="ufR" value={fr} onChange={e => setFr(e.target.value)}><option value="">All roles</option>{(['OWNER', 'ADMIN', 'STAFF', 'VIEWER'] as const).map(r => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}</select></div>
+        <div className="field" style={{ flex: 1, minWidth: 180 }}><label htmlFor="ufQ">Search</label><input id="ufQ" placeholder="Name, mobile or email…" value={fq} onChange={e => setFq(e.target.value)} /></div>
+        <div className="field"><label htmlFor="ufR">Role</label><select id="ufR" value={fr} onChange={e => setFr(e.target.value)}><option value="">All roles</option>{roleNames.map(r => <option key={r}>{r}</option>)}</select></div>
         <div className="field"><label htmlFor="ufS">Status</label><select id="ufS" value={fs} onChange={e => setFs(e.target.value)}><option value="">All</option><option value="on">Active</option><option value="off">Switched off</option></select></div>
-        <div className="field" style={{ flex: 1, minWidth: 180 }}><label htmlFor="ufQ">Search</label><input id="ufQ" placeholder="Name or login ID…" value={fq} onChange={e => setFq(e.target.value)} /></div>
       </div>
-      <div className="tbl-wrap"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Last login</th><th>Status</th><th></th></tr></thead>
+      <div className="tbl-wrap"><table className="stack"><thead><tr><th>User</th><th>Role</th><th>Mobile</th><th>Email</th><th>Status</th><th>Last login</th><th>Actions</th></tr></thead>
         <tbody>{shown.map(u => (
-          <tr key={u.id}><td>{u.name}</td><td className="mono">{u.loginId}</td>
-            <td>{u.role === 'OWNER' ? <b>Owner</b> : <select value={u.role} onChange={e => call('/api/users?id=' + u.id, 'PATCH', { role: e.target.value }, 'Role changed.')}>{(['ADMIN', 'STAFF', 'VIEWER'] as const).map(r => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}</select>}</td>
-            <td className="sub">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('en-IN') : 'never'}</td>
-            <td>{u.active ? 'Active' : <span className="fail">Off</span>}</td>
-            <td>{u.role !== 'OWNER' && <><button className="btn btn-outline btn-sm" onClick={() => call('/api/users?id=' + u.id, 'PATCH', { active: !u.active }, u.active ? 'User switched off.' : 'User switched on.')}>{u.active ? 'Switch off' : 'Switch on'}</button> <button className="btn btn-outline btn-sm" onClick={() => { setReset(u); setPw(''); }}>Reset password</button></>}</td></tr>))}</tbody></table></div>
-      <h3>Add user</h3>
+          <tr key={u.id}><td data-l="User"><span className="av-mini">{initials(u.name)}</span> <b>{u.name}</b></td>
+            <td data-l="Role"><span className={'pill ' + (u.role === 'OWNER' ? 'green' : 'rose')}>{roleOf(u)}</span></td>
+            <td data-l="Mobile" className="mono">{u.loginId}</td><td data-l="Email">{u.email ?? '—'}</td>
+            <td data-l="Status">{u.active ? <span className="pill green">Active</span> : <span className="pill rose">Off</span>}</td>
+            <td data-l="Last login" className="sub">{when(u.lastLoginAt)}</td>
+            <td data-l="">{u.role !== 'OWNER' && <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+              <button className="iconbtn" title="Edit role / email" aria-label="Edit" onClick={() => setEdit(u)}><Icon name="edit" size={16} /></button>
+              <button className="iconbtn" title={u.active ? 'Lock (switch off)' : 'Unlock (switch on)'} aria-label="Lock or unlock" onClick={() => call('/api/users?id=' + u.id, 'PATCH', { active: !u.active }, u.active ? 'User switched off.' : 'User switched on.')}><Icon name="lock" size={16} /></button>
+              <button className="iconbtn" title="Reset password" aria-label="Reset password" onClick={() => { setReset(u); setPw(''); }}><Icon name="key" size={16} /></button></div>}</td></tr>))}
+          {!shown.length && <tr className="empty-row"><td colSpan={7}>No users.</td></tr>}</tbody></table></div>
+      <p className="sub">A user cannot be deleted because every action they did stays in the Activity Log; switch them off (lock) instead.</p>
+    </div>}
+
+    {tab === 'roles' && <div className="card">
+      <div className="fields">
+        <div className="field"><label htmlFor="rSel">Select Role</label><select id="rSel" value={selRole} onChange={e => setSelRole(e.target.value)}>
+          <option value="ADMIN">Admin (built-in)</option><option value="STAFF">Staff (built-in)</option><option value="VIEWER">Viewer (built-in)</option>{roles.map(r => <option key={r.name} value={r.name}>{r.name}</option>)}</select></div>
+        <div className="field"><label htmlFor="rNew">Add Role</label><div className="row" style={{ flexWrap: 'nowrap', gap: 6 }}><input id="rNew" list="rSug" maxLength={30} placeholder="e.g. Purchase" value={newName} onChange={e => setNewName(e.target.value)} />
+          <datalist id="rSug">{SUGGEST.filter(s => !roles.some(r => r.name === s)).map(s => <option key={s} value={s} />)}</datalist>
+          <button className="btn btn-soft" onClick={async () => { if (await call('/api/roles', 'POST', { name: newName, perms: ['record.read', 'stock.read'] }, 'Role added. Tick its permissions and press Save Permissions.')) { setSelRole(newName.trim()); setNewName(''); } }}><Icon name="plus" size={15} /> Add</button></div></div>
+      </div>
+      <h3 style={{ marginTop: 14 }}>Module Permissions</h3>
+      {ro && <p className="sub">Built-in role – fixed. Admin: everything except users. Staff: generate, stock, print, delete codes. Viewer: only look. Add a new role to choose your own permissions.</p>}
+      <div className="permgrid">{PERM_GROUPS.map(g => <div className="permrow" key={g.module}><b>{g.module}</b><div className="row" style={{ gap: 14 }}>
+        {g.items.map(i => <label className="chk" key={i.key}><input type="checkbox" disabled={ro} checked={shownPerms.includes(i.key)} onChange={() => toggle(i.key)} /> {i.label}</label>)}</div></div>)}
+        <div className="permrow"><b>Users &amp; Roles</b><span className="sub">Owner only – cannot be given to any other role.</span></div></div>
+      {custom && <div className="row" style={{ marginTop: 14, gap: 8 }}>
+        <button className="btn btn-rose" onClick={() => call('/api/roles', 'POST', { name: custom.name, perms: draft }, 'Permissions saved.')}><Icon name="check" size={16} /> Save Permissions</button>
+        <button className="btn btn-soft" disabled={custom.users > 0} title={custom.users ? 'Users still have this role' : ''} onClick={async () => { if (confirm(`Delete role "${custom.name}"?`) && await call('/api/roles?name=' + encodeURIComponent(custom.name), 'DELETE', undefined, 'Role deleted.')) setSelRole('ADMIN'); }}><Icon name="trash" size={16} /> Delete Role</button>
+        <span className="sub">{custom.users} user(s) have this role.</span></div>}
+    </div>}
+
+    {tab === 'log' && <div className="card"><h2>Access Log</h2><p className="sub">Sign-ins and wrong-password tries (latest 500).</p>
+      <div className="tbl-wrap"><table className="stack"><thead><tr><th>Date &amp; Time</th><th>User</th><th>Event</th><th>IP Address</th><th>Device / Browser</th></tr></thead>
+        <tbody>{logs.map(l => <tr key={l.id}><td data-l="When">{when(l.createdAt)}</td><td data-l="User">{l.user === '—' ? (() => { try { return JSON.parse(l.detail ?? '{}').loginId ?? '—'; } catch { return '—'; } })() : l.user}</td><td data-l="Event"><span className={'pill ' + (l.action === 'login.ok' ? 'green' : 'rose')}>{LOGIN_LABEL[l.action] ?? l.action}</span></td><td data-l="IP" className="mono">{l.ip ?? '—'}</td><td data-l="Device">{l.device ?? '—'}</td></tr>)}
+          {!logs.length && <tr className="empty-row"><td colSpan={5}>No sign-ins recorded.</td></tr>}</tbody></table></div></div>}
+
+    {addOpen && <Modal title="Add User" buttons={[{ text: 'Cancel', onClick: () => setAddOpen(false) }, { text: 'Add user', cls: 'btn-primary', onClick: add }]}>
       <div className="fields">
         <div className="field"><label htmlFor="uName">Name</label><input id="uName" maxLength={60} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></div>
-        <div className="field"><label htmlFor="uLogin">Login ID (mobile number)</label><input id="uLogin" inputMode="numeric" maxLength={32} value={f.loginId} onChange={e => setF({ ...f, loginId: e.target.value })} /></div>
-        <div className="field"><label htmlFor="uRole">Role</label><select id="uRole" value={f.role} onChange={e => setF({ ...f, role: e.target.value })}><option value="ADMIN">Admin</option><option value="STAFF">Staff</option><option value="VIEWER">Viewer</option></select></div>
+        <div className="field"><label htmlFor="uLogin">Mobile (login ID)</label><input id="uLogin" inputMode="numeric" maxLength={32} value={f.loginId} onChange={e => setF({ ...f, loginId: e.target.value })} /></div>
+        <div className="field"><label htmlFor="uEmail">Email (optional)</label><input id="uEmail" type="email" maxLength={120} value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></div>
+        <div className="field"><label htmlFor="uRole">Role</label><select id="uRole" value={f.role} onChange={e => setF({ ...f, role: e.target.value })}><option value="ADMIN">Admin</option><option value="STAFF">Staff</option><option value="VIEWER">Viewer</option>{roles.map(r => <option key={r.name}>{r.name}</option>)}</select></div>
         <div className="field"><label htmlFor="uPass">Password <small>(8+ characters)</small></label><input id="uPass" type="text" autoComplete="off" maxLength={100} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></div>
-      </div>
-      <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={add}>Add user</button>
-      {msg && <div className={'msg show ' + msg.k}>{msg.t}</div>}
-      {reset && <Modal title={'Reset password – ' + reset.name} buttons={[{ text: 'Cancel', onClick: () => setReset(null) }, { text: 'Set password', cls: 'btn-primary', onClick: async () => { if (await call('/api/users?id=' + reset.id, 'PATCH', { password: pw }, 'Password changed.')) setReset(null); } }]}>
-        <input type="text" autoComplete="off" placeholder="New password (8+ characters)" value={pw} onChange={e => setPw(e.target.value)} style={{ width: '100%' }} /></Modal>}
-    </div></>
-  );
+      </div></Modal>}
+    {edit && <EditUser u={edit} roles={roles} onClose={() => setEdit(null)} onSave={async b => { if (await call('/api/users?id=' + edit.id, 'PATCH', b, 'User updated.')) setEdit(null); }} />}
+    {reset && <Modal title={'Reset password – ' + reset.name} buttons={[{ text: 'Cancel', onClick: () => setReset(null) }, { text: 'Set password', cls: 'btn-primary', onClick: async () => { if (await call('/api/users?id=' + reset.id, 'PATCH', { password: pw }, 'Password changed.')) setReset(null); } }]}>
+      <input type="text" autoComplete="off" placeholder="New password (8+ characters)" value={pw} onChange={e => setPw(e.target.value)} style={{ width: '100%' }} /></Modal>}
+  </>);
+}
+
+function EditUser({ u, roles, onClose, onSave }: { u: U; roles: CR[]; onClose: () => void; onSave: (b: { name: string; role: string; email: string }) => void }) {
+  const [name, setName] = useState(u.name); const [role, setRole] = useState(u.customRole ?? u.role); const [email, setEmail] = useState(u.email ?? '');
+  return <Modal title={'Edit – ' + u.name} buttons={[{ text: 'Cancel', onClick: onClose }, { text: 'Save', cls: 'btn-primary', onClick: () => onSave({ name, role, email }) }]}>
+    <div className="fields"><div className="field"><label htmlFor="eName">Name</label><input id="eName" maxLength={60} value={name} onChange={e => setName(e.target.value)} /></div>
+      <div className="field"><label htmlFor="eRole">Role</label><select id="eRole" value={role} onChange={e => setRole(e.target.value)}><option value="ADMIN">Admin</option><option value="STAFF">Staff</option><option value="VIEWER">Viewer</option>{roles.map(r => <option key={r.name}>{r.name}</option>)}</select></div>
+      <div className="field"><label htmlFor="eMail">Email</label><input id="eMail" type="email" maxLength={120} value={email} onChange={e => setEmail(e.target.value)} /></div></div></Modal>;
 }

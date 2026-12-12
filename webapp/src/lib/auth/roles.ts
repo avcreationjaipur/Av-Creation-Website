@@ -9,3 +9,16 @@ export const PERMISSIONS: Record<Role, Permission[]> = {
   VIEWER: ['record.read', 'stock.read'],
 };
 export const can = (role: Role, p: Permission): boolean => PERMISSIONS[role].includes(p);
+
+/** Permission check for a signed-in user: a custom role narrows the base role to its own list. */
+export const canS = (s: { role: Role; perms?: Permission[] | null }, p: Permission): boolean => (s.perms ? s.perms.includes(p) && can(s.role, p) : can(s.role, p));
+export const ALL_PERMISSIONS = ALL;
+/** Module-wise view of the permissions (what the Roles screen shows). */
+export const PERM_GROUPS: { module: string; items: { key: Permission; label: string }[] }[] = [
+  { module: 'Barcodes (Generate, Bulk, Saved Codes, Decode)', items: [{ key: 'record.read', label: 'View' }, { key: 'record.create', label: 'Create / Print' }, { key: 'record.delete', label: 'Delete' }] },
+  { module: 'Stock (Stock In/Out, Current Stock, Reports)', items: [{ key: 'stock.read', label: 'View' }, { key: 'stock.write', label: 'Stock In / Out' }] },
+  { module: 'Item Master, Category & Design', items: [{ key: 'item.manage', label: 'Manage' }] },
+  { module: 'Settings, Label Designer, Activity Logs', items: [{ key: 'settings.write', label: 'Manage' }] },
+  { module: 'Export', items: [{ key: 'export.read', label: 'Export data' }] },
+];
+export const baseFor = (perms: Permission[]): Role => perms.some(p => p === 'item.manage' || p === 'settings.write' || p === 'export.read') ? 'ADMIN' : perms.some(p => p === 'record.create' || p === 'record.delete' || p === 'stock.write') ? 'STAFF' : 'VIEWER';

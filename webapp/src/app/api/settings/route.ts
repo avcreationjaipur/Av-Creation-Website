@@ -2,7 +2,7 @@ import { db } from '@/lib/db/prisma';
 import { requirePermission } from '@/lib/auth/session';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
-import { can } from '@/lib/auth/roles';
+import { canS } from '@/lib/auth/roles';
 import { pinConfig, setPinOptions, rateRoles, setRateRoles, RATE_ROLE_CHOICES, scanOnlyRoles, lastRateOnlyRoles, setRoleList } from '@/lib/auth/pin';
 import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, presetPageW, QR_SIZES, validTemplate, type Preset, type Template } from '@/lib/core/label';
 
@@ -44,12 +44,12 @@ export const PUT = route(async (req: Request) => {
     set.defaultPreset = b.defaultPreset;
   }
   if ('rateRoles' in b) {
-    if (!can(s.role, 'user.manage')) return Response.json({ error: 'Only the Owner can change who sees rates.' }, { status: 403 });
+    if (!canS(s, 'user.manage')) return Response.json({ error: 'Only the Owner can change who sees rates.' }, { status: 403 });
     const r = b.rateRoles; if (!Array.isArray(r) || !r.every(x => (RATE_ROLE_CHOICES as readonly string[]).includes(x as string))) return Response.json({ error: 'Invalid roles.' }, { status: 422 });
     await setRateRoles(r as string[]); await audit(s.uid, 'rates.roles', { roles: r });
   }
   for (const k of ['scanOnlyRoles', 'lastRateOnlyRoles'] as const) if (k in b) {
-    if (!can(s.role, 'user.manage')) return Response.json({ error: 'Only the Owner can change role access.' }, { status: 403 });
+    if (!canS(s, 'user.manage')) return Response.json({ error: 'Only the Owner can change role access.' }, { status: 403 });
     const r = b[k]; if (!Array.isArray(r) || !r.every(x => (RATE_ROLE_CHOICES as readonly string[]).includes(x as string))) return Response.json({ error: 'Invalid roles.' }, { status: 422 });
     await setRoleList(k, r as string[]); await audit(s.uid, 'roles.' + k, { roles: r });
   }

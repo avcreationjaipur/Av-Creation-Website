@@ -1,5 +1,5 @@
 import { db } from '@/lib/db/prisma';
-import { can } from '@/lib/auth/roles';
+import { canS } from '@/lib/auth/roles';
 import { requirePermission } from '@/lib/auth/session';
 import { planBulk, type BulkInput, type ExistingRec } from '@/lib/core/bulk';
 import { route } from '@/lib/api';
@@ -12,7 +12,7 @@ export const POST = route(async (req: Request) => {
   const s = await requirePermission('record.create');
   const b = await req.json().catch(() => null) as Body | null;
   if (!b || typeof b !== 'object') return Response.json({ errors: ['Invalid input'] }, { status: 400 });
-  if (b.action === 'save' && b.stock && !can(s.role, 'stock.write')) return Response.json({ errors: ['You are not allowed to add stock.'] }, { status: 403 });
+  if (b.action === 'save' && b.stock && !canS(s, 'stock.write')) return Response.json({ errors: ['You are not allowed to add stock.'] }, { status: 403 });
 
   const item = await db.item.findUnique({ where: { code: String(b.itemCode ?? '').toUpperCase() } });
   if (!item) return Response.json({ errors: ['Please choose an item name.'] }, { status: 422 });

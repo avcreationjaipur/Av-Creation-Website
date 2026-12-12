@@ -27,6 +27,8 @@ model User {
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
   lastLoginAt  DateTime?
+  email        String?
+  customRole   String?                      // name of a CustomRole (permissions narrow the base role)
   audits       AuditLog[]
 }
 
@@ -136,5 +138,12 @@ model Location {                            // stock locations / stores
   code      String   @default("")
   active    Boolean  @default(true)
   isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model CustomRole {                          // extra roles (Purchase, Stock, Barcode ...) with module-wise permissions
+  name      String   @id
+  baseRole  Role                            // ADMIN / STAFF / VIEWER – decides the screens that exist for it
+  perms     String   @db.Text               // JSON array of permission keys (never user.manage)
   createdAt DateTime @default(now())
 }
