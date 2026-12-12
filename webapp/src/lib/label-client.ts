@@ -24,6 +24,7 @@ export function printLabels(entries: { rec: LabelRec; copies: number }[], s: Lab
   const style = document.getElementById('printPageStyle'), area = document.getElementById('printArea');
   if (!style || !area) return 0;
   style.textContent = sheet.pageCss; area.innerHTML = sheet.html;
+  fetch('/api/records/printed', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ codes: entries.map(e => e.rec.code) }) }).catch(() => {}); // print count (best effort)
   setTimeout(() => {
     let opened = false; const mark = () => { opened = true; };
     window.addEventListener('beforeprint', mark);

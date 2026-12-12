@@ -5,10 +5,9 @@ import { Icon } from '@/components/icons';
 import { downloadCsv } from '@/lib/csv';
 import { printReport } from '@/lib/report-print';
 import { formatINR } from '@/lib/core/helpers';
-import { LOW_STOCK } from '@/lib/core/lowstock';
 import { printLabels, useLabelSettings } from '@/lib/label-client';
 
-interface Row { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; hasPhoto: boolean; rate: number | null; mrp: number | null; in: number; out: number; stock: number }
+interface Row { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; minStock: number; hasPhoto: boolean; rate: number | null; mrp: number | null; in: number; out: number; stock: number }
 type Status = 'all' | 'in' | 'low' | 'out';
 const PER = 10;
 
@@ -21,7 +20,7 @@ export function CurrentStockView({ canWrite, initialStatus }: { canWrite: boolea
 
   const kpi = useMemo(() => {
     let pieces = 0, mrpV = 0, rateV = 0, low = 0;
-    for (const r of rows) { pieces += r.stock; mrpV += r.stock * (r.mrp ?? 0); rateV += r.stock * (r.rate ?? 0); if (r.stock > 0 && r.stock <= LOW_STOCK) low++; }
+    for (const r of rows) { pieces += r.stock; mrpV += r.stock * (r.mrp ?? 0); rateV += r.stock * (r.rate ?? 0); if (r.stock > 0 && r.stock <= r.minStock) low++; }
     return { pieces, mrpV, rateV, low };
   }, [rows]);
   const designs = useMemo(() => [...new Set(rows.map(r => r.design).filter((d): d is string => !!d))].sort(), [rows]);
@@ -29,7 +28,7 @@ export function CurrentStockView({ canWrite, initialStatus }: { canWrite: boolea
   const shown = useMemo(() => {
     const Q = q.trim().toUpperCase();
     return rows.filter(r => (!design || r.design === design) && (!item || r.itemCode === item)
-      && (status === 'all' || (status === 'in' && r.stock > 0) || (status === 'low' && r.stock > 0 && r.stock <= LOW_STOCK) || (status === 'out' && r.stock <= 0))
+      && (status === 'all' || (status === 'in' && r.stock > 0) || (status === 'low' && r.stock > 0 && r.stock <= r.minStock) || (status === 'out' && r.stock <= 0))
       && (!Q || r.code.includes(Q) || r.itemName.toUpperCase().includes(Q) || r.serial.includes(Q)));
   }, [rows, design, item, status, q]);
   useEffect(() => setPage(1), [design, item, status, q]);
@@ -54,7 +53,7 @@ export function CurrentStockView({ canWrite, initialStatus }: { canWrite: boolea
         <div className="toolbar">
           <div className="field"><label htmlFor="csItem">Item</label><select id="csItem" value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{items.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>
           <div className="field"><label htmlFor="csDesign">Design / Type</label><select id="csDesign" value={design} onChange={e => setDesign(e.target.value)}><option value="">All designs</option>{designs.map(d => <option key={d}>{d}</option>)}</select></div>
-          <div className="field"><label htmlFor="csStatus">Stock status</label><select id="csStatus" value={status} onChange={e => setStatus(e.target.value as Status)}><option value="all">All items</option><option value="in">In stock</option><option value="low">Low stock (1–{LOW_STOCK})</option><option value="out">Out of stock</option></select></div>
+          <div className="field"><label htmlFor="csStatus">Stock status</label><select id="csStatus" value={status} onChange={e => setStatus(e.target.value as Status)}><option value="all">All items</option><option value="in">In stock</option><option value="low">Low stock (at or below minimum)</option><option value="out">Out of stock</option></select></div>
           <div className="field" style={{ flex: 1, minWidth: 200 }}><label htmlFor="csQ">Search</label><input id="csQ" placeholder="Search by code, item or serial…" value={q} onChange={e => setQ(e.target.value)} /></div>
           <button className="btn btn-ghost" onClick={() => { setDesign(''); setItem(''); setStatus('all'); setQ(''); }}>Reset</button>
           <button className="btn btn-rose" onClick={() => downloadCsv('av-current-stock.csv', head, body())}>Export CSV</button>
@@ -67,7 +66,7 @@ export function CurrentStockView({ canWrite, initialStatus }: { canWrite: boolea
               <td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td>
               <td className="mono" data-l="Code">{r.code}</td><td data-l="Item">{r.itemName}</td><td data-l="Design">{r.design ?? '—'}</td>
               <td className="num" data-l="MRP">{r.mrp ? formatINR(r.mrp) : '—'}</td>{ratesShown && <td className="num" data-l="Last Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td>}
-              <td className="num" data-l="Stock"><span className={'stockbadge' + (r.stock <= 0 ? ' zero' : r.stock <= LOW_STOCK ? ' low' : '')}>{r.stock}</span></td>
+              <td className="num" data-l="Stock"><span className={'stockbadge' + (r.stock <= 0 ? ' zero' : r.stock <= r.minStock ? ' low' : '')}>{r.stock}</span></td>
               <td data-l="Actions"><div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                 <Link className="iconbtn" title="View details" href={'/decode?code=' + r.code}><Icon name="decode" size={16} /></Link>
                 {canWrite && <Link className="iconbtn" title="Stock in / out" href={'/stock?code=' + r.code}><Icon name="stock" size={16} /></Link>}

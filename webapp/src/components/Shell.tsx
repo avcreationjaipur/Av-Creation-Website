@@ -15,6 +15,7 @@ const PAGES = [
   { href: '/stock', ico: 'stock', title: 'Stock In / Out', head: 'Stock In / Out', sub: 'Add stock (In) or remove stock (Out) by scanning or typing the barcode.', sec: '' },
   { href: '/current-stock', ico: 'stock', title: 'Current Stock', head: 'Current Stock / Inventory', sub: 'View item-wise stock and value. Search, filter and export easily.', sec: '' },
   { href: '/items', ico: 'items', title: 'Item Master', head: 'Item Master', sub: 'The item names and their 3-letter codes.', sec: '' },
+  { href: '/categories', ico: 'bulk', title: 'Category & Design', head: 'Category & Design Management', sub: 'Manage categories (item names) and design / type names.', sec: '' },
   { href: '/labels', ico: 'labels', title: 'Label Settings', head: 'Label & Barcode Settings', sub: 'Label size, lines, barcode and QR options for printing.', sec: '' },
   { href: '/records', ico: 'records', title: 'Saved Codes', head: 'Saved Codes & Barcode History', sub: 'View, search and manage all generated barcodes with print and export options.', sec: '' },
   { href: '/rate-chart', ico: 'chart', title: 'BLACKSMITH Rate Chart', head: 'BLACKSMITH Rate Chart', sub: 'The secret rate letters (PIN protected).', sec: '', pin: true },

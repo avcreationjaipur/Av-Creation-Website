@@ -13,7 +13,6 @@ export const dynamic = 'force-dynamic';
 const IST = 5.5 * 3600 * 1000, DAY = 86400000;
 const dayKey = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
 const startOfTodayIST = () => { const n = Date.now() + IST; return new Date(n - (n % DAY) - IST); };
-const LOW = 2; // "low stock" = 1 or 2 pieces left
 const when = (d: Date) => d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
 const ACTS: Record<string, [string, string]> = { 'record.create': ['Barcode Generated', 'pink'], 'bulk.save': ['Bulk Generated', 'pink'], 'stock.in': ['Stock In', 'green'], 'stock.out': ['Stock Out', 'pink'], 'stock.reverse': ['Stock Reversed', 'green'] };
 
@@ -21,16 +20,18 @@ export default async function Dashboard() {
   const s = await getSession(); if (!s) redirect('/login'); if (s.scanOnly) redirect('/decode');
   const showRates = await ratesVisible(s);
   const today = startOfTodayIST(); const monthStart = new Date(Date.UTC(new Date(Date.now() + IST).getUTCFullYear(), new Date(Date.now() + IST).getUTCMonth(), 1) - IST);
-  const [recs, moves, itemNames, logs, users] = await Promise.all([
-    db.itemRecord.findMany({ select: { code: true, itemName: true, rate: true, createdAt: true } }),
+  const [recs, moves, itemNames, logs, users, itemRows] = await Promise.all([
+    db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, rate: true, createdAt: true } }),
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true } }),
     db.item.count({ where: { active: true } }),
     db.auditLog.findMany({ where: { action: { in: Object.keys(ACTS) } }, orderBy: { createdAt: 'desc' }, take: 6 }),
     db.user.findMany({ select: { id: true, name: true } }),
+    db.item.findMany({ select: { code: true, minStock: true } }),
   ]);
+  const minOf = new Map(itemRows.map(i => [i.code, i.minStock]));
   const t = stockTotals(moves); const nameOf = new Map(recs.map(r => [r.code, r.itemName]));
   let pieces = 0, value = 0, low = 0;
-  for (const r of recs) { const n = stockOf(r.code, t); pieces += n; value += n * r.rate; if (n > 0 && n <= LOW) low++; }
+  for (const r of recs) { const n = stockOf(r.code, t); pieces += n; value += n * r.rate; if (n > 0 && n <= (minOf.get(r.itemCode) ?? 2)) low++; }
   const codesToday = recs.filter(r => r.createdAt >= today).length;
   const codesYest = recs.filter(r => r.createdAt >= new Date(today.getTime() - DAY) && r.createdAt < today).length;
   const delta = codesYest ? Math.round(((codesToday - codesYest) / codesYest) * 100) : null;
@@ -50,7 +51,7 @@ export default async function Dashboard() {
     { k: 'p', ico: 'stock', l: 'Total Pieces', v: pieces.toLocaleString('en-IN'), sub: 'in stock now' },
     { k: 'g', ico: 'rupee', l: 'Stock Value', v: showRates ? formatINR(value) : '₹ •••', sub: showRates ? 'at last rate' : 'rates hidden' },
     { k: 'p', ico: 'print', l: 'Today Barcodes', v: String(codesToday), sub: delta === null ? 'created today' : `${delta >= 0 ? '↑' : '↓'} ${Math.abs(delta)}% vs yesterday` },
-    { k: 'g', ico: 'alert', l: 'Low Stock Alert', v: String(low), sub: `${LOW} or fewer pieces left` },
+    { k: 'g', ico: 'alert', l: 'Low Stock Alert', v: String(low), sub: 'at or below item minimum' },
   ];
   return (
     <Shell name={s.name} role={s.role}>

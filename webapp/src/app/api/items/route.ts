@@ -4,12 +4,15 @@ import { requirePermission } from '@/lib/auth/session';
 import { DEFAULT_ITEMS } from '@/lib/core/coding';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
+import { stockTotals, stockOf } from '@/lib/core/helpers';
 
 export const GET = route(async () => {
   await requirePermission('record.read');
-  const [items, recs] = await Promise.all([db.item.findMany({ orderBy: { name: 'asc' } }), db.itemRecord.groupBy({ by: ['itemCode'], _count: { _all: true } })]);
+  const [items, recs, all, moves] = await Promise.all([db.item.findMany({ orderBy: { name: 'asc' } }), db.itemRecord.groupBy({ by: ['itemCode'], _count: { _all: true } }), db.itemRecord.findMany({ select: { code: true, itemCode: true } }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
   const n = new Map(recs.map(r => [r.itemCode, r._count._all]));
-  return Response.json(items.map(i => ({ code: i.code, name: i.name, saved: n.get(i.code) ?? 0 })));
+  const t = stockTotals(moves); const pcs = new Map<string, number>();
+  for (const r of all) pcs.set(r.itemCode, (pcs.get(r.itemCode) ?? 0) + stockOf(r.code, t));
+  return Response.json(items.map(i => ({ code: i.code, name: i.name, saved: n.get(i.code) ?? 0, pieces: pcs.get(i.code) ?? 0, minStock: i.minStock })));
 });
 
 const Body = z.object({ name: z.string().trim().max(30), code: z.string().trim() });
@@ -45,5 +48,26 @@ export const DELETE = route(async (req: Request) => {
   const r = await db.item.deleteMany({ where: { code } });
   if (!r.count) return Response.json({ error: 'Unknown item' }, { status: 404 });
   await audit(s.uid, 'item.delete', { code });
+  return Response.json({ ok: true });
+});
+
+const Patch = z.object({ code: z.string(), name: z.string().trim().max(30).optional(), minStock: z.coerce.number().int().min(0).max(100000).optional() });
+/** Change an item's name (its 3-letter code never changes, so barcodes stay valid) or its low-stock level. */
+export const PATCH = route(async (req: Request) => {
+  const s = await requirePermission('item.manage');
+  const b = Patch.safeParse(await req.json().catch(() => null));
+  if (!b.success) return Response.json({ error: 'Invalid input' }, { status: 400 });
+  const it = await db.item.findUnique({ where: { code: b.data.code.toUpperCase() } });
+  if (!it) return Response.json({ error: 'Unknown item' }, { status: 404 });
+  const data: { name?: string; minStock?: number } = {};
+  if (b.data.name !== undefined) {
+    const name = b.data.name; if (!name) return Response.json({ error: 'Item name cannot be empty.' }, { status: 422 });
+    const all = await db.item.findMany({ select: { code: true, name: true } });
+    if (all.some(i => i.code !== it.code && i.name.toLowerCase() === name.toLowerCase())) return Response.json({ error: `"${name}" already exists.` }, { status: 422 });
+    data.name = name;
+  }
+  if (b.data.minStock !== undefined) data.minStock = b.data.minStock;
+  await db.$transaction([db.item.update({ where: { code: it.code }, data }), ...(data.name ? [db.itemRecord.updateMany({ where: { itemCode: it.code }, data: { itemName: data.name } })] : [])]);
+  await audit(s.uid, 'item.update', { code: it.code, ...data });
   return Response.json({ ok: true });
 });

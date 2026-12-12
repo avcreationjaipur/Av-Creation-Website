@@ -22,7 +22,7 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS \`Design\` (name VARCHAR(191) NOT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (name)) ${T}`,
 ];
 // Additive column changes (a duplicate-column error just means it already exists).
-const ADD_COLS = ['ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN design VARCHAR(191) NULL'];
+const ADD_COLS = ['ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN design VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN printCount INT NOT NULL DEFAULT 0', 'ALTER TABLE `Item` ADD COLUMN minStock INT NOT NULL DEFAULT 2'];
 
 // Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.
 const DROP_FKS = ['ALTER TABLE `StockMove` DROP FOREIGN KEY StockMove_code_fkey', 'ALTER TABLE `ItemRecord` DROP FOREIGN KEY ItemRecord_itemCode_fkey'];

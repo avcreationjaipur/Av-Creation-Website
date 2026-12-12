@@ -9,6 +9,7 @@ import { audit } from '@/lib/audit';
 export const GET = route(async () => {
   const sess = await requirePermission('stock.read');
   const show = await ratesVisible(sess);
+  const minOf = new Map((await db.item.findMany({ select: { code: true, minStock: true } })).map(i => [i.code, i.minStock]));
   const photoCodes = new Set((await db.itemPhoto.findMany({ select: { code: true } })).map(p => p.code));
   const [moves, recs, recent] = await Promise.all([
     db.stockMove.findMany({ select: { code: true, type: true, qty: true } }),
@@ -19,7 +20,7 @@ export const GET = route(async () => {
   const done = await db.stockMove.findMany({ where: { reverses: { in: recent.map(m => m.id) } }, select: { reverses: true } });
   const reversed = new Set(done.map(d => d.reverses));
   return Response.json({
-    rows: recs.map(r => ({ ...r, hasPhoto: photoCodes.has(r.code), rate: show ? r.rate : null, mrp: r.mrp === null ? null : Number(r.mrp), in: t.get(r.code)?.in ?? 0, out: t.get(r.code)?.out ?? 0, stock: stockOf(r.code, t) })),
+    rows: recs.map(r => ({ ...r, minStock: minOf.get(r.itemCode) ?? 2, hasPhoto: photoCodes.has(r.code), rate: show ? r.rate : null, mrp: r.mrp === null ? null : Number(r.mrp), in: t.get(r.code)?.in ?? 0, out: t.get(r.code)?.out ?? 0, stock: stockOf(r.code, t) })),
     moves: recent.map(m => ({ ...m, reversed: reversed.has(m.id) })),
   });
 });

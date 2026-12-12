@@ -1,93 +1,119 @@
 'use client';
+import Link from 'next/link';
 import { printReport } from '@/lib/report-print';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MONTH_NAMES } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 import { Modal } from '@/components/Modal';
+import { Icon } from '@/components/icons';
+import { downloadCsv } from '@/lib/csv';
 import { printLabels, useLabelSettings } from '@/lib/label-client';
 
-interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; hasPhoto?: boolean; rate: number | null; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
-const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; printCount: number; hasPhoto?: boolean; rate: number | null; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
+const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+const PER = 10;
 
 export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelete: boolean }) {
   const [recs, setRecs] = useState<Rec[]>([]); const [loaded, setLoaded] = useState(false);
-  const [q, setQ] = useState(''); const [f, setF] = useState(''); const [limit, setLimit] = useState(50);
-  const [dlg, setDlg] = useState<{ kind: 'mrp' | 'del'; rec: Rec } | null>(null);
+  const [q, setQ] = useState(''); const [item, setItem] = useState(''); const [design, setDesign] = useState(''); const [status, setStatus] = useState(''); const [from, setFrom] = useState(''); const [to, setTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [dlg, setDlg] = useState<{ kind: 'mrp' | 'del' | 'delmany'; rec?: Rec } | null>(null);
   const [mrpIn, setMrpIn] = useState(''); const [toast, setToast] = useState('');
   const [sel, setSel] = useState<Set<string>>(new Set()); const [copies, setCopies] = useState('1'); const [ls] = useLabelSettings();
   const load = useCallback(async () => { const r = await fetch('/api/records'); if (r.ok) setRecs(await r.json()); setLoaded(true); }, []);
   useEffect(() => { load(); }, [load]);
-  const say = (t: string) => { setToast(t); setTimeout(() => setToast(''), 2500); };
+  const say = (t: string) => { setToast(t); setTimeout(() => setToast(''), 3000); };
+  const ratesShown = recs.some(r => r.rate !== null) || !recs.length;
 
   const items = useMemo(() => [...new Map(recs.map(r => [r.itemCode, r.itemName] as [string, string])).entries()], [recs]);
+  const designs = useMemo(() => [...new Set(recs.map(r => r.design).filter((d): d is string => !!d))].sort(), [recs]);
+  const kpi = useMemo(() => {
+    const n = new Date(); const ms = new Date(n.getFullYear(), n.getMonth(), 1).getTime(), ys = new Date(n.getFullYear(), 0, 1).getTime();
+    let printed = 0, month = 0, year = 0;
+    for (const r of recs) { if (r.printCount > 0) printed++; const t = new Date(r.createdAt).getTime(); if (t >= ms) month++; if (t >= ys) year++; }
+    return { total: recs.length, printed, unprinted: recs.length - printed, month, year };
+  }, [recs]);
   const all = useMemo(() => {
-    const Q = q.trim().toUpperCase();
-    return recs.filter(r => (!f || r.itemCode === f) && (!Q || r.code.includes(Q) || r.itemName.toUpperCase().includes(Q) || r.serial.includes(Q)));
-  }, [recs, q, f]);
-  const rows = all.slice(0, limit);
+    const Q = q.trim().toUpperCase(); const f = from ? new Date(from + 'T00:00:00').getTime() : 0, t = to ? new Date(to + 'T23:59:59').getTime() : Infinity;
+    return recs.filter(r => { const c = new Date(r.createdAt).getTime();
+      return (!item || r.itemCode === item) && (!design || r.design === design) && (!status || (status === 'printed' ? r.printCount > 0 : r.printCount === 0)) && c >= f && c <= t
+        && (!Q || r.code.includes(Q) || r.itemName.toUpperCase().includes(Q) || r.serial.includes(Q)); });
+  }, [recs, q, item, design, status, from, to]);
+  useEffect(() => setPage(1), [q, item, design, status, from, to]);
+  const pages = Math.max(1, Math.ceil(all.length / PER)); const cur = Math.min(page, pages);
+  const rows = all.slice((cur - 1) * PER, cur * PER);
+  const pageNums = Array.from({ length: pages }, (_, i) => i + 1).filter(n => n === 1 || n === pages || Math.abs(n - cur) <= 2);
 
   const toggle = (c: string, on: boolean) => { const n = new Set(sel); if (on) n.add(c); else n.delete(c); setSel(n); };
-  const printRows = (list: Rec[]) => { if (!printLabels(list.map(r => ({ rec: r, copies: parseInt(copies, 10) || 1 })), ls)) say('Nothing to print'); };
+  const printRows = (list: Rec[]) => { if (!list.length) return; if (!printLabels(list.map(r => ({ rec: r, copies: parseInt(copies, 10) || 1 })), ls)) say('Nothing to print'); else setTimeout(load, 1500); };
   async function saveMrp() {
-    if (!dlg) return;
+    if (!dlg?.rec) return;
     const r = await fetch('/api/records?code=' + dlg.rec.code, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mrp: mrpIn }) });
     if (r.ok) { say(mrpIn.trim() === '' ? 'MRP removed' : 'MRP saved: ' + formatINR(mrpIn)); setDlg(null); load(); } else say((await r.json()).error);
   }
   async function del() {
     if (!dlg) return;
-    const r = await fetch('/api/records?code=' + dlg.rec.code, { method: 'DELETE' });
-    if (r.ok) { say('Deleted ' + dlg.rec.code); setDlg(null); load(); } else say((await r.json()).error);
+    const codes = dlg.kind === 'delmany' ? [...sel] : dlg.rec ? [dlg.rec.code] : []; const fails: string[] = []; let ok = 0;
+    for (const c of codes) { const r = await fetch('/api/records?code=' + c, { method: 'DELETE' }); if (r.ok) ok++; else fails.push(c + ': ' + ((await r.json().catch(() => ({}))).error ?? 'failed')); }
+    setDlg(null); setSel(new Set()); say(`Deleted ${ok}.` + (fails.length ? ` Not deleted (${fails.length}): ${fails[0]}` : '')); load();
   }
-  function printPdf() { printReport('Saved Codes', ['Code', 'Item', 'Month / Year', 'Serial', 'Rate', 'MRP', 'Stock'], all.map(r => [r.code, r.itemName, r.month + '/' + r.year, r.serial, r.rate == null ? '•••' : formatINR(r.rate), r.mrp ? formatINR(r.mrp) : '', r.stock]), 'AV Creation'); }
-  function exportCsv() {
-    const head = ['Code', 'Item code', 'Item', 'Month', 'Year', 'Serial', 'Rate code', 'Last rate', 'MRP', 'Stock', 'Created', 'Device'];
-    const lines = [head, ...all.map(r => [r.code, r.itemCode, r.itemName, r.month, r.year, r.serial, r.rateCode, r.rate ?? '', r.mrp ?? '', r.stock, r.createdAt, r.device ?? ''])];
-    const csv = lines.map(l => l.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'saved-codes.csv'; a.click(); URL.revokeObjectURL(a.href);
-  }
+  const head = ['Code', 'Item', 'Design', 'Month/Year', 'Serial', 'MRP', ...(ratesShown ? ['Last rate'] : []), 'Stock', 'Generated', 'Print count'];
+  const body = () => all.map(r => [r.code, r.itemName, r.design ?? '', r.month + '/20' + r.year, r.serial, r.mrp ?? '', ...(ratesShown ? [r.rate ?? ''] : []), r.stock, new Date(r.createdAt).toLocaleString('en-IN'), r.printCount]);
+  const cards = [{ k: 'g', ico: 'generate', l: 'Total Codes', v: kpi.total }, { k: 'p', ico: 'print', l: 'Printed', v: kpi.printed }, { k: 'g', ico: 'bulk', l: 'Unprinted', v: kpi.unprinted }, { k: 'p', ico: 'records', l: 'This Month', v: kpi.month }, { k: 'g', ico: 'records', l: 'This Year', v: kpi.year }];
+  const selected = recs.filter(r => sel.has(r.code));
   return (
-    <div className="card">
-      <h2>Saved Codes</h2>
-      <p className="sub">Every code you have generated. Search, reprint labels, check stock, change MRP or delete.</p>
-      <div className="row" style={{ marginBottom: 14 }}>
-        <input placeholder="Search code, item or serial" style={{ maxWidth: 280 }} value={q} onChange={e => { setQ(e.target.value); setLimit(50); }} />
-        <select style={{ maxWidth: 200 }} value={f} onChange={e => { setF(e.target.value); setLimit(50); }}><option value="">All items</option>{items.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
-        <div className="row" style={{ marginLeft: 'auto' }}>
-          <label htmlFor="rCopies" style={{ fontSize: 13, color: 'var(--muted)' }}>Copies</label>
-          <input id="rCopies" inputMode="numeric" maxLength={4} style={{ width: 70 }} value={copies} onChange={e => setCopies(e.target.value.replace(/\D/g, ''))} />
-          <button className="btn btn-primary btn-sm" disabled={!sel.size} onClick={() => printRows(recs.filter(r => sel.has(r.code)))}>Print selected ({sel.size})</button>
-          <button className="btn btn-outline btn-sm" onClick={printPdf}>Print / PDF</button>
-          <button className="btn btn-outline btn-sm" onClick={exportCsv}>Export CSV</button>
+    <>
+      <div className="kpis">{cards.map(c => <div className={'kpi ' + c.k} key={c.l}><div className="kico"><Icon name={c.ico} size={26} /></div><div><small>{c.l}</small><b>{c.v.toLocaleString('en-IN')}</b></div></div>)}</div>
+      <div className="card">
+        <div className="toolbar">
+          <div className="field"><label htmlFor="rFrom">From date</label><input id="rFrom" type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
+          <div className="field"><label htmlFor="rTo">To date</label><input id="rTo" type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+          <div className="field"><label htmlFor="rItem">Item</label><select id="rItem" value={item} onChange={e => setItem(e.target.value)}><option value="">All items</option>{items.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>
+          <div className="field"><label htmlFor="rDesign">Design / Type</label><select id="rDesign" value={design} onChange={e => setDesign(e.target.value)}><option value="">All designs</option>{designs.map(d => <option key={d}>{d}</option>)}</select></div>
+          <div className="field"><label htmlFor="rStatus">Status</label><select id="rStatus" value={status} onChange={e => setStatus(e.target.value)}><option value="">All status</option><option value="printed">Printed</option><option value="unprinted">Unprinted</option></select></div>
+          <div className="field" style={{ flex: 1, minWidth: 180 }}><label htmlFor="rQ">Search</label><input id="rQ" placeholder="Code, item or serial…" value={q} onChange={e => setQ(e.target.value)} /></div>
+          <button className="btn btn-ghost" onClick={() => { setQ(''); setItem(''); setDesign(''); setStatus(''); setFrom(''); setTo(''); }}>Reset</button>
         </div>
+        <div className="toolbar" style={{ marginTop: 0 }}><h2 style={{ marginRight: 'auto' }}>Barcode History ({all.length} records)</h2>
+          <div className="field" style={{ minWidth: 80, width: 80 }}><label htmlFor="rCopies">Copies</label><input id="rCopies" inputMode="numeric" maxLength={4} value={copies} onChange={e => setCopies(e.target.value.replace(/\D/g, ''))} /></div>
+          <button className="btn btn-outline" disabled={!sel.size} onClick={() => printRows(selected)}><Icon name="print" size={16} /> Reprint ({sel.size})</button>
+          <button className="btn btn-outline" onClick={() => downloadCsv('av-saved-codes.csv', head, body())}>Export CSV</button>
+          <button className="btn btn-outline" onClick={() => printReport('Saved Codes', head, body(), 'AV Creation')}>Export PDF</button>
+          {canDelete && <button className="btn btn-rose" disabled={!sel.size} onClick={() => setDlg({ kind: 'delmany' })}>Delete Selected</button>}
+        </div>
+        <div className="tbl-wrap"><table className="stack">
+          <thead><tr><th><input type="checkbox" aria-label="Select all on this page" checked={rows.length > 0 && rows.every(r => sel.has(r.code))} onChange={e => { const n = new Set(sel); rows.forEach(r => e.target.checked ? n.add(r.code) : n.delete(r.code)); setSel(n); }} /></th><th>#</th><th>Photo</th><th>Barcode / Item Code</th><th>Item Name</th><th>Design</th><th className="num">MRP (₹)</th>{ratesShown && <th className="num">Last Rate (₹)</th>}<th className="num">Qty</th><th>Generated On</th><th className="num">Prints</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>{rows.map((r, i) => (
+            <tr key={r.code}>
+              <td><input type="checkbox" aria-label={'Select ' + r.code} checked={sel.has(r.code)} onChange={e => toggle(r.code, e.target.checked)} /></td><td data-l="#">{(cur - 1) * PER + i + 1}</td>
+              <td data-l="Photo">{r.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + r.code} /> : <div className="nophoto">No photo</div>}</td>
+              <td className="mono" data-l="Code"><b>{r.code}</b></td><td data-l="Item">{r.itemName}</td><td data-l="Design">{r.design ?? '—'}</td>
+              <td className="num" data-l="MRP">{r.mrp ? formatINR(r.mrp) : '—'}</td>{ratesShown && <td className="num" data-l="Last Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td>}
+              <td className="num" data-l="Qty">{r.stock}</td><td data-l="Generated">{when(r.createdAt)}</td><td className="num" data-l="Prints">{r.printCount}</td>
+              <td data-l="Status"><span className={'pill ' + (r.printCount > 0 ? 'green' : 'pink')}>{r.printCount > 0 ? 'Printed' : 'Unprinted'}</span></td>
+              <td data-l="Actions"><div className="row" style={{ flexWrap: 'nowrap', gap: 6 }}>
+                <Link className="iconbtn" title="View details" href={'/decode?code=' + r.code}><Icon name="decode" size={16} /></Link>
+                <button className="iconbtn" title="Print label" onClick={() => printRows([r])}><Icon name="print" size={16} /></button>
+                {canEdit && <button className="iconbtn" title="Change MRP" onClick={() => { setMrpIn(r.mrp ? String(r.mrp) : ''); setDlg({ kind: 'mrp', rec: r }); }}><Icon name="rupee" size={16} /></button>}
+                {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => setDlg({ kind: 'del', rec: r })}><Icon name="alert" size={16} /></button>}
+              </div></td>
+            </tr>))}
+            {loaded && !rows.length && <tr className="empty-row"><td colSpan={13}>{recs.length ? 'Nothing matches.' : 'No saved codes yet. Generate one first.'}</td></tr>}
+          </tbody></table></div>
+        <div className="pager"><span>Showing {all.length ? (cur - 1) * PER + 1 : 0} to {Math.min(cur * PER, all.length)} of {all.length} records</span>
+          <div className="pg"><button disabled={cur <= 1} onClick={() => setPage(cur - 1)} aria-label="Previous page">«</button>
+            {pageNums.map((n, i) => <span key={n} style={{ display: 'contents' }}>{i > 0 && n - pageNums[i - 1] > 1 && <button disabled>…</button>}<button className={n === cur ? 'on' : ''} onClick={() => setPage(n)}>{n}</button></span>)}
+            <button disabled={cur >= pages} onClick={() => setPage(cur + 1)} aria-label="Next page">»</button></div></div>
       </div>
-      <div className="tbl-wrap"><table className="stack">
-        <thead><tr><th><input type="checkbox" aria-label="Select all" checked={rows.length > 0 && rows.every(r => sel.has(r.code))} onChange={e => { const n = new Set(sel); rows.forEach(r => e.target.checked ? n.add(r.code) : n.delete(r.code)); setSel(n); }} /></th><th>Code</th><th>Item</th><th>Month / Year</th><th>Serial</th><th>Rate</th><th>MRP</th><th className="num">Stock</th><th>Created</th><th></th></tr></thead>
-        <tbody>{rows.map(r => (
-          <tr key={r.code}>
-            <td><input type="checkbox" aria-label={'Select ' + r.code} checked={sel.has(r.code)} onChange={e => toggle(r.code, e.target.checked)} /></td>
-            <td className="mono" data-l="Code"><b>{r.code}</b>{r.hasPhoto && <a href={'/decode?code=' + r.code} title="Open photo"><img loading="lazy" src={'/api/photos?code=' + r.code} alt="" style={{ width: 34, height: 34, objectFit: 'cover', borderRadius: 6, marginLeft: 8, verticalAlign: 'middle', border: '1px solid #dbe6e0' }} /></a>}</td><td data-l="Item">{r.itemName}</td>
-            <td data-l="Month / Year">{(MONTH_NAMES[Number(r.month) - 1] ?? r.month).slice(0, 3)} 20{r.year}</td><td data-l="Serial">{r.serial}</td>
-            <td data-l="Rate">{r.rate == null ? '₹ •••' : formatINR(r.rate)}</td><td data-l="MRP">{r.mrp ? formatINR(r.mrp) : <span className="sub">—</span>}</td>
-            <td className="num" data-l="Stock">{r.stock}</td><td data-l="Created">{when(r.createdAt)}</td>
-            <td><div className="row" style={{ flexWrap: 'nowrap' }}>
-              <button className="btn btn-ghost btn-sm" onClick={() => printRows([r])}>Print</button>
-              {canEdit && <button className="btn btn-outline btn-sm" onClick={() => { setMrpIn(r.mrp ? String(r.mrp) : ''); setDlg({ kind: 'mrp', rec: r }); }}>MRP</button>}
-              {canDelete && <button className="del" title="Delete" onClick={() => setDlg({ kind: 'del', rec: r })}>×</button>}
-            </div></td>
-          </tr>))}
-          {loaded && !rows.length && <tr className="empty-row"><td colSpan={10}>{recs.length ? 'Nothing matches.' : 'No saved codes yet. Generate one first.'}</td></tr>}
-        </tbody></table></div>
-      {all.length > limit && <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}><button className="btn btn-ghost btn-sm" onClick={() => setLimit(limit + 50)}>Show more</button></div>}
-      {dlg?.kind === 'mrp' && (
+      {dlg?.kind === 'mrp' && dlg.rec && (
         <Modal title={'MRP for ' + dlg.rec.code} buttons={[{ text: 'Cancel', onClick: () => setDlg(null) }, { text: 'Save MRP', onClick: saveMrp, cls: 'btn-primary' }]}>
           <div className="rupee"><span>₹</span><input inputMode="decimal" maxLength={10} value={mrpIn} placeholder="e.g. 999" onChange={e => setMrpIn(e.target.value.replace(/[^\d.]/g, ''))} /></div>
           <p className="hint">Prints on the label only. Leave empty to remove the MRP.</p>
         </Modal>)}
-      {dlg?.kind === 'del' && (
-        <Modal title="Delete code?" buttons={[{ text: 'Cancel', onClick: () => setDlg(null) }, { text: 'Delete', onClick: del, cls: 'btn-danger' }]}>
-          Delete {dlg.rec.code}{dlg.rec.stock ? ` (it still has ${dlg.rec.stock} pieces in stock; its stock entries will stay in the log)` : ''}?
+      {dlg && dlg.kind !== 'mrp' && (
+        <Modal title={dlg.kind === 'delmany' ? `Delete ${sel.size} codes?` : 'Delete code?'} buttons={[{ text: 'Cancel', onClick: () => setDlg(null) }, { text: 'Delete', onClick: del, cls: 'btn-danger' }]}>
+          {dlg.kind === 'delmany' ? 'The selected codes will be deleted. Codes that already have stock history cannot be deleted and will be skipped. Deleted serial numbers are never reused.' : <>Delete {dlg.rec?.code}? A code with stock history cannot be deleted. Its serial number is never reused.</>}
         </Modal>)}
       {toast && <div className="toast show">{toast}</div>}
-    </div>
+    </>
   );
 }
