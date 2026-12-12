@@ -20,7 +20,9 @@ Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). 
 - Real printing on the TVS LP 46 Dlite (size, offsets, barcode scanning).
 - PIN lock flow (unlock, auto-lock, hide rates), login lockout.
 - Import of the old tool's backup into the new DB.
-- PWA install, PDF export, image/document upload (not built yet).
+- PDF export, image/document upload (not built yet).
+
+- PWA: icons, manifest and an install-only service worker were added (no offline mode); install on a phone not tested.
 
 ## Known differences from the old tool (intentional)
 - Item add/remove needs Owner/Admin.
