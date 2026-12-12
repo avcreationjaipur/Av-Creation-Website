@@ -3,7 +3,14 @@ import { NextRequest, NextResponse } from 'next/server';
 export function middleware(req: NextRequest) {
   const has = req.cookies.get('av_session');
   const p = req.nextUrl.pathname;
+  // CSRF: browser-sent writes to /api must come from this same site (cookie is also SameSite=Lax).
+  if (p.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    const origin = req.headers.get('origin');
+    const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0].trim();
+    if (origin) { let oh = ''; try { oh = new URL(origin).host; } catch { /* bad origin */ } if (oh !== host) return NextResponse.json({ error: 'Blocked: cross-site request' }, { status: 403 }); }
+    return NextResponse.next();
+  }
   if (!has && (p.startsWith('/dashboard') || p.startsWith('/generate') || p.startsWith('/decode') || p.startsWith('/stock') || p.startsWith('/bulk') || p.startsWith('/labels') || p.startsWith('/rate-chart') || p.startsWith('/tests') || p.startsWith('/rate-checks') || p.startsWith('/settings') || p.startsWith('/records') || p.startsWith('/items'))) return NextResponse.redirect(new URL('/login', req.url));
   return NextResponse.next();
 }
-export const config = { matcher: ['/dashboard/:path*', '/generate/:path*', '/decode/:path*', '/stock/:path*', '/bulk/:path*', '/labels/:path*', '/rate-chart/:path*', '/tests/:path*', '/rate-checks/:path*', '/settings/:path*', '/records/:path*', '/items/:path*'] };
+export const config = { matcher: ['/api/:path*', '/dashboard/:path*', '/generate/:path*', '/decode/:path*', '/stock/:path*', '/bulk/:path*', '/labels/:path*', '/rate-chart/:path*', '/tests/:path*', '/rate-checks/:path*', '/settings/:path*', '/records/:path*', '/items/:path*'] };
