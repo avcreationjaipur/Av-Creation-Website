@@ -325,44 +325,13 @@ html.introing{overflow:hidden}
 @media(max-width:560px){.ec #cnl{grid-template-columns:1fr}.ecr2{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.ecbb,.ecb2,.ecdot{animation:none}}
 
-.lgn{display:flex;align-items:center;gap:.4rem;background:none;color:#fff;border:1px solid #ffffff66;border-radius:99px;padding:.5rem 1rem;font:500 14px var(--f-body,Jost),sans-serif;cursor:pointer;white-space:nowrap;transition:background .25s,border-color .25s}.lgn:hover{background:#ffffff1f;border-color:#C6A36A}
-@media(max-width:640px){.lgn{padding:.5rem;width:38px;height:38px;justify-content:center}.lgn span{display:none}}
-#lgModal[hidden],#ptl[hidden],#ptApp[hidden]{display:none!important}
-#lgModal{position:fixed;inset:0;z-index:350;display:grid;place-items:center;padding:16px}.lgbk{position:absolute;inset:0;background:#06140fcc;backdrop-filter:blur(4px)}
-.lgc{position:relative;width:min(100%,400px);background:#F8F4EE;color:#102D24;border-radius:22px;padding:1.8rem;box-shadow:0 30px 80px #0008;animation:lgi .5s cubic-bezier(.2,.7,.2,1) both;font-family:Jost,sans-serif}@keyframes lgi{from{opacity:0;translate:0 20px}}
-.lgl{display:block;width:150px;margin:0 auto .6rem;background:#102D24;border-radius:12px;padding:8px 12px}.lgc h2{margin:.2rem 0;text-align:center;font:600 2rem "Cormorant Garamond",serif}.lgc p{margin:0 0 1.1rem;text-align:center;font-size:14px;opacity:.75}
-.lgc label{display:block;font-size:13px;letter-spacing:.05em;margin-bottom:.9rem}.lgc input{display:block;width:100%;margin-top:6px;font:400 16px Jost,sans-serif;color:#102D24;background:#fff;border:1px solid #c6a36a99;border-radius:12px;padding:.8rem .9rem}.lgc input:focus{outline:0;border-color:#E83F69;box-shadow:0 0 0 3px #E83F6926}
-.lgp{display:block;position:relative}.lgp input{padding-right:4.2rem}.lgp button{position:absolute;right:6px;top:50%;translate:0 -30%;background:none;border:0;color:#b3254a;font:500 13px Jost,sans-serif;cursor:pointer;padding:.4rem .5rem}
-#lgE{min-height:1.3em;color:#b3254a;font-size:14px;text-align:center;margin-bottom:.4rem}
-.lgg{width:100%;background:#E83F69;color:#fff;border:0;border-radius:99px;padding:.9rem;font:500 16px Jost,sans-serif;cursor:pointer;box-shadow:0 10px 24px #E83F6955}.lgg[disabled]{opacity:.7;cursor:wait}
-.lgx{position:absolute;right:10px;top:8px;background:none;border:0;font-size:28px;line-height:1;color:#102D24;cursor:pointer;padding:6px 10px}
-#ptl{position:fixed;inset:0;z-index:340;display:flex;flex-direction:column;background:radial-gradient(ellipse at 20% 0,#1b4a3a,#102D24 50%,#0a1f18);color:#fff;font-family:Jost,sans-serif}
-.ptbar{display:flex;align-items:center;gap:12px;padding:10px 4vw;border-bottom:1px solid #C6A36A44;background:#0a1f18cc}.ptbar img{height:40px}.ptbar b{font:600 1.3rem "Cormorant Garamond",serif;color:#f6d58e}.ptbar .sp{margin-left:auto}
-.ptbar button,.ptab button{background:none;color:#fff;border:1px solid #ffffff66;border-radius:99px;padding:.45rem 1rem;font:500 14px Jost,sans-serif;cursor:pointer}.ptbar button:hover,.ptab button:hover{border-color:#C6A36A;background:#ffffff1a}.ptbar button.o{background:#E83F69;border-color:#E83F69}
-.ptbody{flex:1;overflow:auto;padding:clamp(26px,5vw,60px) 5vw}.pth{text-align:center;max-width:680px;margin:0 auto 2rem}.pth .ab-k{color:#C6A36A;justify-content:center}.pth h2{font:400 clamp(2rem,5vw,3.4rem)/1.1 "Cormorant Garamond",serif;margin:.4rem 0 .8rem}.pth h2 i{color:#E83F69}.pth p{opacity:.8;margin:0}
-.ptg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;max-width:1100px;margin:0 auto}
-.ptc{text-align:left;font:inherit;color:#fff;background:#ffffff0d;border:1px solid #C6A36A55;border-radius:22px;padding:1.1rem;display:flex;flex-direction:column;gap:.5rem;transition:translate .3s,border-color .3s,background .3s}
-.ptc.live{cursor:pointer;border-color:#C6A36A;background:#ffffff14}.ptc.live:hover,.ptc.live:focus-visible{translate:0 -6px;border-color:#E83F69;background:#ffffff1f;outline:0}.ptc.soon{opacity:.82}
-.pti{background:linear-gradient(150deg,#1b4a3a,#0a1f18);border-radius:16px;padding:10px;overflow:hidden}.pti svg{display:block;width:100%;height:auto;overflow:visible}.ptc h3{margin:.4rem 0 0;font:600 1.6rem "Cormorant Garamond",serif}.ptc p{margin:0;font-size:14px;opacity:.82;line-height:1.55;flex:1}
-.ptb{align-self:flex-start;margin-top:.4rem;font-size:13px;letter-spacing:.06em;border-radius:99px;padding:.35rem .9rem;border:1px solid #ffffff55}.live .ptb{background:#E83F69;border-color:#E83F69}
-.lsr{animation:lsr 2s ease-in-out infinite alternate}@keyframes lsr{from{translate:0 18px}to{translate:0 104px}}
-.bar rect{transform-box:fill-box;transform-origin:50% 100%;animation:bgr 2.4s ease-in-out infinite alternate}@keyframes bgr{from{scale:1 .35}to{scale:1 1}}
-.ln{animation:lnd 2.4s ease-in-out infinite alternate}@keyframes lnd{to{stroke-dashoffset:0}}
-.inv{transform-box:fill-box;transform-origin:center;animation:inv 3.2s ease-in-out infinite alternate}@keyframes inv{from{rotate:-4deg}to{rotate:4deg}}
-.tk{animation:tk 2.4s ease-in-out infinite}@keyframes tk{0%,20%{stroke-dashoffset:30}50%,100%{stroke-dashoffset:0}}
-.pd{animation:pd 2.4s ease-in-out infinite}@keyframes pd{0%,100%{fill:#C6A36A}50%{fill:#E83F69}}
-.spl{transform-box:fill-box;transform-origin:center;animation:spl 5s linear infinite}@keyframes spl{to{rotate:360deg}}
-.ndl2{animation:nd2 1.6s ease-in-out infinite alternate}@keyframes nd2{from{translate:0 0}to{translate:-18px 18px}}
-.ptapp{flex:1;display:flex;flex-direction:column;min-height:0;background:#f4f7f5}.ptab{display:flex;align-items:center;gap:14px;padding:8px 4vw;background:#0a1f18}.ptab span{color:#f6d58e;font-size:14px}
-.ptfr{flex:1;min-height:0}.ptfr iframe{display:block;width:100%;height:100%;border:0;background:#f4f7f5}
-html.ptlock{overflow:hidden}
-@media(prefers-reduced-motion:reduce){.lsr,.bar rect,.ln,.inv,.tk,.pd,.spl,.ndl2,.lgc{animation:none}.ln{stroke-dashoffset:0}.tk{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.lsr,.bar rect,.ln,.inv,.tk,.pd,.spl,.ndl2{animation:none}.ln{stroke-dashoffset:0}.tk{stroke-dashoffset:0}}
 </style></head><body>
 <nav id="nv"><a href="#" aria-label="AV Creation home"><img src="{{D}}" alt="AV Creation – Culture In Every Stitch"></a>
 <ul id="lk"><li><a class="on" href="#">Home</a></li><li><a href="#about">About Us</a></li><li><a href="#collections">Collections</a></li><li><a href="#embroidery">Embroidery</a></li><li><a href="#craft">Manufacturing</a></li><li><a href="#wholesale">Wholesale &amp; Retail</a></li><li><a href="#enquiry">Enquiry &amp; Contact</a></li></ul>
 <button class="ic sp" id="sb" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
 <a class="wa" href="https://wa.me/" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.2 13.9c-.2.6-1.300 1.200-1.800 1.200-.5.1-1 .2-3.200-.7a11 11 0 0 1-4.600-4c-.4-.5-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.8 2c.1.200.1.400 0 .5l-.4.600c-.1.200-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.100 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l1.900.9c.3.100.5.200.5.300.1.200.1.800-.1 1.400z"/></svg><span>WhatsApp Enquiry</span></a>
-<button class="lgn" id="lgBtn" type="button" aria-label="Login"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg><span>Login</span></button><button class="ic" id="bg" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></nav>
+<button class="ic" id="bg" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></nav>
 <div id="sr"><input id="si" type="search" placeholder="Search lehenga, odhani, block print…" aria-label="Search"><button class="ic" id="sx" aria-label="Close search">✕</button></div>
 <main class="sl" id="sl"><button class="ar" id="pv" aria-label="Previous slide">←</button><button class="ar" id="nx" aria-label="Next slide">→</button><div id="dt"></div><div id="cn"></div></main>
 <section id="about"><div class="wrap" id="abw"><div class="ab-v"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -413,14 +382,6 @@ html.ptlock{overflow:hidden}
 
 
 <footer class="ft" id="ftr"><svg class="th2" viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7Q125 0 250 7T500 7T750 7T1000 7" fill="none" stroke="#E83F69" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="ftw"><div><img id="ftLogo" alt="AV Creation – Culture In Every Stitch"><p class="tg">Indian textiles, intricate embroidery and timeless craftsmanship, made in Jaipur.</p></div><div role="navigation" aria-label="Explore"><h4>Explore</h4><ul><li><a href="#">Home</a></li><li><a href="#about">About Us</a></li><li><a href="#collections">Collections</a></li><li><a href="#embroidery">Embroidery</a></li><li><a href="#craft">Manufacturing</a></li><li><a href="#wholesale">Wholesale &amp; Retail</a></li><li><a href="#branches">Our Branches</a></li><li><a href="#enquiry">Enquiry &amp; Contact</a></li></ul></div><div role="navigation" aria-label="Collections"><h4>Collections</h4><ul id="ftC"></ul></div><div role="navigation" aria-label="Branches"><h4>Branches</h4><ul id="ftB"></ul></div><div><h4>Get in touch</h4><ul id="ftG"></ul></div></div><div class="ftb"><span>© <span id="yr"></span> AV Creation. All rights reserved.</span><button id="toTop" type="button">Back to top ↑</button></div></footer>
-<div id="lgModal" role="dialog" aria-modal="true" aria-labelledby="lgT" hidden><div class="lgbk" id="lgBk"></div><form class="lgc" id="lgF" novalidate autocomplete="on"><button type="button" class="lgx" id="lgX" aria-label="Close">&times;</button><img class="lgl" id="lgL" alt="AV Creation"><h2 id="lgT">Login</h2><p>Log in to open the AV Creation tools.</p><label>Mobile number<input id="lgM" name="username" type="tel" inputmode="numeric" maxlength="10" autocomplete="username" placeholder="10 digit mobile number"></label><label>Password<span class="lgp"><input id="lgP" name="password" type="password" autocomplete="current-password" placeholder="Enter password"><button type="button" id="lgS" aria-label="Show password">Show</button></span></label><div id="lgE" role="alert"></div><button class="lgg" id="lgG" type="submit">Log in</button></form></div>
-<div id="ptl" role="dialog" aria-modal="true" aria-label="AV Creation tools" hidden><div class="ptbar"><img id="ptLg" alt="AV Creation"><b>Tools</b><span class="sp"></span><button type="button" id="ptHome">Back to website</button><button type="button" id="ptOut" class="o">Log out</button></div>
-<div class="ptbody" id="ptBody"><div class="pth"><div class="ab-k">Staff tools</div><h2>Welcome to <i>AV Creation</i> tools</h2><p>Pick a tool to get started. More tools will be added here.</p></div><div class="ptg">
-<button type="button" class="ptc live" data-tool="barcode"><div class="pti"><svg viewBox="0 0 200 130" aria-hidden="true"><rect x="30" y="14" width="140" height="102" rx="10" fill="#fff"/><g fill="#102D24"><rect x="48" y="30" width="5" height="50"/><rect x="58" y="30" width="2.500" height="50"/><rect x="65" y="30" width="7" height="50"/><rect x="77" y="30" width="3" height="50"/><rect x="85" y="30" width="5" height="50"/><rect x="95" y="30" width="2.500" height="50"/><rect x="102" y="30" width="8" height="50"/><rect x="115" y="30" width="3" height="50"/><rect x="123" y="30" width="5" height="50"/><rect x="133" y="30" width="2.500" height="50"/><rect x="140" y="30" width="6" height="50"/><rect x="150" y="30" width="3" height="50"/></g><rect x="48" y="90" width="60" height="6" rx="3" fill="#C6A36A"/><rect x="48" y="101" width="36" height="5" rx="2.500" fill="#E83F69"/><g class="lsr"><rect x="22" y="0" width="156" height="3.500" rx="2" fill="#E83F69"/><rect x="22" y="-6" width="156" height="16" rx="6" fill="#E83F69" opacity=".18"/></g></svg></div><h3>Barcode &amp; Item Code</h3><p>Create item codes and barcodes, print labels, track stock and sync with your Google Sheet.</p><span class="ptb">Open tool &rarr;</span></button>
-<div class="ptc soon"><div class="pti"><svg viewBox="0 0 200 130" aria-hidden="true"><rect x="22" y="14" width="156" height="102" rx="10" fill="#ffffff14" stroke="#C6A36A" stroke-opacity=".6"/><g class="bar"><rect x="42" y="70" width="18" height="34" rx="3" fill="#C6A36A"/><rect x="72" y="56" width="18" height="48" rx="3" fill="#E83F69" style="animation-delay:.2s"/><rect x="102" y="42" width="18" height="62" rx="3" fill="#C6A36A" style="animation-delay:.4s"/><rect x="132" y="30" width="18" height="74" rx="3" fill="#E83F69" style="animation-delay:.6s"/></g><path class="ln" d="M40 62L76 48L108 38L146 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="130" stroke-dashoffset="130"/></svg></div><h3>ERP</h3><p>Orders, purchase, production and accounts together in one place.</p><span class="ptb">Coming soon</span></div>
-<div class="ptc soon"><div class="pti"><svg viewBox="0 0 200 130" aria-hidden="true"><g class="inv"><rect x="56" y="10" width="88" height="110" rx="8" fill="#fff"/><path d="M70 34H130M70 50H130M70 66H112" stroke="#102D24" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/><circle cx="118" cy="96" r="15" fill="#E83F69"/><path class="tk" d="M110 96L116 102L127 90" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="30" stroke-dashoffset="30"/><rect x="70" y="90" width="30" height="12" rx="3" fill="#C6A36A"/></g></svg></div><h3>Billing &amp; Invoices</h3><p>Make bills and invoices for wholesale and retail customers.</p><span class="ptb">Coming soon</span></div>
-<div class="ptc soon"><div class="pti"><svg viewBox="0 0 200 130" aria-hidden="true"><path d="M20 88H180" stroke="#C6A36A" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round" opacity=".7"/><g fill="#C6A36A"><circle cx="46" cy="88" r="9"/><circle cx="92" cy="88" r="9" class="pd" style="animation-delay:.3s"/><circle cx="138" cy="88" r="9" class="pd" style="animation-delay:.6s"/><circle cx="174" cy="88" r="9" class="pd" style="animation-delay:.9s"/></g><g class="spl"><ellipse cx="62" cy="44" rx="26" ry="8" fill="#E83F69"/><rect x="36" y="44" width="52" height="30" fill="#E83F69"/><ellipse cx="62" cy="74" rx="26" ry="8" fill="#b3254a"/><path d="M40 52L84 52M40 60L84 60M40 68L84 68" stroke="#fff" stroke-opacity=".55" stroke-width="2"/></g><g class="ndl2"><path d="M122 18L162 58" stroke="#e8ecf2" stroke-width="4" stroke-linecap="round"/><circle cx="125" cy="21" r="4" fill="none" stroke="#e8ecf2" stroke-width="2"/></g></svg></div><h3>Production Tracker</h3><p>Follow every order from cutting and embroidery to finishing and dispatch.</p><span class="ptb">Coming soon</span></div></div></div>
-<div class="ptapp" id="ptApp" hidden><div class="ptab"><button type="button" id="ptBack">&larr; All tools</button><span id="ptTn"></span></div><div class="ptfr" id="ptFr"></div></div></div>
 <script>
 const CFGD={theme:{pre:0,c:null},fonts:{head:0,body:0},anim:{speed:1,intro:'stitch',slide:'wipe',autoplay:6,reveal:'rise',off:false},sections:{},text:{},contact:null,branches:null};
 let CFG=JSON.parse(JSON.stringify(CFGD));try{const _c=JSON.parse(localStorage.getItem('av_cfg')||'{}');for(const k in _c)CFG[k]=(_c[k]&&typeof _c[k]=='object'&&!Array.isArray(_c[k])&&CFGD[k]&&typeof CFGD[k]=='object')?Object.assign({},CFGD[k],_c[k]):_c[k]}catch(e){}
@@ -595,44 +556,6 @@ window.open(mode=='wa'?'https://wa.me/'+AVC.wa+'?text='+encodeURIComponent(body)
 $('#eqForm').addEventListener('submit',e=>{e.preventDefault();send('wa')});$('#eqMail').onclick=()=>send('mail')})();
 const abw=$('#abw');new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){abw.classList.add('in');o.disconnect()}},{threshold:.25}).observe(abw);
 
-/* ===== LOGIN + TOOLS ===== */
-(function(){
-const TL={salt:'{{TSALT}}',iv:'{{TIV}}',it:250000,data:'{{TDATA}}'},SK='av_tk',H=document.documentElement;
-const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),lgBtn=$('#lgBtn'),M=$('#lgModal'),P=$('#ptl');
-let KEY=null,TOOLHTML=null,fails=0,blocked=0,lastFocus=null;
-const logo=$('#nv img').src;$('#lgL').src=logo;$('#ptLg').src=logo;
-const label=()=>{const t=KEY?'Tools':'Login';lgBtn.querySelector('span').textContent=t;lgBtn.setAttribute('aria-label',t)};
-const aes=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-const derive=(m,p)=>crypto.subtle.importKey('raw',new TextEncoder().encode(m+':'+p),'PBKDF2',false,['deriveBits']).then(k=>crypto.subtle.deriveBits({name:'PBKDF2',salt:b64(TL.salt),iterations:TL.it,hash:'SHA-256'},k,256));
-const decrypt=key=>crypto.subtle.decrypt({name:'AES-GCM',iv:b64(TL.iv)},key,b64(TL.data)).then(x=>new TextDecoder().decode(x));
-const keep=raw=>{try{sessionStorage.setItem(SK,btoa(String.fromCharCode(...new Uint8Array(raw))))}catch(e){}};
-function openModal(){lastFocus=document.activeElement;M.hidden=false;$('#lgE').textContent='';setTimeout(()=>$('#lgM').focus(),30)}
-function closeModal(){M.hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
-function openPortal(){P.hidden=false;H.classList.add('ptlock');showGrid();$('#ptHome').focus()}
-function closePortal(){P.hidden=true;H.classList.remove('ptlock');$('#ptFr').innerHTML=''}
-function showGrid(){$('#ptApp').hidden=true;$('#ptBody').hidden=false;$('#ptFr').innerHTML=''}
-function logout(){KEY=null;TOOLHTML=null;try{sessionStorage.removeItem(SK)}catch(e){}closePortal();label()}
-async function openTool(){
- try{if(!TOOLHTML)TOOLHTML=await decrypt(KEY)}catch(e){logout();openModal();return}
- const fr=document.createElement('iframe');fr.title='Barcode and Item Code';fr.allow='clipboard-write';
- const FIX='<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href^=\\"#\\"]");if(!a)return;e.preventDefault();var h=a.getAttribute("href");if(location.hash!==h)location.hash=h;else window.dispatchEvent(new HashChangeEvent("hashchange"))},true)<\/script>';const html=TOOLHTML.replace('<head>','<head>'+FIX).replace('<body>','<body class="authed">').replace('</head>','<style>#signOut{display:none!important}</style></head>');
- fr.srcdoc=html;$('#ptFr').innerHTML='';$('#ptFr').appendChild(fr);$('#ptTn').textContent='Barcode & Item Code';$('#ptBody').hidden=true;$('#ptApp').hidden=false;$('#ptBack').focus()}
-lgBtn.onclick=()=>{if(!window.crypto||!crypto.subtle){alert('Please use a recent browser over https to log in.');return}KEY?openPortal():openModal()};
-$('#lgBk').onclick=closeModal;$('#lgX').onclick=closeModal;
-$('#lgS').onclick=function(){const p=$('#lgP'),h=p.type=='password';p.type=h?'text':'password';this.textContent=h?'Hide':'Show'};
-$('#lgM').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,10)});
-$('#lgF').onsubmit=async e=>{e.preventDefault();const m=$('#lgM').value.trim(),p=$('#lgP').value,er=$('#lgE'),g=$('#lgG'),now=Date.now();
- if(now<blocked){er.textContent='Too many tries. Please wait '+Math.ceil((blocked-now)/1000)+' seconds.';return}
- if(m.length!=10){er.textContent='Please enter your 10 digit mobile number.';return}if(!p){er.textContent='Please enter your password.';return}
- er.textContent='';g.disabled=true;g.textContent='Checking...';
- try{const raw=await derive(m,p),key=await aes(raw);TOOLHTML=await decrypt(key);KEY=key;keep(raw);fails=0;$('#lgP').value='';closeModal();label();openPortal();openTool()}
- catch(x){fails++;if(fails>=5){blocked=Date.now()+60000;fails=0}er.textContent='Wrong mobile number or password.';$('#lgP').select()}
- g.disabled=false;g.textContent='Log in'};
-$('#ptHome').onclick=closePortal;$('#ptOut').onclick=logout;$('#ptBack').onclick=showGrid;
-document.querySelector('.ptc.live').onclick=openTool;
-document.addEventListener('keydown',e=>{if(e.key!='Escape')return;if(!M.hidden)closeModal();else if(!P.hidden){if(!$('#ptApp').hidden)showGrid();else closePortal()}});
-try{const s=sessionStorage.getItem(SK);if(s&&window.crypto&&crypto.subtle)aes(b64(s)).then(k=>{KEY=k;label()})}catch(e){}
-})();
 go(0);
 const lk=$('#lk'),sr=v=>{$('#sr').classList.toggle('on',v);if(v)$('#si').focus()};
 $('#bg').onclick=()=>lk.classList.toggle('open');lk.onclick=e=>{if(e.target.tagName=='A'){lk.classList.remove('open');lk.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a==e.target))}};
