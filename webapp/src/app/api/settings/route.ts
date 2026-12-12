@@ -4,16 +4,18 @@ import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
 import { can } from '@/lib/auth/roles';
 import { pinConfig, setPinOptions, rateRoles, setRateRoles, RATE_ROLE_CHOICES } from '@/lib/auth/pin';
-import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, presetPageW, type Preset } from '@/lib/core/label';
+import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, mergeLabelCfg, presetPageW, QR_SIZES, type Preset } from '@/lib/core/label';
 
-const KEYS = ['shopName', 'defaultPreset', 'customPresets', 'label'] as const;
+const KEYS = ['shopName', 'defaultPreset', 'customPresets', 'label', 'qr'] as const;
+
+const normQr = (v: unknown): { show: boolean; mm: number } => { const o = (v ?? {}) as { show?: unknown; mm?: unknown }; const mm = Number(o.mm); return { show: o.show === true, mm: (QR_SIZES as readonly number[]).includes(mm) ? mm : 12 }; };
 
 async function load() {
   const rows = await db.setting.findMany({ where: { key: { in: [...KEYS] } } });
   const m: Record<string, unknown> = {};
   for (const r of rows) { try { m[r.key] = JSON.parse(r.value); } catch { /* ignore bad row */ } }
   const custom = Array.isArray(m.customPresets) ? (m.customPresets as Preset[]) : [];
-  return { shopName: typeof m.shopName === 'string' && m.shopName ? m.shopName : DEFAULT_SHOP, defaultPreset: typeof m.defaultPreset === 'string' ? m.defaultPreset : DEFAULT_PRESET_ID, customPresets: custom, label: mergeLabelCfg(m.label as Record<string, unknown> | undefined) };
+  return { shopName: typeof m.shopName === 'string' && m.shopName ? m.shopName : DEFAULT_SHOP, defaultPreset: typeof m.defaultPreset === 'string' ? m.defaultPreset : DEFAULT_PRESET_ID, customPresets: custom, qr: normQr(m.qr), label: mergeLabelCfg(m.label as Record<string, unknown> | undefined) };
 }
 
 export const GET = route(async () => { await requirePermission('record.read'); const c = await pinConfig(); return Response.json({ ...(await load()), hideRates: c.hideRates, autoLock: c.autoLock, rateRoles: await rateRoles() }); });
@@ -32,6 +34,7 @@ export const PUT = route(async (req: Request) => {
   if ('shopName' in b) { const v = String(b.shopName ?? '').trim().slice(0, 40); if (!v) return Response.json({ error: 'Shop name cannot be empty.' }, { status: 422 }); set.shopName = v; }
   if ('customPresets' in b) { if (!Array.isArray(b.customPresets) || !b.customPresets.every(validPreset)) return Response.json({ error: 'Invalid label size.' }, { status: 422 }); set.customPresets = b.customPresets; }
   if ('label' in b) { if (typeof b.label !== 'object' || b.label === null) return Response.json({ error: 'Invalid label settings.' }, { status: 422 }); set.label = mergeLabelCfg(b.label as Record<string, unknown>); }
+  if ('qr' in b) { const q = normQr(b.qr); set.qr = q; }
   if ('defaultPreset' in b) {
     const cur = await load(); const custom = (set.customPresets as Preset[] | undefined) ?? cur.customPresets;
     if (![...BUILTIN_PRESETS, ...custom].some(p => p.id === b.defaultPreset)) return Response.json({ error: 'Unknown label size.' }, { status: 422 });

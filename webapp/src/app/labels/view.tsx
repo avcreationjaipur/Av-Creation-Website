@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_LABEL, DEFAULT_PRESET_ID, labelHTML, presetName, presetPageW, type LabelCfg, type LabelRec, type Preset } from '@/lib/core/label';
-import { allPresets, getPreset, printLabels, FALLBACK_SETTINGS, type LabelSettings } from '@/lib/label-client';
+import { DEFAULT_LABEL, DEFAULT_PRESET_ID, labelHTML, QR_SIZES, presetName, presetPageW, type LabelCfg, type LabelRec, type Preset } from '@/lib/core/label';
+import { allPresets, getPreset, printLabels, qrOpts, FALLBACK_SETTINGS, type LabelSettings } from '@/lib/label-client';
 import { Modal } from '@/components/Modal';
 
 type LineKey = 'shop' | 'item' | 'code' | 'mrp' | 'line1' | 'line2';
@@ -36,7 +36,8 @@ export function LabelSettingsView({ canEdit }: { canEdit: boolean }) {
   const setLine = (k: LineKey, patch: Partial<{ show: boolean; font: number; text: string }>) => change({ ...cfg, [k]: { ...cfg[k], ...patch } } as unknown as LabelCfg);
 
   const p = getPreset(s, prevId || undefined);
-  const L = useMemo(() => labelHTML(rec, cfg, p, s.shopName), [rec, cfg, p, s.shopName]);
+  const qrNow = s.qr ?? { show: false, mm: 12 };
+  const L = useMemo(() => labelHTML(rec, cfg, p, s.shopName, qrOpts({ ...s, qr: qrNow })), [rec, cfg, p, s, qrNow]);
   const scale = Math.min(2.2, Math.max(0.4, (stageW - 48) / (presetPageW(p) * 3.78)));
   const one = L.html;
 
@@ -107,6 +108,15 @@ export function LabelSettingsView({ canEdit }: { canEdit: boolean }) {
             <div className="field" style={{ alignSelf: 'end' }}><label className="check"><input type="checkbox" disabled={!canEdit} checked={cfg.border} onChange={e => change({ ...cfg, border: e.target.checked })} /> Print border (for alignment)</label></div>
           </div>
           {!canEdit && <p className="hint">Only an Owner or Admin can change these settings. You can still preview and test print.</p>}
+        </div>
+
+        <div className="card">
+          <h2>QR code on the label</h2>
+          <p className="sub">Add a small QR next to the barcode. Scanning it with the normal phone camera opens the item in this app (sign in once on that phone) and shows the details. The barcode stays as it is, for the barcode scanner.</p>
+          <label className="check"><input type="checkbox" disabled={!canEdit} checked={qrNow.show} onChange={e => put({ qr: { ...qrNow, show: e.target.checked } })} /> Print a QR code on labels</label>
+          <div className="field" style={{ marginTop: 12, maxWidth: 260 }}><label htmlFor="qrMm">QR size</label>
+            <select id="qrMm" disabled={!canEdit} value={String(qrNow.mm)} onChange={e => put({ qr: { ...qrNow, mm: parseInt(e.target.value, 10) } })}>{QR_SIZES.map(m => <option key={m} value={m}>{m} mm{m === 12 ? ' (recommended)' : ''}</option>)}</select></div>
+          <p className="hint">The QR needs room: on a 50 × 25 mm label the barcode gets narrower. Do a test print and scan it with the phone before printing many.</p>
         </div>
       </div>
 

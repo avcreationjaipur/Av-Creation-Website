@@ -34,6 +34,9 @@ Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). 
 
 - Item photos: one photo per saved code (Decode page: add via camera/gallery, change, remove; thumbnail in Saved Codes). Photo is shrunk in the browser to a JPEG under 400 KB and stored in the database (MEDIUMBLOB). New, not tested in a browser; the `ItemPhoto` table is created at server start.
 
+- QR on labels (optional, Label & Barcode Settings → QR code on the label): the QR generator was checked by decoding 5 sample links and a rendered 50 × 25 mm label with OpenCV (all read correctly) and by unit tests. NOT tested with a real phone camera or on the TVS printer. On 50 × 25 mm the barcode gets narrower (1-dot bars): do a barcode-scanner test print before using it.
+- Scanning the QR opens `/decode?code=…`; if the phone is not signed in it asks for login and then returns to that page.
+
 ## Known differences from the old tool (intentional)
 - Item add/remove needs Owner/Admin.
 - Data lives in MySQL on the server (replaces Google Sheet sync).

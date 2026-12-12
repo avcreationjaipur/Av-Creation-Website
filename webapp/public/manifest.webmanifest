@@ -1,4 +1,4 @@
-{ "name": "AV Creation – Item Code System", "short_name": "AV Codes", "start_url": "/dashboard", "scope": "/", "display": "standalone", "background_color": "#F4F6F5", "theme_color": "#102D24",
+{ "name": "AV Creation – Item Code System", "short_name": "AV Codes", "start_url": "/dashboard", "id": "/", "scope": "/", "launch_handler": { "client_mode": "navigate-existing" }, "display": "standalone", "background_color": "#F4F6F5", "theme_color": "#102D24",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },

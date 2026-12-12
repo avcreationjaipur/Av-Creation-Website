@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, printSheet, type LabelCfg, type LabelRec, type Preset } from './core/label';
+import { BUILTIN_PRESETS, DEFAULT_LABEL, DEFAULT_PRESET_ID, DEFAULT_SHOP, printSheet, type QrOpts, type LabelCfg, type LabelRec, type Preset } from './core/label';
 
-export interface LabelSettings { shopName: string; defaultPreset: string; customPresets: Preset[]; label: LabelCfg }
+export interface LabelSettings { shopName: string; defaultPreset: string; customPresets: Preset[]; label: LabelCfg; qr?: { show: boolean; mm: number } }
 export const FALLBACK_SETTINGS: LabelSettings = { shopName: DEFAULT_SHOP, defaultPreset: DEFAULT_PRESET_ID, customPresets: [], label: DEFAULT_LABEL };
+/** QR options for labelHTML / printSheet (null = no QR). Needs the browser, because the link uses this site's address. */
+export const qrOpts = (s: LabelSettings): QrOpts | null => (s.qr?.show && typeof window !== 'undefined' ? { origin: window.location.origin, mm: s.qr.mm } : null);
 export const allPresets = (s: LabelSettings): Preset[] => [...BUILTIN_PRESETS, ...s.customPresets];
 export const getPreset = (s: LabelSettings, id?: string): Preset => allPresets(s).find(p => p.id === id) ?? allPresets(s).find(p => p.id === s.defaultPreset) ?? BUILTIN_PRESETS[0];
 
@@ -16,7 +18,7 @@ export function useLabelSettings(): [LabelSettings, () => Promise<void>] {
 
 /** Puts the labels into #printArea and opens the browser print window (falls back to a new tab if printing is blocked). Returns the number of labels. */
 export function printLabels(entries: { rec: LabelRec; copies: number }[], s: LabelSettings, presetId?: string): number {
-  const sheet = printSheet(entries, getPreset(s, presetId), s.label, s.shopName);
+  const sheet = printSheet(entries, getPreset(s, presetId), s.label, s.shopName, qrOpts(s));
   if (!sheet.count) return 0;
   const style = document.getElementById('printPageStyle'), area = document.getElementById('printArea');
   if (!style || !area) return 0;

@@ -6,7 +6,7 @@ export default function Login() {
     e.preventDefault(); setBusy(true); setErr('');
     const f = new FormData(e.currentTarget);
     const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ loginId: f.get('loginId'), password: f.get('password') }) });
-    if (r.ok) location.href = '/dashboard'; else { setErr((await r.json()).error || 'Login failed'); setBusy(false); }
+    if (r.ok) { const n = new URLSearchParams(location.search).get('next'); location.href = n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/api') ? n : '/dashboard'; } else { setErr((await r.json()).error || 'Login failed'); setBusy(false); }
   }
   return (
     <div className="login">
