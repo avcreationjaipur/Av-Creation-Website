@@ -245,3 +245,11 @@ code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radiu
   .nav a{padding-top:12px;padding-bottom:12px}
 }
 :focus-visible{outline:2px solid var(--r4);outline-offset:2px}
+
+/* ---------- Logo ---------- */
+.brand-img{display:block;padding:6px 6px 16px}
+.brand-img img{display:block;width:100%;height:auto;max-width:210px;margin:0 auto 6px}
+.brand-img small{display:block;text-align:center;font-size:11px;opacity:.75;letter-spacing:.4px}
+.login-brand{background:linear-gradient(140deg,var(--g9),var(--g7));border-radius:14px;padding:18px 20px 14px;margin:0 0 14px}
+.login-brand img{display:block;width:100%;height:auto;max-width:280px;margin:0 auto}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

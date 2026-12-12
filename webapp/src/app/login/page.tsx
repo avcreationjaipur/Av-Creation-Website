@@ -11,8 +11,8 @@ export default function Login() {
   return (
     <div className="login">
       <form className="login-card" onSubmit={submit} autoComplete="on">
-        <div className="logo">AV</div>
-        <h1>AV Creation</h1>
+        <div className="login-brand"><img src="/logo.png" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /></div>
+        <h1 className="sr-only">AV Creation</h1>
         <p className="sub">Smart Item Code System · please sign in</p>
         <div className="field"><label htmlFor="loginId">User ID (mobile number)</label><input id="loginId" name="loginId" autoComplete="username" inputMode="numeric" placeholder="10-digit mobile number" /></div>
         <div className="field" style={{ marginTop: 12 }}><label htmlFor="loginPw">Password</label>

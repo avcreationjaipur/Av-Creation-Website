@@ -37,7 +37,7 @@ export function Shell({ name, role, children }: { name: string; role: string; ch
   return (
     <div className="app">
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
-        <div className="brand"><div className="logo">AV</div><div><b>AV Creation</b><small>Smart Item Code System</small></div></div>
+        <div className="brand brand-img"><img src="/logo.png" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /><small>Smart Item Code System</small></div>
         <nav className="nav">
           {PAGES.filter(p => !p.owner || role === 'OWNER').map(p => {
             const sec = p.sec !== last ? <div className="sec" key={'s' + p.sec}>{p.sec}</div> : null; last = p.sec;
