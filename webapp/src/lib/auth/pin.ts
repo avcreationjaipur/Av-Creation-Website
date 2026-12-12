@@ -38,4 +38,16 @@ export async function unlockedUntil(uid: string): Promise<number> {
   try { const { payload } = await jwtVerify(t, key()); return payload.uid === uid ? (payload.exp ?? 0) * 1000 : 0; } catch { return 0; }
 }
 export async function isUnlocked(uid: string): Promise<boolean> { return (await unlockedUntil(uid)) > Date.now(); }
-export async function ratesVisible(uid: string): Promise<boolean> { const c = await pinConfig(); return !c.hideRates || (await isUnlocked(uid)); }
+export const RATE_ROLE_CHOICES = ['ADMIN', 'STAFF', 'VIEWER'] as const;
+/** Roles allowed to see actual rates. OWNER always can. Default: Owner + Admin only. */
+export async function rateRoles(): Promise<string[]> {
+  const v = await read('rateRoles'); const list = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && (RATE_ROLE_CHOICES as readonly string[]).includes(x)) : ['ADMIN'];
+  return ['OWNER', ...list];
+}
+export async function setRateRoles(roles: string[]) { await write('rateRoles', roles); }
+/** 'ok' = may see; 'role' = this role is not allowed; 'pin' = allowed but PIN needed (hide-rates is on). */
+export async function rateAccess(s: { uid: string; role: string }): Promise<'ok' | 'role' | 'pin'> {
+  if (!(await rateRoles()).includes(s.role)) return 'role';
+  const c = await pinConfig(); return !c.hideRates || (await isUnlocked(s.uid)) ? 'ok' : 'pin';
+}
+export async function ratesVisible(s: { uid: string; role: string }): Promise<boolean> { return (await rateAccess(s)) === 'ok'; }

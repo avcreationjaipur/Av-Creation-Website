@@ -17,7 +17,7 @@ export const GET = route(async (req: Request) => {
   }
   const [recs, moves] = await Promise.all([db.itemRecord.findMany({ orderBy: { createdAt: 'desc' }, take: 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
   const t = stockTotals(moves);
-  const show = await ratesVisible(sess.uid);
+  const show = await ratesVisible(sess);
   return Response.json(recs.map(r => ({ ...r, rate: show ? r.rate : null, mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
 });
 

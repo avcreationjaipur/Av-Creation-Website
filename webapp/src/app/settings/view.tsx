@@ -1,11 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-export function SettingsView({ canEdit }: { canEdit: boolean }) {
+export function SettingsView({ canEdit, isOwner }: { canEdit: boolean; isOwner: boolean }) {
   const [shop, setShop] = useState(''); const [hide, setHide] = useState(false); const [auto, setAuto] = useState('5');
-  const [oldPin, setOldPin] = useState(''); const [newPin, setNewPin] = useState('');
+  const [roles, setRoles] = useState<string[]>(['ADMIN']); const [oldPin, setOldPin] = useState(''); const [newPin, setNewPin] = useState('');
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null); const [pmsg, setPmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
-  useEffect(() => { fetch('/api/settings').then(r => r.json()).then(j => { setShop(j.shopName); setHide(!!j.hideRates); setAuto(String(j.autoLock)); }); }, []);
+  useEffect(() => { fetch('/api/settings').then(r => r.json()).then(j => { setShop(j.shopName); setHide(!!j.hideRates); setAuto(String(j.autoLock)); setRoles((j.rateRoles as string[]).filter(r => r !== 'OWNER')); }); }, []);
   async function put(body: Record<string, unknown>, ok: string) {
     const r = await fetch('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     setMsg(r.ok ? { k: 'success', t: ok } : { k: 'error', t: (await r.json().catch(() => ({}))).error ?? 'Could not save.' });
@@ -21,6 +21,12 @@ export function SettingsView({ canEdit }: { canEdit: boolean }) {
       <div className="card"><h2>Shop</h2><p className="sub">The shop name printed on labels.</p>
         <div className="field"><label htmlFor="sShop">Shop name</label><input id="sShop" maxLength={40} disabled={dis} value={shop} onChange={e => setShop(e.target.value)} /></div>
         {canEdit && <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => put({ shopName: shop }, 'Shop name saved.')}>Save</button>}
+      </div>
+      <div className="card"><h2>Who can see actual rates</h2><p className="sub">The Owner always can. Others see ₹ ••• for the rate; they still see the rate code, MRP and stock.</p>
+        {(['ADMIN', 'STAFF', 'VIEWER'] as const).map(r => (
+          <label className="check" key={r} style={{ display: 'block', marginBottom: 8 }}><input type="checkbox" disabled={!isOwner} checked={roles.includes(r)}
+            onChange={e => { const n = e.target.checked ? [...roles, r] : roles.filter(x => x !== r); setRoles(n); put({ rateRoles: n }, 'Saved.'); }} /> {r === 'ADMIN' ? 'Admin' : r === 'STAFF' ? 'Staff' : 'Viewer'}</label>))}
+        {!isOwner && <p className="hint">Only the Owner can change this.</p>}
       </div>
       <div className="card"><h2>PIN lock</h2><p className="sub">The PIN protects the BLACKSMITH chart, and the actual rates if you turn that on below.</p>
         <div className="fields">

@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { DIGIT_TO_LETTER, encodeRate, isValidRate } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 
-export function ChartView({ unlocked }: { unlocked: boolean }) {
+export function ChartView({ unlocked, blocked }: { unlocked: boolean; blocked: boolean }) {
   const [rate, setRate] = useState('');
+  if (blocked) return <div className="card" style={{ textAlign: 'center', padding: '60px 20px' }}><h2>BLACKSMITH Rate Chart</h2><p className="sub">Your role is not allowed to see the rate chart. Ask the Owner.</p></div>;
   if (!unlocked) return (
     <div className="card" style={{ textAlign: 'center', padding: '60px 20px' }}>
       <div style={{ width: 80, height: 80, borderRadius: '50%', background: '#fbe6ea', margin: '0 auto 16px', display: 'grid', placeItems: 'center', fontSize: 34 }} aria-hidden>🔒</div>

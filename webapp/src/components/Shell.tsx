@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { PinDialog } from './PinDialog';
+import { ScannerModal } from './ScannerModal';
 
 const PAGES = [
   { href: '/dashboard', title: 'Dashboard', sec: 'Main' },
@@ -23,6 +24,8 @@ export function Shell({ name, role, children }: { name: string; role: string; ch
   const path = usePathname(); const router = useRouter();
   const [open, setOpen] = useState(false);
   const [scan, setScan] = useState('');
+  const [cam, setCam] = useState(false);
+  const onScan = useCallback((c: string) => { setCam(false); router.push('/decode?code=' + encodeURIComponent(c)); }, [router]);
   const [unlocked, setUnlocked] = useState(false); const [askPin, setAskPin] = useState(false); const [defPin, setDefPin] = useState(false);
   const poll = useCallback(async () => { try { const r = await fetch('/api/pin'); if (r.ok) { const j = await r.json(); setUnlocked(j.unlocked); setDefPin(j.defaultPin); } } catch { /* offline */ } }, []);
   useEffect(() => { poll(); const t = setInterval(poll, 15000); const f = () => setAskPin(true); window.addEventListener('av:askpin', f); return () => { clearInterval(t); window.removeEventListener('av:askpin', f); }; }, [poll]);
@@ -52,12 +55,14 @@ export function Shell({ name, role, children }: { name: string; role: string; ch
               onChange={e => setScan(e.target.value.toUpperCase())}
               onKeyDown={e => { if (e.key === 'Enter' && scan.trim()) { router.push('/decode?code=' + encodeURIComponent(scan.trim())); setScan(''); } }} />
             <button className={'chip' + (unlocked ? ' unlocked' : '')} title="PIN lock" onClick={chip}>{unlocked ? 'Unlocked · tap to lock' : 'Locked'}</button>
+            <button className="chip" title="Scan with camera" onClick={() => setCam(true)}>📷 Scan</button>
             <span className="chip" title="Signed in as">{name} · {role}</span>
             <button className="chip" onClick={signOut}>Sign out</button>
           </div>
         </header>
         {defPin && !path.startsWith('/settings') && <div className="notice" style={{ display: 'flex', gap: 12, alignItems: 'center', margin: '12px 30px 0', padding: '10px 14px', background: '#fff7e0', border: '1px solid #f0dfa8', borderRadius: 10, fontSize: 14 }}><span>Your PIN is still the default <b>1234</b>. Please change it in Settings.</span><Link className="btn btn-sm btn-rose" href="/settings">Change PIN</Link></div>}
         {children}
+        {cam && <ScannerModal onCode={onScan} onClose={() => setCam(false)} />}
         {askPin && <PinDialog onCancel={() => setAskPin(false)} onDone={() => { setAskPin(false); window.location.reload(); }} />}
       </div>
     </div>

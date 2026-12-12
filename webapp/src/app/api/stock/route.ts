@@ -8,7 +8,7 @@ import { audit } from '@/lib/audit';
 
 export const GET = route(async () => {
   const sess = await requirePermission('stock.read');
-  const show = await ratesVisible(sess.uid);
+  const show = await ratesVisible(sess);
   const [moves, recs, recent] = await Promise.all([
     db.stockMove.findMany({ select: { code: true, type: true, qty: true } }),
     db.itemRecord.findMany({ select: { code: true, itemCode: true, itemName: true, month: true, year: true, serial: true, rate: true, mrp: true }, orderBy: { createdAt: 'desc' }, take: 2000 }),

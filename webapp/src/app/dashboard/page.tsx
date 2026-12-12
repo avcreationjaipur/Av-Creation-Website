@@ -13,7 +13,7 @@ const ago = (d: Date) => { const m = Math.round((Date.now() - d.getTime()) / 600
 
 export default async function Dashboard() {
   const s = await getSession(); if (!s) redirect('/login');
-  const showRates = await ratesVisible(s.uid);
+  const showRates = await ratesVisible(s);
   const [recs, moves, recent, recentMoves] = await Promise.all([
     db.itemRecord.findMany({ select: { code: true, itemName: true, rate: true, createdAt: true } }),
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true } }),

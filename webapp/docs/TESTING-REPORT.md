@@ -24,6 +24,9 @@ Every push to `dev/webapp-nextjs` built successfully (Next.js 15.5, 26 routes). 
 
 - PWA: icons, manifest and an install-only service worker were added (no offline mode); install on a phone not tested.
 
+- Camera scanner (📷 Scan in the top bar) uses the browser's BarcodeDetector: needs Chrome/Edge/Android; not available on iPhone Safari or Firefox. Not tested on a real phone. USB/Bluetooth scanners work through the Scan box.
+- Role-based rate access (Settings → Who can see actual rates; default Owner + Admin): not tested with a Staff login yet.
+
 ## Known differences from the old tool (intentional)
 - Item add/remove needs Owner/Admin.
 - Data lives in MySQL on the server (replaces Google Sheet sync).
