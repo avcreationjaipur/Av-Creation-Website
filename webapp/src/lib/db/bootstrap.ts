@@ -7,6 +7,7 @@
 import bcrypt from 'bcryptjs';
 import { db } from './prisma';
 import { DEFAULT_ITEMS } from '../core/coding';
+import { READY_TEMPLATES } from '@/lib/core/ready-templates';
 
 const T = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 const DDL = [
@@ -36,6 +37,7 @@ export async function bootstrap(): Promise<void> {
   for (const sql of ADD_COLS) { try { await db.$executeRawUnsafe(sql); } catch { /* already added */ } }
   for (const sql of DROP_FKS) { try { await db.$executeRawUnsafe(sql); } catch { /* already gone */ } }
   await seedKeyHistory();
+  await seedReadyTemplates();
   if (await db.user.count() === 0) {
     const login = process.env.SEED_OWNER_LOGIN, pass = process.env.SEED_OWNER_PASSWORD;
     if (login && pass && pass.length >= 10) {
@@ -55,4 +57,17 @@ async function seedKeyHistory(): Promise<void> {
     const r = await db.setting.findUnique({ where: { key: 'rateKey' } });
     if (r) { const k = JSON.parse(r.value); if (typeof k === 'string' && /^[A-Z]{10}$/.test(k) && k !== 'HBLACKSMIT') await db.rateKeyHistory.create({ data: { version: 2, letters: k } }); }
   } catch (e) { console.warn('[bootstrap] key history', e); }
+}
+
+/** Adds the ready-made AV Creation label templates to Saved Templates once (later edits / deletes are kept). */
+async function seedReadyTemplates(): Promise<void> {
+  try {
+    if (await db.setting.findUnique({ where: { key: 'tplSeedAV1' } })) return;
+    const row = await db.setting.findUnique({ where: { key: 'templates' } });
+    let list: { id: string }[] = []; try { list = row ? JSON.parse(row.value) : []; } catch { list = []; }
+    const add = READY_TEMPLATES.filter(t => !list.some(x => x.id === t.id));
+    const value = JSON.stringify([...list, ...add]);
+    await db.setting.upsert({ where: { key: 'templates' }, update: { value }, create: { key: 'templates', value } });
+    await db.setting.create({ data: { key: 'tplSeedAV1', value: '1' } });
+  } catch (e) { console.warn('[bootstrap] ready templates', e); }
 }

@@ -97,7 +97,7 @@ export function templateHTML(rec: LabelRec, t: Template, shopName: string, origi
       let d = 1; let ok = false; for (let k = 4; k >= 1; k--) if (m * k * 0.125 + 2 * Math.max(10 * k * 0.125, 1.5) <= e.w) { d = k; ok = true; break; }
       if (!ok) warn.push(`The barcode box (${e.w} mm) is too narrow for this code. Make it wider.`); else if (d === 1) warn.push('Bars are 1 dot thin here. Do a test scan before printing many.');
       dots = d; barW = m * d * 0.125;
-      return `<div style="${box(e, 'display:flex;justify-content:center;align-items:flex-start;overflow:hidden;line-height:0')}">${barcodeSVG(rec.code, d * 0.125, Math.max(3, e.h))}</div>`;
+      return `<div style="${box(e, 'display:flex;justify-content:center;align-items:flex-start;overflow:hidden;line-height:0')}">${barcodeSVG(rec.code, d * 0.125, Math.max(3, e.h), d >= 2 ? 0.125 : 0)}</div>`;
     }
     if (e.type === 'qr') {
       let svg = ''; const side = Math.min(e.w, e.h);
