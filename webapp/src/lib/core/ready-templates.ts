@@ -33,4 +33,13 @@ export const READY_TEMPLATES: Template[] = [
     { id: 'pill', type: 'shape', x: 13, y: 20.6, w: 24, h: 3.8, bg: '#000000' },
     { id: 'mrp', type: 'text', x: 13, y: 20.6, w: 24, h: 3.8, text: 'MRP ₹{MRP}', font: 7.5, bold: true, align: 'center', color: '#ffffff' },
   ] },
+  { id: 'tavwideqr', name: 'AV Creation – Long logo + QR', w: 50, h: 25, radius: 2, border: false, elements: [
+    { id: 'logo', type: 'image', x: 3, y: 0.6, w: 44, h: 7.4, src: LOGO_WIDE },
+    { id: 'item', type: 'text', x: 0.5, y: 8.3, w: 37, h: 2.4, text: '{ITEM}', font: 6.5, bold: true, align: 'center', color: '#000000' },
+    { id: 'bc', type: 'barcode', x: 0.5, y: 10.9, w: 37, h: 6 },
+    { id: 'code', type: 'text', x: 0.5, y: 17.1, w: 37, h: 2.6, text: '{CODE}', font: 7, bold: true, align: 'center', color: '#000000' },
+    { id: 'qr', type: 'qr', x: 38.5, y: 9.2, w: 10.5, h: 10.5 },
+    { id: 'pill', type: 'shape', x: 7, y: 20.5, w: 24, h: 3.8, bg: '#000000' },
+    { id: 'mrp', type: 'text', x: 7, y: 20.5, w: 24, h: 3.8, text: 'MRP ₹{MRP}', font: 7.5, bold: true, align: 'center', color: '#ffffff' },
+  ] },
 ];
