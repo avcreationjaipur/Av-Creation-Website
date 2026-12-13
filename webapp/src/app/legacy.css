@@ -226,7 +226,8 @@ code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radiu
   .pp{display:flex;align-items:flex-start;overflow:hidden;break-after:page;page-break-after:always}
   .pp:last-child{break-after:auto;page-break-after:auto}
   .lbl{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .lbl,.lbl *{color:#000!important;text-shadow:none!important} /* thermal printer: pure black only, no grey dots */
+  .lbl:not(.tpl),.lbl:not(.tpl) *{color:#000!important;text-shadow:none!important} /* thermal printer: pure black only, no grey dots (designer templates keep their own colours, e.g. white MRP on black) */
+  .lbl.tpl *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .lbl svg{shape-rendering:crispEdges}
 }
 

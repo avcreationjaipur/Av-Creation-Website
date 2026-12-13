@@ -110,7 +110,7 @@ export function templateHTML(rec: LabelRec, t: Template, shopName: string, origi
     if (e.type === 'rect') return `<div style="${box(e, `border:0.3mm solid ${e.color ?? '#000000'};box-sizing:border-box;${e.bg ? 'background:' + e.bg + ';' : ''}`)}"></div>`;
     return `<div style="${box(e, `border-radius:${Math.min(e.w, e.h) / 4}mm;background:${e.bg || e.color || '#000000'}`)}"></div>`; // shape: filled rounded box
   });
-  const html = `<div class="lbl" style="display:block;position:relative;overflow:hidden;padding:0;width:${t.w}mm;height:${t.h}mm;border-radius:${t.radius}mm;${t.border ? 'outline:0.2mm solid #000;outline-offset:-0.3mm;' : ''}">${parts.join('')}</div>`;
+  const html = `<div class="lbl tpl" style="display:block;position:relative;overflow:hidden;padding:0;width:${t.w}mm;height:${t.h}mm;border-radius:${t.radius}mm;${t.border ? 'outline:0.2mm solid #000;outline-offset:-0.3mm;' : ''}">${parts.join('')}</div>`;
   return { html, warn, dots, barW };
 }
 
