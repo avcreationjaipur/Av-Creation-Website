@@ -1,11 +1,31 @@
 'use client';
 import { useRef, useState } from 'react';
 
+/** Lamp pull-switch sound: a short mechanical "tick-clack" (made in the browser, no file). Light on = brighter clack. */
+let actx: AudioContext | null = null;
+function switchSound(on: boolean) {
+  try {
+    actx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    const a = actx; const t0 = a.currentTime;
+    const click = (t: number, freq: number, vol: number, len: number) => {
+      const n = Math.floor(a.sampleRate * len), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6); // sharp noise burst
+      const src = a.createBufferSource(); src.buffer = buf;
+      const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 2.5;
+      const g = a.createGain(); g.gain.value = vol; src.connect(bp).connect(g).connect(a.destination); src.start(t0 + t);
+      const o = a.createOscillator(), og = a.createGain(); o.frequency.value = freq / 6; og.gain.setValueAtTime(vol * 0.35, t0 + t); og.gain.exponentialRampToValueAtTime(0.0001, t0 + t + 0.06);
+      o.connect(og).connect(a.destination); o.start(t0 + t); o.stop(t0 + t + 0.07); // body of the switch
+    };
+    click(0, 2400, 0.55, 0.035);                 // cord pulled
+    click(0.11, on ? 3600 : 1800, 0.8, 0.05);    // switch snaps
+  } catch { /* no sound available */ }
+}
+
 /** Login with a floor lamp: pull the cord (drag down or click) to switch the light on, and the sign-in form appears in its glow. */
 export default function Login() {
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [show, setShow] = useState(false);
   const [on, setOn] = useState(false); const [pull, setPull] = useState(0); const drag = useRef<{ y: number; moved: boolean } | null>(null);
-  const toggle = () => { setOn(v => !v); setErr(''); if (!on) setTimeout(() => document.getElementById('loginId')?.focus(), 450); };
+  const toggle = () => { switchSound(!on); setOn(v => !v); setErr(''); if (!on) setTimeout(() => document.getElementById('loginId')?.focus(), 450); };
   const down = (e: React.PointerEvent) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); drag.current = { y: e.clientY, moved: false }; };
   const move = (e: React.PointerEvent) => { if (!drag.current) return; const d = Math.max(0, Math.min(90, e.clientY - drag.current.y)); if (d > 4) drag.current.moved = true; setPull(d); };
   const up = () => { if (!drag.current) return; const { moved } = drag.current; drag.current = null; if (!moved || pull > 30) toggle(); setPull(0); };
