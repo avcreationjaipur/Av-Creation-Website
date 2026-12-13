@@ -605,3 +605,5 @@ html.tv .main{padding-top:48px}
   .lamp-card{transform:translateY(30px) scale(.97)}
 }
 @media(prefers-reduced-motion:reduce){.lamp-beam,.lamp-glow,.lamp-card,.lamp-cord{transition:none!important}}
+/* browser-filled login fields stay dark on the lamp card */
+.lamp-card input:-webkit-autofill,.lamp-card input:-webkit-autofill:hover,.lamp-card input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 60px #25252a inset!important;-webkit-text-fill-color:#fff!important;caret-color:#fff;transition:background-color 9999s}
