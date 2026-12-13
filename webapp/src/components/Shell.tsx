@@ -10,7 +10,6 @@ import { TvLayer } from './TvLayer';
 import { useBrand } from './BrandProvider';
 import { Icon } from './icons';
 import { Skyline } from './Skyline';
-import { ThemeToggle } from './ThemeToggle';
 
 const PAGES = [
   { href: '/dashboard', ico: 'dashboard', title: 'Dashboard', sub: '', sec: '' },
@@ -70,7 +69,6 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
       <TvLayer pages={nav.filter(p => !p.pin).map(p => ({ href: p.href, title: p.title }))} />
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
         <div className="brand brand-img"><img src="/api/logo" alt={brand.company} width={900} height={377} />{brand.sideNote && <small>{brand.sideNote}</small>}</div>
-        <ThemeToggle />
         <nav className="nav">
           {nav.map(p => {
             return [<Link key={p.href} href={p.href} className={path.startsWith(p.href) || p.also?.some(h => path.startsWith(h)) ? 'active' : ''} onClick={() => setOpen(false)}><Icon name={p.ico} size={18} /><span>{p.title}</span>{p.pin && <span className="pin">PIN</span>}</Link>];
