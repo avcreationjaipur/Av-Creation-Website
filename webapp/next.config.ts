@@ -1,10 +1,27 @@
 import type { NextConfig } from 'next';
+// Everything (scripts, styles, fonts, images, the service worker) is self-hosted — no outside CDN or font host is used,
+// so the policy can stay this tight. style-src needs 'unsafe-inline' because the app sets inline style="" attributes
+// and a <style> tag (the Company & Theme colours) everywhere; tightening that further would need a nonce-based rewrite.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
 const config: NextConfig = {
   poweredByHeader: false,
   headers: async () => [{ source: '/(.*)', headers: [
     { key: 'X-Frame-Options', value: 'DENY' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    { key: 'Content-Security-Policy', value: CSP },
+    { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
   ] }],
 };
 export default config;

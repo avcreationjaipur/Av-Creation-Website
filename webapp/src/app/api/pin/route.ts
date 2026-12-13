@@ -2,8 +2,7 @@ import { getSession, requirePermission } from '@/lib/auth/session';
 import { route } from '@/lib/api';
 import { audit } from '@/lib/audit';
 import { isDefaultPin, lock, pinConfig, setPin, unlock, unlockedUntil, verifyPin } from '@/lib/auth/pin';
-
-const fails = new Map<string, { n: number; until: number }>();
+import { lockedForMs, recordFail, clearLockout } from '@/lib/auth/lockout';
 
 /** GET: lock state for the top-bar chip. */
 export const GET = route(async () => {
@@ -11,17 +10,17 @@ export const GET = route(async () => {
   const c = await pinConfig(); const until = await unlockedUntil(s.uid);
   return Response.json({ unlocked: until > Date.now(), until, hideRates: c.hideRates, autoLock: c.autoLock, defaultPin: await isDefaultPin() });
 });
-/** POST {pin}: unlock for the auto-lock time. 5 wrong tries = 30 s wait. */
+/** POST {pin}: unlock for the auto-lock time. 5 wrong tries, then a wait that doubles each time (persisted, not just in memory). */
 export const POST = route(async (req: Request) => {
   const s = await requirePermission('record.read');
-  const f = fails.get(s.uid) ?? { n: 0, until: 0 };
-  if (Date.now() < f.until) return Response.json({ error: `Too many wrong tries. Wait ${Math.ceil((f.until - Date.now()) / 1000)} seconds.` }, { status: 429 });
+  const left = await lockedForMs('pin', s.uid);
+  if (left > 0) return Response.json({ error: `Too many wrong tries. Wait ${Math.ceil(left / 1000)} seconds.` }, { status: 429 });
   const b = await req.json().catch(() => null) as { pin?: unknown } | null;
   if (!b || typeof b.pin !== 'string' || !(await verifyPin(b.pin))) {
-    f.n++; if (f.n >= 5) { f.until = Date.now() + 30000; f.n = 0; } fails.set(s.uid, f);
+    await recordFail('pin', s.uid);
     await audit(s.uid, 'pin.fail', {}); return Response.json({ error: 'Wrong PIN, try again.' }, { status: 403 });
   }
-  fails.delete(s.uid); const c = await pinConfig(); await unlock(s.uid, c.autoLock);
+  await clearLockout('pin', s.uid); const c = await pinConfig(); await unlock(s.uid, c.autoLock);
   return Response.json({ unlocked: true });
 });
 /** DELETE: lock now. */
