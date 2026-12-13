@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const brand = await getBrand(); const css = themeCss(brand); // chosen colour theme (empty = original AV green & rose)
-  return <html lang="en"><head>{css && <style id="av-theme" dangerouslySetInnerHTML={{ __html: css }} />}</head><body><BrandProvider brand={brand}>{children}</BrandProvider><style id="printPageStyle" /><RegisterSW /><div id="printArea" /></body></html>;
+  return <html lang="en"><body>{css ? <style id="av-theme" dangerouslySetInnerHTML={{ __html: css }} /> : null}<BrandProvider brand={brand}>{children}</BrandProvider><style id="printPageStyle" /><RegisterSW /><div id="printArea" /></body></html>;
 }
 export const viewport = { themeColor: '#102D24', viewportFit: 'cover' as const };
 export const dynamic = 'force-dynamic'; // the company theme is read from the database on every page
