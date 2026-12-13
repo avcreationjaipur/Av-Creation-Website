@@ -265,7 +265,7 @@ code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radiu
 .ico{flex:none;vertical-align:middle}
 .nav a::before{display:none}
 .nav a{gap:12px;padding:11px 14px;border-radius:12px}
-.nav a.active{background:linear-gradient(120deg,#ef7fa0,var(--r6));color:#fff;box-shadow:0 6px 16px rgba(224,82,122,.35)}
+.nav a.active{background:linear-gradient(120deg,var(--r4),var(--r6));color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18)}
 .nav a.active .pin{background:rgba(255,255,255,.25);color:#fff}
 .side .help{display:flex;gap:12px;align-items:center;margin:14px 4px 0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff}
 .side .help b{display:block;font-size:13px}.side .help a{color:#e8a0b4;font-size:13px;text-decoration:none}
@@ -354,7 +354,7 @@ code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radiu
 .kvdl{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;margin-top:14px}.kvdl dt{color:var(--muted,#6b7a74);font-size:13px}.kvdl dd{margin:0;word-break:break-all}
 
 /* ===== Round A: shell to match the approved mock-ups ===== */
-.side{display:flex;flex-direction:column;padding:16px 12px 0;background:linear-gradient(180deg,#0e4533 0%,#0b3a2b 60%,#09301f 100%)}
+.side{display:flex;flex-direction:column;padding:16px 12px 0;background:linear-gradient(180deg,var(--g7) 0%,var(--g8) 60%,var(--g9) 100%)}
 .side .nav{flex:1 0 auto;display:flex;flex-direction:column;gap:2px}
 .nav a{font-size:15px;font-weight:500;padding:10px 14px;gap:14px;color:#e4f0ea}
 .nav a:hover{background:rgba(255,255,255,.08)}
@@ -539,3 +539,10 @@ html.tv [data-tv-href]{cursor:pointer}
 .brprev b{display:block;font-family:var(--serif);font-size:20px}.brprev span{font-size:12px;opacity:.9}
 .brprev .r{text-align:right}.brprev .r span{border-bottom:2px solid;padding-bottom:2px}
 .hero.hero-pic{background-size:cover!important;background-position:center!important}
+.cparts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.cpart{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cpart.set{border-color:var(--g6)}
+.cpart label{flex:1;font-size:13px;font-weight:600;color:var(--ink)}
+.cpart input[type=color]{width:40px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;flex:none;min-height:0}
+.cpart small,.cpart button{font-size:11px;color:var(--muted);flex:none;width:44px;text-align:center}
+.cpart button{border:1px solid var(--line);background:#f6f8f7;border-radius:6px;padding:3px 0;cursor:pointer;font:inherit;font-size:11px}
