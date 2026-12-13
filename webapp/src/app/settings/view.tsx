@@ -33,7 +33,7 @@ export function SettingsView({ canEdit, isOwner, limited = false }: { canEdit: b
     if (r.ok) { setPwOld(''); setPwNew(''); setWmsg({ k: 'success', t: 'Password changed.' }); } else setWmsg({ k: 'error', t: j.error ?? 'Could not change password.' });
   }
   const dis = !canEdit;
-  const [tab, setTab] = useState<Tab>(limited ? 'security' : 'business'); // limited = viewer / staff: only "My password"
+  const [tab, setTab] = useState<Tab>(limited ? 'security' : 'brand'); // limited = viewer / staff: only "My password"
   const [biz, setBiz] = useState({ gstin: '', mobile: '', email: '', address: '' });
   useEffect(() => { fetch('/api/settings').then(r => r.json()).then(j => { if (j.business) setBiz(b => ({ ...b, ...j.business })); }); }, []);
   const [locs, setLocs] = useState<Loc[]>([]); const [ln, setLn] = useState(''); const [lc, setLc] = useState(''); const [lmsg, setLmsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);

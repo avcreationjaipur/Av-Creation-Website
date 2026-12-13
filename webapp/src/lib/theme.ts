@@ -61,14 +61,23 @@ const hex = (c: number[]) => '#' + c.map(v => Math.max(0, Math.min(255, Math.rou
 const mix = (h: string, t: number) => { const c = rgb(h); return hex(c.map(v => (t > 0 ? v + (255 - v) * t : v * (1 + t)))); };
 
 /** CSS custom properties for the whole app (same names the stylesheet uses). The original theme returns '' (stylesheet defaults). */
-export function themeCss(b: Brand): string {
+const ORIGINAL = { g9: '#0b2e22', g8: '#0f3d2e', g7: '#145240', g6: '#1c6b53', g1: '#e6f1ec', r8: '#a3405d', r7: '#e83f69', r6: '#e0527a', r5: '#d9738f', r4: '#e8a0b4', r1: '#fbe9ee' };
+/** The shades the stylesheet uses for the chosen theme (the original theme keeps its hand-picked shades). */
+export function themeVars(b: Brand): Record<keyof typeof ORIGINAL, string> {
   const { primary: p, accent: a } = themeColours(b);
-  if (p.toLowerCase() === '#0f3d2e' && a.toLowerCase() === '#d9738f') return '';
-  const v: Record<string, string> = {
-    g9: mix(p, -0.25), g8: p, g7: mix(p, 0.1), g6: mix(p, 0.22), g1: mix(p, 0.9),
-    r8: mix(a, -0.28), r7: mix(a, -0.08), r6: mix(a, -0.04), r5: a, r4: mix(a, 0.35), r1: mix(a, 0.88),
-  };
+  if (p.toLowerCase() === '#0f3d2e' && a.toLowerCase() === '#d9738f') return ORIGINAL;
+  return { g9: mix(p, -0.25), g8: p, g7: mix(p, 0.1), g6: mix(p, 0.22), g1: mix(p, 0.9), r8: mix(a, -0.28), r7: mix(a, -0.08), r6: mix(a, -0.04), r5: a, r4: mix(a, 0.35), r1: mix(a, 0.88) };
+}
+export function themeCss(b: Brand): string {
+  const v = themeVars(b); if (v === ORIGINAL) return '';
   return ':root{' + Object.entries(v).map(([k, c]) => `--${k}:${c}`).join(';') + '}';
+}
+/** Colour a part has when nothing was picked for it (so the colour box shows the real current colour). */
+export function partDefault(b: Brand, k: ColorKey): string {
+  const v = themeVars(b);
+  const m: Record<ColorKey, string> = { menuBg: v.g8, menuText: '#e4f0ea', menuActive: v.r6, menuActiveText: '#ffffff', topBar: '#ffffff', pageBg: '#f4f7f5', cardBg: '#ffffff', text: '#1b2a24',
+    heading: v.g8, btnMain: v.g8, btnMainText: '#ffffff', btnAccent: v.r5, btnAccentText: '#ffffff', banner: v.g8, bannerText: '#ffffff' };
+  return m[k];
 }
 
 /** Theme colours + every fine-tuned part, as one stylesheet ('' = the original look). */

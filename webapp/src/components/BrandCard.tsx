@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { COLOR_PARTS, DEFAULT_BRAND, THEMES, brandCss, themeColours, type Brand, type ColorKey } from '@/lib/theme';
+import { COLOR_PARTS, DEFAULT_BRAND, THEMES, brandCss, partDefault, themeColours, type Brand, type ColorKey } from '@/lib/theme';
 
 /** Shrinks a banner picture in the browser (max 1600 px wide, JPG). */
 async function shrinkBanner(file: File): Promise<Blob> {
@@ -58,11 +58,11 @@ export function BrandCard({ canEdit }: { canEdit: boolean }) {
         <div className="field"><label htmlFor="brA">Accent colour (highlights)</label><input id="brA" type="color" disabled={dis} value={b.accent} onChange={e => set({ accent: e.target.value })} /></div></div>}
     </div>
 
-    <div className="card"><h2>Pick colours one by one</h2><p className="sub">Choose a colour for any part. Parts left on “Theme” follow the theme above. The page changes as you pick (saved only when you press Save).</p>
+    <div className="card"><h2>Pick colours one by one</h2><p className="sub">Choose a colour for any part. Each box shows the colour in use now; parts left on “Theme” follow the theme above and change with it. The page changes as you pick (saved only when you press Save).</p>
       <div className="cparts">{(Object.keys(COLOR_PARTS) as ColorKey[]).map(k => { const v = b.colors[k]; return (
         <div className={'cpart' + (v ? ' set' : '')} key={k}>
           <label htmlFor={'cp-' + k}>{COLOR_PARTS[k].label}</label>
-          <input id={'cp-' + k} type="color" disabled={dis} value={v ?? '#ffffff'} onChange={e => setColor(k, e.target.value)} />
+          <input id={'cp-' + k} type="color" disabled={dis} value={v ?? partDefault(b, k)} onChange={e => setColor(k, e.target.value)} />
           {v ? <button type="button" disabled={dis} onClick={() => setColor(k, null)} title="Use the theme colour">Theme</button> : <small>Theme</small>}
         </div>); })}</div>
       {Object.keys(b.colors).length > 0 && <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 10 }} disabled={dis} onClick={() => setB(x => ({ ...x, colors: {} }))}>Clear all picked colours</button>}
