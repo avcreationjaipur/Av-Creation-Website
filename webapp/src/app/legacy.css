@@ -744,9 +744,22 @@ html[data-theme="dark"] .card h2,html[data-theme="dark"] .card h3,html[data-them
 html[data-theme="dark"] .stat b,html[data-theme="dark"] .kpi b,html[data-theme="dark"] .top .nm,html[data-theme="dark"] .top .rank,
 html[data-theme="dark"] .toplist li b,html[data-theme="dark"] .kv2 dd,html[data-theme="dark"] .pagehead h2,html[data-theme="dark"] .dz h3,
 html[data-theme="dark"] .yp-head,html[data-theme="dark"] .addbtn,html[data-theme="dark"] .preset,html[data-theme="dark"] .branchpick,
-html[data-theme="dark"] .branchpick select,html[data-theme="dark"] .bell,html[data-theme="dark"] .prhelp summary,html[data-theme="dark"] .bigstock{
+html[data-theme="dark"] .branchpick select,html[data-theme="dark"] .bell,html[data-theme="dark"] .prhelp summary,html[data-theme="dark"] .bigstock,
+html[data-theme="dark"] .tabs button,html[data-theme="dark"] .mini b,html[data-theme="dark"] .btn-ghost,html[data-theme="dark"] .btn-outline,
+html[data-theme="dark"] .chip,html[data-theme="dark"] .modal h3,html[data-theme="dark"] .card-head .more,html[data-theme="dark"] .btn-soft,
+html[data-theme="dark"] button.addphoto,html[data-theme="dark"] .chipbtn,html[data-theme="dark"] .ruler-h,html[data-theme="dark"] .ruler-v,
+html[data-theme="dark"] .timeline small{
   color:var(--ink)}
 html[data-theme="dark"] .pagehead p,html[data-theme="dark"] .sub{color:var(--muted)}
 html[data-theme="dark"] .card>h2:first-child,html[data-theme="dark"] .card-head h2{border-left-color:var(--r5)}
+html[data-theme="dark"] .chip{background:#17332a}
+html[data-theme="dark"] .chip.ok{background:#123a26;color:#9eeec4}
+html[data-theme="dark"] .chip.err{background:#3a1c1c;color:#f3a3a3}
+html[data-theme="dark"] .chip.busy{background:#3a3112;color:#f1dfae}
+html[data-theme="dark"] .chip.unlocked{background:#2a1620;color:#f3b9cc}
+html[data-theme="dark"] .btn-ghost,html[data-theme="dark"] .iconbtn,html[data-theme="dark"] button.addphoto{background:#17332a}
+html[data-theme="dark"] .btn-soft{background:#17332a}
+html[data-theme="dark"] .chipbtn{background:#17332a}
+html[data-theme="dark"] .kv tr.hl td{background:#2a1620;color:var(--ink)}
 
 @media(prefers-reduced-motion:reduce){::view-transition-group(root){animation-duration:0s} body::before,body::after{transition:none}}
