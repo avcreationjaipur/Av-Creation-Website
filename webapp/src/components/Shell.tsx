@@ -7,6 +7,7 @@ import { extractCode } from '@/lib/core/scan';
 import { ScannerModal } from './ScannerModal';
 import { BranchPicker } from './BranchPicker';
 import { TvLayer } from './TvLayer';
+import { useBrand } from './BrandProvider';
 import { Icon } from './icons';
 import { Skyline } from './Skyline';
 
@@ -31,6 +32,7 @@ const PAGES = [
 ] as { href: string; also?: string[]; hidden?: boolean; ico: string; title: string; head?: string; sub: string; sec: string; pin?: boolean; owner?: boolean; admin?: boolean }[];
 
 export function Shell({ name, role, scanOnly, children }: { name: string; role: string; scanOnly?: boolean; children: React.ReactNode }) {
+  const brand = useBrand();
   const path = usePathname(); const router = useRouter();
   const [open, setOpen] = useState(false);
   const [scan, setScan] = useState('');
@@ -65,7 +67,7 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
     <div className="app">
       <TvLayer />
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
-        <div className="brand brand-img"><img src="/api/logo" alt="AV Creations – Culture In Every Stitch" width={900} height={377} /><small>Create • Print • Manage</small></div>
+        <div className="brand brand-img"><img src="/api/logo" alt={brand.company} width={900} height={377} />{brand.sideNote && <small>{brand.sideNote}</small>}</div>
         <nav className="nav">
           {PAGES.filter(p => !p.hidden && (!p.owner || role === 'OWNER') && (!p.admin || role === 'OWNER' || role === 'ADMIN') && (!scanOnly || p.href === '/decode') && (p.href !== '/settings' || role === 'OWNER' || role === 'ADMIN')).map(p => {
             return [<Link key={p.href} href={p.href} className={path.startsWith(p.href) || p.also?.some(h => path.startsWith(h)) ? 'active' : ''} onClick={() => setOpen(false)}><Icon name={p.ico} size={18} /><span>{p.title}</span>{p.pin && <span className="pin">PIN</span>}</Link>];

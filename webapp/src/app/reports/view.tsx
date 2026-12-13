@@ -24,7 +24,7 @@ function Bars({ days }: { days: { label: string; codes: number }[] }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Barcodes generated per day">
       {[0, 0.5, 1].map(f => { const y = 8 + (H - B - 8) * (1 - f); return <g key={f}><line x1={L} x2={W - 8} y1={y} y2={y} stroke="#e6ece9" /><text x={L - 6} y={y + 4} textAnchor="end" fontSize="11" fill="#6b7a74">{Math.round(max * f)}</text></g>; })}
-      {days.map((d, i) => { const h = (H - B - 8) * (d.codes / max); return <g key={d.label + i}><rect x={L + i * w + 1} y={H - B - h} width={Math.max(1, w - 3)} height={h} rx="2" fill="#e0527a"><title>{`${d.label}: ${d.codes} codes`}</title></rect>{i % every === 0 && <text x={L + i * w + w / 2} y={H - 7} textAnchor="middle" fontSize="11" fill="#6b7a74">{d.label}</text>}</g>; })}
+      {days.map((d, i) => { const h = (H - B - 8) * (d.codes / max); return <g key={d.label + i}><rect x={L + i * w + 1} y={H - B - h} width={Math.max(1, w - 3)} height={h} rx="2" style={{ fill: 'var(--r6)' }}><title>{`${d.label}: ${d.codes} codes`}</title></rect>{i % every === 0 && <text x={L + i * w + w / 2} y={H - 7} textAnchor="middle" fontSize="11" fill="#6b7a74">{d.label}</text>}</g>; })}
     </svg>
   );
 }

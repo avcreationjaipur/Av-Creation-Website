@@ -10,6 +10,7 @@ import { ScanTile } from '@/components/ScanTile';
 import { StockChart, type Day } from '@/components/StockChart';
 import { stockTotals, stockOf, formatINR } from '@/lib/core/helpers';
 import { branchScope } from '@/lib/branch';
+import { getBrand } from '@/lib/brand';
 import { LiveClock } from '@/components/LiveClock';
 import { TvMode } from '@/components/TvMode';
 import { IST, DAY } from '@/lib/format';
@@ -34,6 +35,8 @@ export default async function Dashboard() {
     db.item.findMany({ select: { code: true, minStock: true } }),
     db.itemPhoto.findMany({ select: { code: true } }),
   ]);
+  const [brand, bannerRow] = await Promise.all([getBrand(), db.itemPhoto.findUnique({ where: { code: '__BANNER__' }, select: { updatedAt: true } }).catch(() => null)]);
+  const banner = bannerRow ? bannerRow.updatedAt.getTime() : 0; // own banner picture uploaded in Settings
   const sc = await branchScope(movesAll); const recs = recsAll.filter(sc.rec), moves = movesAll.filter(sc.move); // the branch chosen in the top bar
   const photoOf = new Map<string, string>(); { const has = new Set(photoRows.map(p => p.code)); for (const r of recs) if (has.has(r.code) && !photoOf.has(r.itemName)) photoOf.set(r.itemName, r.code); }
   const minOf = new Map(itemRows.map(i => [i.code, i.minStock]));
@@ -71,10 +74,10 @@ export default async function Dashboard() {
   return (
     <Shell name={s.name} role={s.role}>
       <section className="page dash">
-        <div className="hero">
-          <div className="hero-txt"><h2>Welcome Back, {s.name}!</h2><p>Smart Barcode • Smart Inventory • Smart Business</p></div>
-          <img className="hero-photo" src="/hero-art.webp" alt="" aria-hidden="true" />
-          <div className="hero-brand"><b>AV Creation</b><span>Tradition Meets Technology</span></div>
+        <div className={'hero' + (banner ? ' hero-pic' : '')} style={banner ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.15)),url(/api/logo?kind=banner&v=${banner})` } : undefined}>
+          <div className="hero-txt"><h2>{brand.bannerTitle.replace(/\{NAME\}/g, s.name)}</h2>{brand.bannerSub && <p>{brand.bannerSub}</p>}</div>
+          {!banner && brand.bannerArt && <img className="hero-photo" src="/hero-art.webp" alt="" aria-hidden="true" />}
+          <div className="hero-brand"><b>{brand.company}</b>{brand.tagline && <span>{brand.tagline}</span>}</div>
           <div className="hero-side"><LiveClock /><TvMode /></div>
         </div>
         <div className="kpis">{kpi.map(c => <div className={'kpi ' + c.k} key={c.l}><div className="kico"><Icon name={c.ico} size={26} /></div><div className="kbody"><small>{c.l}</small><b>{c.v}{c.dl !== null && c.dl !== undefined && <em className={'dl ' + (c.dl >= 0 ? 'up' : 'dn')}>{c.dl >= 0 ? '↑' : '↓'} {Math.abs(c.dl)}%</em>}</b><span>{c.sub}</span></div><Spark data={c.wave} color={c.k === 'g' ? '#2f8f6b' : '#e0527a'} /></div>)}</div>

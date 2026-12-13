@@ -39,7 +39,7 @@ export function ChartView({ unlocked, blocked, isOwner }: { unlocked: boolean; b
   if (blocked) return <div className="card" style={{ textAlign: 'center', padding: '60px 20px' }}><h2>BLACKSMITH Rate Chart</h2><p className="sub">Your role is not allowed to see the rate chart. Ask the Owner.</p></div>;
   if (!unlocked) return (
     <div className="card" style={{ textAlign: 'center', padding: '60px 20px' }}>
-      <div style={{ width: 80, height: 80, borderRadius: '50%', background: '#fbe6ea', margin: '0 auto 16px', display: 'grid', placeItems: 'center', fontSize: 34 }} aria-hidden>🔒</div>
+      <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'var(--r1)', margin: '0 auto 16px', display: 'grid', placeItems: 'center', fontSize: 34 }} aria-hidden>🔒</div>
       <h2>BLACKSMITH Rate Chart is locked</h2>
       <p className="sub">Enter your PIN to see the secret rate chart.</p>
       <button className="btn btn-rose" onClick={() => window.dispatchEvent(new Event('av:askpin'))}>Enter PIN</button>
@@ -56,15 +56,15 @@ export function ChartView({ unlocked, blocked, isOwner }: { unlocked: boolean; b
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(60px,1fr))', gap: 10, margin: '14px 0' }}>
         {Object.entries(rmap).map(([d, l]) => (
-          <div key={d} style={{ borderRadius: 10, overflow: 'hidden', textAlign: 'center', border: '1px solid ' + (editK ? '#0f3d2e' : '#f0d6dc') }}>
-            <div style={{ background: '#0f3d2e', color: '#fff', fontWeight: 700, padding: '8px 0' }}>{d}</div>
+          <div key={d} style={{ borderRadius: 10, overflow: 'hidden', textAlign: 'center', border: '1px solid ' + (editK ? 'var(--g8)' : '#f0d6dc') }}>
+            <div style={{ background: 'var(--g8)', color: '#fff', fontWeight: 700, padding: '8px 0' }}>{d}</div>
             {editK ? <input aria-label={'Letter for digit ' + d} maxLength={1} value={draft[Number(d)] ?? ''} autoComplete="off" onFocus={e => e.target.select()}
-              style={{ width: '100%', boxSizing: 'border-box', textAlign: 'center', fontFamily: 'monospace', fontWeight: 700, fontSize: 20, padding: '10px 0', border: 0, borderRadius: 0, background: '#fff7e0', color: '#a3405d' }}
+              style={{ width: '100%', boxSizing: 'border-box', textAlign: 'center', fontFamily: 'monospace', fontWeight: 700, fontSize: 20, padding: '10px 0', border: 0, borderRadius: 0, background: '#fff7e0', color: 'var(--r8)' }}
               onChange={e => { const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(-1); setDraft(x => x.map((y, i) => i === Number(d) ? v : y)); }} />
-              : <div style={{ background: '#fbe6ea', color: '#a3405d', fontFamily: 'monospace', fontWeight: 700, fontSize: 20, padding: '10px 0' }}>{l}</div>}
+              : <div style={{ background: 'var(--r1)', color: 'var(--r8)', fontFamily: 'monospace', fontWeight: 700, fontSize: 20, padding: '10px 0' }}>{l}</div>}
           </div>))}
       </div>
-      <p style={{ textAlign: 'center', letterSpacing: '.7em', fontFamily: 'monospace', fontWeight: 700, color: '#0f3d2e' }}>{(rkey.slice(1) + rkey[0]).split('').join(' ')}</p>
+      <p style={{ textAlign: 'center', letterSpacing: '.7em', fontFamily: 'monospace', fontWeight: 700, color: 'var(--g8)' }}>{(rkey.slice(1) + rkey[0]).split('').join(' ')}</p>
       <div className="msg info show" style={{ background: '#fff7e0', borderColor: '#f0dfa8', color: '#7a5a10' }}>Rule: the <b>first digit</b> of the rate always stays a number. Only the remaining digits are converted. ₹500 → 5HH · ₹240 → 2CH · ₹2501 → 2KHB</div>
       <div className="field" style={{ marginTop: 14 }}><label htmlFor="cTry">Try a rate</label>
         <div className="row" style={{ alignItems: 'center' }}>

@@ -1,5 +1,6 @@
 'use client';
 import { LogoCard } from '@/components/LogoCard';
+import { BrandCard } from '@/components/BrandCard';
 import { BackupPanel } from '@/components/BackupPanel';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -7,8 +8,8 @@ import { Icon } from '@/components/icons';
 import { PageActions } from '@/components/PageActions';
 
 interface Loc { name: string; code: string; active: boolean; isDefault: boolean; moves: number }
-type Tab = 'business' | 'system' | 'label' | 'numbering' | 'branch' | 'backup' | 'integrations' | 'security' | 'other';
-const TABS: [Tab, string][] = [['business', 'Business Setup'], ['system', 'System Settings'], ['label', 'Barcode & Label'], ['numbering', 'Numbering'], ['branch', 'Branch / Store'], ['backup', 'Data & Backup'], ['integrations', 'Integrations'], ['security', 'Security & Access'], ['other', 'Other Settings']];
+type Tab = 'brand' | 'business' | 'system' | 'label' | 'numbering' | 'branch' | 'backup' | 'integrations' | 'security' | 'other';
+const TABS: [Tab, string][] = [['brand', 'Company & Theme'], ['business', 'Business Setup'], ['system', 'System Settings'], ['label', 'Barcode & Label'], ['numbering', 'Numbering'], ['branch', 'Branch / Store'], ['backup', 'Data & Backup'], ['integrations', 'Integrations'], ['security', 'Security & Access'], ['other', 'Other Settings']];
 const Later = ({ children }: { children: React.ReactNode }) => <div className="later"><Icon name="lock" size={15} /> {children} <span className="pill">Baad mein</span></div>;
 
 export function SettingsView({ canEdit, isOwner, limited = false }: { canEdit: boolean; isOwner: boolean; limited?: boolean }) {
@@ -54,6 +55,7 @@ export function SettingsView({ canEdit, isOwner, limited = false }: { canEdit: b
     <div className="tabs wide" role="tablist">{(limited ? [] : TABS).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
     {msg && <div className={'msg show ' + msg.k}>{msg.t}</div>}
     <div className="g2" style={{ alignItems: 'start' }}>
+      {tab === 'brand' && !limited && <><BrandCard canEdit={canEdit} /><div className="card"><h2>Logo</h2><LogoCard canEdit={canEdit} /></div></>}
       <div className="card" hidden={H('business') || limited}><h2>Business Profile</h2><p className="sub">Saved for your records. The shop name above is the one printed on labels.</p>
         <div className="fields">
           <div className="field"><label htmlFor="bGst">GSTIN</label><input id="bGst" autoComplete="off" name="biz-bGst" maxLength={20} disabled={dis} value={biz.gstin} onChange={e => setBiz({ ...biz, gstin: e.target.value.toUpperCase() })} /></div>
