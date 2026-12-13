@@ -226,6 +226,8 @@ code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radiu
   .pp{display:flex;align-items:flex-start;overflow:hidden;break-after:page;page-break-after:always}
   .pp:last-child{break-after:auto;page-break-after:auto}
   .lbl{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .lbl,.lbl *{color:#000!important;text-shadow:none!important} /* thermal printer: pure black only, no grey dots */
+  .lbl svg{shape-rendering:crispEdges}
 }
 
 /* ---------- Polish: phones, touch and installed app ---------- */
@@ -524,3 +526,6 @@ html.tv [data-tv-href]{cursor:pointer}
 .sndrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px;font-size:13px;color:#5b6b63}
 .sndrow button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:#0f3d2e}
 .sndrow button.on{background:#e6f2ec;border-color:#0f3d2e}
+.prhelp{margin-top:10px;font-size:13px;background:#f6faf8;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.prhelp summary{cursor:pointer;font-weight:600;color:#0f3d2e}
+.prhelp ol{margin:8px 0 2px;padding-left:18px;line-height:1.5}
