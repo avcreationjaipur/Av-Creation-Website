@@ -48,6 +48,8 @@ const P: Record<string, string> = {
   chev: 'M6 9l6 6 6-6',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
   logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  sun: 'M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42M12 7a5 5 0 100 10 5 5 0 000-10z',
+  moon: 'M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z',
 };
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   return <svg className="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[name] ?? P.dashboard} /></svg>;
