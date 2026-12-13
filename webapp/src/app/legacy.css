@@ -610,9 +610,9 @@ html.tv .main{padding-top:48px}
 
 /* ---------- Light / dark mode switch (sidebar, under the logo) ---------- */
 .theme-toggle{display:flex;gap:6px;padding:0 8px 14px;margin-bottom:4px}
-.theme-toggle button{width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cfe3da;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s}
+.theme-toggle button{width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cfe3da;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,box-shadow .25s}
 .theme-toggle button:hover{background:rgba(255,255,255,.14)}
-.theme-toggle button.on{background:var(--r5);color:#fff;border-color:var(--r5)}
+.theme-toggle button.on{background:var(--r5);color:#fff;border-color:var(--r5);box-shadow:0 0 0 1px rgba(217,115,143,.5),0 0 16px 2px rgba(217,115,143,.55)}
 
 /* The expanding-circle reveal when the mode switches: the new look is clipped to a growing circle from
    the button you pressed, over the old one underneath. No origin (very first paint) = instant, no animation. */
@@ -623,33 +623,130 @@ html.tv .main{padding-top:48px}
 html[data-theme="dark"]::view-transition-old(root){z-index:2}
 html[data-theme="dark"]::view-transition-new(root){z-index:1}
 
-/* ---------- Dark mode: page chrome only — the shop's own brand colours (Settings > Company & Theme)
-   are untouched, this just inverts backgrounds/text so it's comfortable in a dark room. ---------- */
-html[data-theme="dark"]{--ink:#e7ede9;--muted:#9fb1a9;--line:#2a3833;--bg:#0f1512}
+/* =====================================================================
+   Glass + glow design system
+   --glass/--glass-brd/--glass-blur describe one frosted-panel look, shared
+   by light and dark mode — only the variable values change between the two,
+   so the same rule below gives a light frosted card in light mode and a dark
+   frosted card in dark mode, instead of keeping two separate copies in sync.
+   --glow-a/--glow-b are the two accent halo colours (brand rose / brand
+   green) used on "on"/active/primary elements.
+   ===================================================================== */
+:root{
+  --glass:rgba(255,255,255,.7); --glass-brd:rgba(15,61,46,.1); --glass-blur:18px;
+  --glow-a:rgba(224,82,122,.45); --glow-b:rgba(47,143,107,.4);
+  --blob-a:rgba(224,82,122,.16); --blob-b:rgba(47,143,107,.14);
+}
+html[data-theme="dark"]{
+  --ink:#e7ede9; --muted:#9fb1a9; --line:#2a3833; --bg:#0f1512;
+  --glass:rgba(19,30,26,.6); --glass-brd:rgba(255,255,255,.08);
+  --glow-a:rgba(232,160,180,.55); --glow-b:rgba(80,200,150,.4);
+  --blob-a:rgba(232,160,180,.1); --blob-b:rgba(47,143,107,.14);
+}
 html[data-theme="dark"] body{background:var(--bg)}
-html[data-theme="dark"] .card,html[data-theme="dark"] .stat,html[data-theme="dark"] .modal,html[data-theme="dark"] .drawer,
-html[data-theme="dark"] .mode button,html[data-theme="dark"] .tabs button,html[data-theme="dark"] .pager button,
-html[data-theme="dark"] .bell,html[data-theme="dark"] .chip-user,html[data-theme="dark"] .searchpill,
-html[data-theme="dark"] .login-card,html[data-theme="dark"] .preset-list,html[data-theme="dark"] .printpanel{
-  background:#16211c;color:var(--ink);border-color:var(--line)}
-html[data-theme="dark"] .topbar{background:#121b17;border-color:var(--line)}
-html[data-theme="dark"] .topbar h1{color:var(--ink)}
-html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{
-  background:#10211c;color:var(--ink);border-color:var(--line)}
+
+/* soft, blurred colour washes fixed behind the page, so the frosted panels have something to "frost" */
+body{position:relative}
+body::before,body::after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(60px);transition:opacity .4s,background .4s}
+body::before{top:-120px;right:-120px;width:420px;height:420px;background:var(--blob-a)}
+body::after{bottom:-160px;left:220px;width:520px;height:520px;background:var(--blob-b)}
+.app{position:relative;z-index:1}
+
+/* smooth theme switch for everything that isn't already animated on its own */
+body,.card,.stat,.kpi,.tile,.mini,.modal,.drawer,.login-card,.menu,.tplcard,.yp-pop,.theme,.cpart,
+.addbtn,.preset,.permrow,.later,.prhelp,.customlabel,.branchpick,.tabs button,.pager button,
+.searchpill,.bell,.chip-user,.topbar,input,select,textarea,th,td,.tbl-wrap,.modal-bg,.toast,.iconbtn{
+  transition:background .35s ease,border-color .35s ease,color .35s ease,box-shadow .35s ease
+}
+
+/* frosted-glass surface shared by every plain "panel" component in the app (cards, popovers, pickers,
+   pill buttons…) — .stat.dark, .kpi.g/.p, .tile.g/.p etc. keep their own gradients: those selectors are
+   more specific than the plain ones here, so they still win and aren't flattened by this rule */
+.card,.stat,.modal,.drawer,.login-card,.menu,.tplcard,.yp-pop,.theme,.cpart,.addbtn,.preset,
+.permrow,.later,.prhelp,.customlabel,.branchpick,.tabs button,.pager button,.searchpill,.bell,.topbar{
+  background:var(--glass);
+  backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--glass-brd);
+}
+.permrow:nth-child(even){background:var(--glass)}
+html[data-theme="dark"] .stat::after{background:rgba(255,255,255,.06)}
+
+/* glow: "on"/active/primary surfaces get a soft colour halo instead of a flat shadow only */
+.btn-primary{box-shadow:0 6px 16px rgba(15,61,46,.25),0 0 0 1px rgba(255,255,255,.04)}
+.btn-primary:hover{box-shadow:0 6px 20px rgba(15,61,46,.3),0 0 22px 2px var(--glow-b)}
+.nav a.active{box-shadow:0 6px 16px rgba(0,0,0,.18),0 0 18px 1px var(--glow-a)}
+.tabs button.on{box-shadow:0 0 0 1px rgba(0,0,0,.05),0 0 16px 1px var(--glow-b)}
+.pager button.on{box-shadow:0 0 14px 1px var(--glow-a)}
+.mini.hot{box-shadow:0 6px 16px rgba(15,61,46,.25),0 0 20px 2px var(--glow-b)}
+.switch input:checked+i{box-shadow:0 0 10px 1px var(--glow-b)}
+.toggle input:checked{box-shadow:0 0 10px 1px var(--glow-b)}
+.chip-user .avatar{box-shadow:0 0 0 1px rgba(255,255,255,.4),0 0 14px 1px var(--glow-a)}
+.lamp-go:hover{box-shadow:0 10px 28px rgba(232,170,70,.4),0 0 22px 4px rgba(232,170,70,.5)}
+
+/* ---------- Dark mode: page chrome — the shop's own brand colours (Settings > Company & Theme)
+   stay untouched; this covers every component (not just a handful) with a readable dark surface,
+   and flips headings/labels that were tuned for a white card (dark-green text) to a light tint, since
+   those don't adjust on their own once the card underneath them goes dark. ---------- */
+html[data-theme="dark"] .topbar h1,html[data-theme="dark"] .chip-user b{color:var(--ink)}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#10211c;color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] input:focus,html[data-theme="dark"] select:focus,html[data-theme="dark"] textarea:focus{background:#16211c}
 html[data-theme="dark"] input[readonly]{background:#17332a}
+html[data-theme="dark"] .mode{border-color:var(--line)}
+html[data-theme="dark"] .mode button{background:#16211c;color:var(--muted)}
 html[data-theme="dark"] .tbl-wrap{border-color:var(--line)}
-html[data-theme="dark"] th{background:#17332a}
+html[data-theme="dark"] th{background:#17332a;color:var(--ink)}
 html[data-theme="dark"] th,html[data-theme="dark"] td{border-color:var(--line)}
-html[data-theme="dark"] .tag.in,html[data-theme="dark"] .pill.green{background:#163a28}
-html[data-theme="dark"] .tag.out{background:#3a1c1c}
+html[data-theme="dark"] tr.sel td{background:#2a1620}
+html[data-theme="dark"] .tag.in,html[data-theme="dark"] .pill.green,html[data-theme="dark"] .stockbadge{background:#163a28;color:#8fe0b4}
+html[data-theme="dark"] .tag.out,html[data-theme="dark"] .stockbadge.low{background:#3a1c1c;color:#f3a3a3}
+html[data-theme="dark"] .stockbadge.zero{background:#262c29;color:var(--muted)}
 html[data-theme="dark"] .modal-bg{background:rgba(0,0,0,.6)}
-html[data-theme="dark"] .msg.error{background:#3a1c1c}
-html[data-theme="dark"] .msg.success{background:#123a26}
-html[data-theme="dark"] .msg.info{background:#3a3112;color:#f1dfae}
+html[data-theme="dark"] .msg.error{background:#3a1c1c;color:#ffb3ad;border-color:#5c2a2a}
+html[data-theme="dark"] .msg.success{background:#123a26;color:#9eeec4;border-color:#1d5c3c}
+html[data-theme="dark"] .msg.info{background:#3a3112;color:#f1dfae;border-color:#5c4e1e}
+html[data-theme="dark"] .notice{background:#3a1c26;color:#f3b9cc;border-color:#5c2a3c}
 html[data-theme="dark"] .preview-stage{background:repeating-conic-gradient(#1a231f 0% 25%,#16211c 0% 50%) 0 0/16px 16px;border-color:var(--line)}
-html[data-theme="dark"] .kpi.g{background:linear-gradient(135deg,#132620,#16211c)}
-html[data-theme="dark"] .tile.g{background:#132620;color:var(--ink)}
+html[data-theme="dark"] .printpanel{border-color:#5c3a44}
+html[data-theme="dark"] .kpi.g,html[data-theme="dark"] .tile.g,html[data-theme="dark"] .mini.g{background:linear-gradient(135deg,#132620,#16211c)}
+html[data-theme="dark"] .kpi.p,html[data-theme="dark"] .tile.p,html[data-theme="dark"] .mini.p{background:linear-gradient(135deg,#2a1620,#16211c)}
+html[data-theme="dark"] .kpi.g,html[data-theme="dark"] .kpi.p,html[data-theme="dark"] .tile.g,html[data-theme="dark"] .tile.p,html[data-theme="dark"] .mini.g,html[data-theme="dark"] .mini.p{color:var(--ink)}
+html[data-theme="dark"] .mini.hot{background:linear-gradient(135deg,#0f3d2e,#17332a)}
 html[data-theme="dark"] .iconbtn{background:#17332a;color:var(--ink)}
+html[data-theme="dark"] .iconbtn.danger{background:#3a1c1c;color:#f3a3a3}
 html[data-theme="dark"] code.k{background:#17332a;color:var(--ink)}
-@media(prefers-reduced-motion:reduce){::view-transition-group(root){animation-duration:0s}}
+html[data-theme="dark"] .later{color:var(--muted)}
+html[data-theme="dark"] .donutleg{color:var(--ink)}
+html[data-theme="dark"] .lockcard .lk{background:#2a1620}
+html[data-theme="dark"] .word{color:#cfe3da}
+html[data-theme="dark"] .bs{border-color:var(--line)}
+html[data-theme="dark"] .bs .l{background:#2a1620;color:#f3b9cc}
+html[data-theme="dark"] .menu{box-shadow:0 14px 40px rgba(0,0,0,.5)}
+html[data-theme="dark"] .menu button:hover,html[data-theme="dark"] .menu a:hover{background:#17332a}
+html[data-theme="dark"] .nophoto,html[data-theme="dark"] .thumb{background:#17332a;color:var(--muted)}
+html[data-theme="dark"] .ruler-h,html[data-theme="dark"] .ruler-v{color:var(--muted);border-color:var(--line)}
+html[data-theme="dark"] .dz-stage{background:#121b17}
+html[data-theme="dark"] .dz-label{background:#1a231f;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+html[data-theme="dark"] .chipbtn{background:#17332a;color:var(--ink)}
+html[data-theme="dark"] .sndrow button{background:#16211c;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .sndrow button.on{background:#17332a;border-color:var(--r5)}
+html[data-theme="dark"] .tplprev{background:#121b17}
+html[data-theme="dark"] .cpart.set{border-color:var(--r5)}
+html[data-theme="dark"] .cpart button{background:#17332a;color:var(--muted);border-color:var(--line)}
+html[data-theme="dark"] .theme.on{box-shadow:0 0 0 3px #17332a}
+html[data-theme="dark"] .yp-head button{background:#17332a;border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .yp-grid button{background:#16211c;color:var(--ink)}
+html[data-theme="dark"] .yp-grid button.on{background:var(--r6)}
+
+/* headings/labels tuned for a white card (dark-green text) need to flip to a light tint once the
+   card underneath them is dark, or they'd be unreadable — this is most of what "kuch cheezein nazar
+   nahi aa rahi" was: not missing styling, but dark-on-dark text */
+html[data-theme="dark"] .card h2,html[data-theme="dark"] .card h3,html[data-theme="dark"] .card>h2:first-child,html[data-theme="dark"] .card-head h2,
+html[data-theme="dark"] .stat b,html[data-theme="dark"] .kpi b,html[data-theme="dark"] .top .nm,html[data-theme="dark"] .top .rank,
+html[data-theme="dark"] .toplist li b,html[data-theme="dark"] .kv2 dd,html[data-theme="dark"] .pagehead h2,html[data-theme="dark"] .dz h3,
+html[data-theme="dark"] .yp-head,html[data-theme="dark"] .addbtn,html[data-theme="dark"] .preset,html[data-theme="dark"] .branchpick,
+html[data-theme="dark"] .branchpick select,html[data-theme="dark"] .bell,html[data-theme="dark"] .prhelp summary,html[data-theme="dark"] .bigstock{
+  color:var(--ink)}
+html[data-theme="dark"] .pagehead p,html[data-theme="dark"] .sub{color:var(--muted)}
+html[data-theme="dark"] .card>h2:first-child,html[data-theme="dark"] .card-head h2{border-left-color:var(--r5)}
+
+@media(prefers-reduced-motion:reduce){::view-transition-group(root){animation-duration:0s} body::before,body::after{transition:none}}
