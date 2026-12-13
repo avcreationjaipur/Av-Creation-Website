@@ -102,6 +102,9 @@ export function LabelSettingsView({ canEdit }: { canEdit: boolean }) {
             <div className="field"><label htmlFor="lModule">Bar width</label>
               <select id="lModule" disabled={!canEdit} value={String(cfg.module)} onChange={e => change({ ...cfg, module: parseInt(e.target.value, 10) })}>
                 <option value="0">Auto (widest that fits)</option><option value="1">1 dot – 0.125 mm (thin)</option><option value="2">2 dots – 0.25 mm (recommended)</option><option value="3">3 dots – 0.375 mm</option><option value="4">4 dots – 0.5 mm (thick)</option></select></div>
+            <div className="field"><label htmlFor="lThin">Thermal printer fix</label>
+              <select id="lThin" disabled={!canEdit} value={cfg.thin ? '1' : '0'} onChange={e => change({ ...cfg, thin: e.target.value === '1' })}>
+                <option value="1">On – bars 1 dot thinner (recommended)</option><option value="0">Off – exact bars</option></select></div>
             <div className="field"><label htmlFor="lBarH">Barcode height (mm) <small>0 = auto</small></label><input id="lBarH" inputMode="decimal" disabled={!canEdit} value={String(cfg.barH)} onChange={e => change({ ...cfg, barH: Math.max(0, n(e.target.value)) })} /></div>
             <div className="field"><label htmlFor="lPad">Inner padding (mm)</label><input id="lPad" inputMode="decimal" disabled={!canEdit} value={String(cfg.pad)} onChange={e => change({ ...cfg, pad: Math.max(0, n(e.target.value, 1.5)) })} /></div>
             <div className="field"><label htmlFor="lOffX">Move right / left (mm)</label><input id="lOffX" inputMode="decimal" disabled={!canEdit} value={String(cfg.offX)} onChange={e => change({ ...cfg, offX: n(e.target.value) })} /></div>

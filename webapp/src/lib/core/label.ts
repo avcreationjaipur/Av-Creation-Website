@@ -26,11 +26,13 @@ interface Line { show: boolean; font: number; text?: string }
 export interface LabelCfg {
   shop: Line; item: Line; code: Line; mrp: Line & { text: string }; line1: Line & { text: string }; line2: Line & { text: string };
   module: number; barH: number; pad: number; offX: number; offY: number; border: boolean;
+  /** print bars 1 dot thinner (thermal printers make bars fatter) – on unless turned off */
+  thin: boolean;
 }
 export const DEFAULT_LABEL: LabelCfg = {
   shop: { show: true, font: 8 }, item: { show: true, font: 7 }, code: { show: true, font: 8 }, mrp: { show: true, text: 'MRP ₹', font: 9 },
   line1: { show: false, text: '', font: 7 }, line2: { show: false, text: '', font: 7 },
-  module: 0, barH: 0, pad: 1.5, offX: 0, offY: 0, border: false,
+  module: 0, barH: 0, pad: 1.5, offX: 0, offY: 0, border: false, thin: true,
 };
 export const DEFAULT_PRESET_ID = 'b50x25';
 export const DEFAULT_SHOP = 'AV Creation';
@@ -42,7 +44,7 @@ export function mergeLabelCfg(c: Record<string, unknown> | null | undefined): La
   const n = (k: string, dflt: number): number => (x[k] as number | undefined) ?? dflt;
   return {
     shop: m('shop', d.shop), item: m('item', d.item), code: m('code', d.code), mrp: m('mrp', d.mrp), line1: m('line1', d.line1), line2: m('line2', d.line2),
-    module: n('module', d.module), barH: n('barH', d.barH), pad: n('pad', d.pad), offX: n('offX', d.offX), offY: n('offY', d.offY), border: !!x.border,
+    module: n('module', d.module), barH: n('barH', d.barH), pad: n('pad', d.pad), offX: n('offX', d.offX), offY: n('offY', d.offY), border: !!x.border, thin: x.thin === undefined ? d.thin : !!x.thin,
   };
 }
 
@@ -154,7 +156,7 @@ export function labelHTML(rec: LabelRec, cfg: LabelCfg, p: Preset, shopName: str
   const barLeft = Math.max(0, q8((p.w - barW) / 2 + offX) - dots * 0.125);
   const line = (l: { t: string; f: number; cls: string }) => `<div class="t ${l.cls}" style="font-size:${l.f}pt;max-width:${(p.w - 2 * padMm).toFixed(2)}mm;transform:translateX(${offX}mm)">${esc(l.t)}</div>`;
   const html = `<div class="lbl" style="width:${p.w}mm;height:${p.h}mm;padding:${padMm}mm 0;${cfg.border ? 'outline:0.2mm solid #000;outline-offset:-0.3mm;' : ''}">` +
-    `<div class="lbl-in" style="transform:translateY(${num(cfg.offY)}mm)">${top.map(line).join('')}<div class="bcrow" style="padding-left:${barLeft}mm">${barcodeSVG(bcText, dots * 0.125, barH)}</div>${bottom.map(line).join('')}</div></div>`;
+    `<div class="lbl-in" style="transform:translateY(${num(cfg.offY)}mm)">${top.map(line).join('')}<div class="bcrow" style="padding-left:${barLeft}mm">${barcodeSVG(bcText, dots * 0.125, barH, cfg.thin && dots >= 2 ? 0.125 : 0)}</div>${bottom.map(line).join('')}</div></div>`;
   return { html, warn, dots, barW };
 }
 

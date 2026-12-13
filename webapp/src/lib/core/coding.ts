@@ -166,10 +166,11 @@ export function code128Read(widths: number[]): string | null {
   return out;
 }
 
-/** Barcode as an SVG sized in millimetres. xMm = one module in mm. */
-export function barcodeSVG(text: string, xMm: number, hMm: number): string {
-  const w = code128Widths(text); const total = w.reduce((a, b) => a + b, 0);
+/** Barcode as an SVG sized in millimetres. xMm = one module in mm. gainMm = how much thinner each bar is printed
+ *  (thermal printers spread ink, so bars come out fatter; trimming the right edge by 1 dot keeps the spaces open). */
+export function barcodeSVG(text: string, xMm: number, hMm: number, gainMm = 0): string {
+  const w = code128Widths(text); const total = w.reduce((a, b) => a + b, 0); const g = gainMm > 0 && gainMm < xMm ? gainMm / xMm : 0;
   let x = 1, rects = '';
-  w.forEach((bw, k) => { if (k % 2 === 0) rects += `<rect x="${x}" y="0" width="${bw}" height="10"/>`; x += bw; });
+  w.forEach((bw, k) => { if (k % 2 === 0) rects += `<rect x="${x}" y="0" width="${g ? +(bw - g).toFixed(4) : bw}" height="10"/>`; x += bw; });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${((total + 2) * xMm).toFixed(3)}mm" height="${hMm.toFixed(2)}mm" viewBox="0 0 ${total + 2} 10" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000">${rects}</svg>`;
 }

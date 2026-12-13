@@ -14,9 +14,17 @@ export function scanRow(gray: ArrayLike<number>): string | null {
   return tryRuns(runs, startsDark) ?? tryRuns([...runs].reverse(), ((runs.length - 1) % 2 === 0) === startsDark);
 }
 
+/** Edge-to-similar-edge sums (bar+space, space+bar …) do not change when ink spreads, so printed bars that came out
+ *  fatter or thinner still read correctly. Key = those sums in modules, value = the true element widths. */
+const eKey = (w: number[]) => w.slice(0, -1).map((x, k) => x + w[k + 1]).join(',');
+const E6 = new Map<string, number[]>(), E7 = new Map<string, number[]>();
+C128.forEach(p => { const w = p.split('').map(Number); (w.length === 7 ? E7 : E6).set(eKey(w), w); });
+
 function symbolAt(runs: number[], i: number, count: number): number[] | null {
   if (i + count > runs.length) return null;
   const part = runs.slice(i, i + count); const sum = part.reduce((a, b) => a + b, 0); const mod = count === 7 ? 13 : 11;
+  const byEdges = (count === 7 ? E7 : E6).get(part.slice(0, -1).map((r, k) => Math.round(((r + part[k + 1]) * mod) / sum)).join(','));
+  if (byEdges) return byEdges;
   const w = part.map(r => Math.round((r * mod) / sum));
   if (w.some(x => x < 1 || x > 4) || w.reduce((a, b) => a + b, 0) !== mod) return null;
   return w;
