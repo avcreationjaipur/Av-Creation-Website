@@ -62,12 +62,13 @@ async function seedKeyHistory(): Promise<void> {
 /** Adds the ready-made AV Creation label templates to Saved Templates once (later edits / deletes are kept). */
 async function seedReadyTemplates(): Promise<void> {
   try {
-    if (await db.setting.findUnique({ where: { key: 'tplSeedAV1' } })) return;
+    const flags = new Set((await db.setting.findMany({ where: { key: { startsWith: 'tplSeed' } }, select: { key: true } })).map(r => r.key));
+    const done = (id: string) => flags.has('tplSeed_' + id) || (flags.has('tplSeedAV1') && (id === 'tavclassic' || id === 'tavqr')); // each template is added once only
+    const todo = READY_TEMPLATES.filter(t => !done(t.id)); if (!todo.length) return;
     const row = await db.setting.findUnique({ where: { key: 'templates' } });
     let list: { id: string }[] = []; try { list = row ? JSON.parse(row.value) : []; } catch { list = []; }
-    const add = READY_TEMPLATES.filter(t => !list.some(x => x.id === t.id));
-    const value = JSON.stringify([...list, ...add]);
+    const value = JSON.stringify([...list, ...todo.filter(t => !list.some(x => x.id === t.id))]);
     await db.setting.upsert({ where: { key: 'templates' }, update: { value }, create: { key: 'templates', value } });
-    await db.setting.create({ data: { key: 'tplSeedAV1', value: '1' } });
+    await db.setting.createMany({ data: todo.map(t => ({ key: 'tplSeed_' + t.id, value: '1' })), skipDuplicates: true });
   } catch (e) { console.warn('[bootstrap] ready templates', e); }
 }
