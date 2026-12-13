@@ -29,6 +29,8 @@ export function UsersView() {
   const custom = roles.find(r => r.name === selRole) ?? null;
   const isBuiltin = selRole === 'ADMIN' || selRole === 'STAFF' || selRole === 'VIEWER';
   const [bp, setBp] = useState<Record<string, Permission[]>>({});
+  const [modes, setModes] = useState<{ scan: string[]; last: string[] }>({ scan: [], last: [] }); // screen limits set in Settings → System Settings
+  useEffect(() => { fetch('/api/settings').then(r => r.ok ? r.json() : null).then(j => j && setModes({ scan: j.scanOnlyRoles ?? [], last: j.lastRateOnlyRoles ?? [] })).catch(() => {}); }, []);
   useEffect(() => { fetch('/api/roles/builtin').then(r => r.ok ? r.json() : null).then(j => j && setBp(j)); }, []);
   useEffect(() => { setDraft(custom ? custom.perms : isBuiltin ? bp[selRole] ?? PERMISSIONS[selRole as Role] : []); }, [custom?.name, roles.length, selRole, bp]); // eslint-disable-line react-hooks/exhaustive-deps
   async function call(url: string, method: string, body: unknown, ok: string): Promise<boolean> {
@@ -87,6 +89,8 @@ export function UsersView() {
       {custom && (custom.perms as string[]).includes('scan.only') && <p className="sub" style={{ marginTop: 12 }}><b>Scan-only role.</b> Users with this role see only the scan screen (Camera Scan, USB Scanner, Enter Code) and, after a scan, the details of that product with the Last Rate highlighted. Their permissions are fixed.</p>}
       <h3 style={{ marginTop: 14 }}>Module Permissions</h3>
       {isOwnerRole && <p className="sub"><b>Owner</b> – always has every permission, including Users &amp; Roles, Rate Chart and Settings. This cannot be changed, so the shop can never be locked out.</p>}
+      {isBuiltin && (modes.scan.includes(selRole) || modes.last.includes(selRole)) && <div className="msg error show" style={{ marginTop: 10 }}>
+        <b>{BUILTIN[selRole as keyof typeof BUILTIN]}</b> is set to <b>{modes.scan.includes(selRole) ? 'Only Scan screen' : 'Only Last Rate on scan'}</b> in Settings → System Settings → Role-wise screen access, so these users see only the scan screen, whatever is ticked below. Untick it there to give them the full menu.</div>}
       {isBuiltin && <p className="sub">Tick what this role can do, then press Save Permissions. The Owner always has full access. (Start: Admin – everything except users, Staff – generate, stock, print, delete codes, Viewer – only look.)</p>}
       <div className="permgrid">{PERM_GROUPS.map(g => <div className="permrow" key={g.module}><b>{g.module}</b><div className="row" style={{ gap: 14 }}>
         {g.items.map(i => <label className="chk" key={i.key}><input type="checkbox" disabled={fixed} checked={shownPerms.includes(i.key)} onChange={() => toggle(i.key)} /> {i.label}</label>)}</div></div>)}
