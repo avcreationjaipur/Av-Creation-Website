@@ -63,13 +63,14 @@ export function Shell({ name, role, scanOnly, children }: { name: string; role: 
   const [low, setLow] = useState(0);
   useEffect(() => { if (scanOnly) return; fetch('/api/alerts').then(r => r.ok ? r.json() : null).then(j => j && setLow(j.low)).catch(() => {}); }, [scanOnly, path]);
   async function signOut() { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/login'); }
+  const nav = PAGES.filter(p => !p.hidden && (!p.owner || role === 'OWNER') && (!p.admin || role === 'OWNER' || role === 'ADMIN') && (!scanOnly || p.href === '/decode') && (p.href !== '/settings' || role === 'OWNER' || role === 'ADMIN'));
   return (
     <div className="app">
-      <TvLayer />
+      <TvLayer pages={nav.filter(p => !p.pin).map(p => ({ href: p.href, title: p.title }))} />
       <aside className="side" style={open ? { transform: 'none', boxShadow: '10px 0 30px rgba(0,0,0,.3)' } : undefined}>
         <div className="brand brand-img"><img src="/api/logo" alt={brand.company} width={900} height={377} />{brand.sideNote && <small>{brand.sideNote}</small>}</div>
         <nav className="nav">
-          {PAGES.filter(p => !p.hidden && (!p.owner || role === 'OWNER') && (!p.admin || role === 'OWNER' || role === 'ADMIN') && (!scanOnly || p.href === '/decode') && (p.href !== '/settings' || role === 'OWNER' || role === 'ADMIN')).map(p => {
+          {nav.map(p => {
             return [<Link key={p.href} href={p.href} className={path.startsWith(p.href) || p.also?.some(h => path.startsWith(h)) ? 'active' : ''} onClick={() => setOpen(false)}><Icon name={p.ico} size={18} /><span>{p.title}</span>{p.pin && <span className="pin">PIN</span>}</Link>];
           })}
         </nav>

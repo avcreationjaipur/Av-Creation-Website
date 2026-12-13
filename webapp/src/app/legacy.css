@@ -513,10 +513,6 @@ html.tv .lc-time span{font-size:44px}
 .hero-side{position:relative;z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:8px}
 .hero-side .tvbtn{justify-content:center;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
 .hero-side .tvbtn.btn-rose{background:var(--r7);border-color:var(--r7)}
-.tvbar{position:fixed;top:10px;right:12px;z-index:80;display:flex;gap:6px;opacity:.35;transition:opacity .2s}
-.tvbar:hover,.tvbar:focus-within{opacity:1}
-.tvbar button{display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:7px 12px;background:var(--g8);color:#fff;font:inherit;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-.tvbar button.x{background:var(--r7)}
 html.tv [data-tv-href]{cursor:pointer}
 
 /* bride photo sits left of the AV Creation name + clock, never under them */
@@ -546,3 +542,16 @@ html.tv [data-tv-href]{cursor:pointer}
 .cpart input[type=color]{width:40px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;flex:none;min-height:0}
 .cpart small,.cpart button{font-size:11px;color:var(--muted);flex:none;width:44px;text-align:center}
 .cpart button{border:1px solid var(--line);background:#f6f8f7;border-radius:6px;padding:3px 0;cursor:pointer;font:inherit;font-size:11px}
+/* TV mode strip: screens slideshow */
+.tvstrip{position:fixed;top:0;left:0;right:0;z-index:80;background:var(--g9);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.tvrow{display:flex;align-items:center;gap:6px;padding:6px 10px}
+.tvchips{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.tvchips::-webkit-scrollbar{display:none}
+.tvchips button,.tvnav,.tvplay,.tvx,.tvrow select{flex:none;border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;white-space:nowrap}
+.tvchips button.on{background:var(--r6);font-weight:700}
+.tvnav{width:32px;padding:6px 0;font-size:18px;line-height:1}
+.tvrow select{min-height:0;width:auto;appearance:auto}.tvrow select option{color:#000}
+.tvx{background:var(--r7)}
+.tvline{height:3px;background:rgba(255,255,255,.15)}
+.tvline i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--r4),var(--r6));animation:tvfill linear forwards}
+@keyframes tvfill{from{width:0}to{width:100%}}
+html.tv .main{padding-top:48px}
