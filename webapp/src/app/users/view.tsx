@@ -41,7 +41,8 @@ export function UsersView() {
   const roleNames = useMemo(() => ['Owner', 'Admin', 'Staff', 'Viewer', ...roles.map(r => r.name)], [roles]);
   const toggle = (p: Permission) => setDraft(d => d.includes(p) ? d.filter(x => x !== p) : [...d, p]);
   const cards = [['g', 'users', 'Total Users', users.length], ['p', 'shield', 'Total Roles', 4 + roles.length], ['g', 'check', 'Active', users.filter(u => u.active).length], ['p', 'lock', 'Inactive', users.filter(u => !u.active).length], ['g', 'key', 'Total Permissions', ALL_PERMISSIONS.length]];
-  const shownPerms = draft;
+  const isOwnerRole = selRole === 'OWNER'; const fixed = isOwnerRole || !!custom && (custom.perms as string[]).includes('scan.only'); // nothing to tick for these
+  const shownPerms = isOwnerRole ? ALL_PERMISSIONS : draft;
   return (<>
     <PageActions>
       <button className="btn btn-soft" onClick={() => setTab('log')}><Icon name="clock" size={16} /> Access Log</button>
@@ -75,7 +76,7 @@ export function UsersView() {
     {tab === 'roles' && <div className="card">
       <div className="fields">
         <div className="field"><label htmlFor="rSel">Select Role</label><select id="rSel" value={selRole} onChange={e => setSelRole(e.target.value)}>
-          <option value="ADMIN">Admin (built-in)</option><option value="STAFF">Staff (built-in)</option><option value="VIEWER">Viewer (built-in)</option>{roles.map(r => <option key={r.name} value={r.name}>{r.name}</option>)}</select></div>
+          <option value="OWNER">Owner (full access – fixed)</option><option value="ADMIN">Admin (built-in)</option><option value="STAFF">Staff (built-in)</option><option value="VIEWER">Viewer (built-in)</option>{roles.map(r => <option key={r.name} value={r.name}>{r.name}</option>)}</select></div>
         <div className="field"><label htmlFor="rNew">Add Role</label><div className="row" style={{ flexWrap: 'nowrap', gap: 6 }}><input id="rNew" list="rSug" maxLength={30} placeholder="e.g. Purchase" value={newName} onChange={e => setNewName(e.target.value)} />
           <datalist id="rSug">{SUGGEST.filter(s => !roles.some(r => r.name === s)).map(s => <option key={s} value={s} />)}</datalist>
           <button className="btn btn-soft" onClick={async () => { if (await call('/api/roles', 'POST', { name: newName, perms: ['record.read', 'stock.read'] }, 'Role added. Tick its permissions and press Save Permissions.')) { setSelRole(newName.trim()); setNewName(''); } }}><Icon name="plus" size={15} /> Add</button></div></div>
@@ -85,10 +86,11 @@ export function UsersView() {
         <button className="btn btn-soft btn-sm" style={{ marginLeft: 8 }} onClick={async () => { if (await call('/api/roles', 'POST', { name: 'Scanner', perms: ['scan.only'] }, 'Scanner role added. Now choose it when you add a user.')) setSelRole('Scanner'); }}><Icon name="plus" size={15} /> Create Scanner role</button></div>}
       {custom && (custom.perms as string[]).includes('scan.only') && <p className="sub" style={{ marginTop: 12 }}><b>Scan-only role.</b> Users with this role see only the scan screen (Camera Scan, USB Scanner, Enter Code) and, after a scan, the details of that product with the Last Rate highlighted. Their permissions are fixed.</p>}
       <h3 style={{ marginTop: 14 }}>Module Permissions</h3>
+      {isOwnerRole && <p className="sub"><b>Owner</b> – always has every permission, including Users &amp; Roles, Rate Chart and Settings. This cannot be changed, so the shop can never be locked out.</p>}
       {isBuiltin && <p className="sub">Tick what this role can do, then press Save Permissions. The Owner always has full access. (Start: Admin – everything except users, Staff – generate, stock, print, delete codes, Viewer – only look.)</p>}
       <div className="permgrid">{PERM_GROUPS.map(g => <div className="permrow" key={g.module}><b>{g.module}</b><div className="row" style={{ gap: 14 }}>
-        {g.items.map(i => <label className="chk" key={i.key}><input type="checkbox" checked={shownPerms.includes(i.key)} onChange={() => toggle(i.key)} /> {i.label}</label>)}</div></div>)}
-        <div className="permrow"><b>Users &amp; Roles</b><span className="sub">Owner only – cannot be given to any other role.</span></div></div>
+        {g.items.map(i => <label className="chk" key={i.key}><input type="checkbox" disabled={fixed} checked={shownPerms.includes(i.key)} onChange={() => toggle(i.key)} /> {i.label}</label>)}</div></div>)}
+        <div className="permrow"><b>Users &amp; Roles</b>{isOwnerRole ? <label className="chk"><input type="checkbox" disabled checked /> Manage users &amp; roles</label> : <span className="sub">Owner only – cannot be given to any other role.</span>}</div></div>
       {isBuiltin && <div className="row" style={{ marginTop: 14, gap: 8 }}>
         <button className="btn btn-rose" onClick={async () => { if (await call('/api/roles/builtin', 'POST', { role: selRole, perms: draft }, 'Permissions saved. Users of this role get them from their next page load.')) setBp(b => ({ ...b, [selRole]: draft })); }}><Icon name="check" size={16} /> Save Permissions</button>
         <button className="btn btn-soft" onClick={async () => { if (confirm('Go back to the original permissions of this role?') && await call('/api/roles/builtin', 'POST', { role: selRole, reset: true }, 'Back to the original permissions.')) { setBp(b => ({ ...b, [selRole]: PERMISSIONS[selRole as Role].filter(p => p !== 'user.manage') })); } }}>Reset to original</button></div>}
