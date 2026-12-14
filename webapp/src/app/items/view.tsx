@@ -25,7 +25,7 @@ function parseCsv(text: string): string[][] {
   cur.push(f); if (cur.some(x => x.trim())) rows.push(cur); return rows;
 }
 
-export function ItemsView({ canCreate, canDelete, isOwner = false }: { canCreate: boolean; canDelete: boolean; isOwner?: boolean }) {
+export function ItemsView({ canCreate, canDelete, isOwner = false, initialCode = '' }: { canCreate: boolean; canDelete: boolean; isOwner?: boolean; initialCode?: string }) {
   const now = new Date(), thisYear = now.getFullYear();
   const [ls] = useLabelSettings();
   const [cats, setCats] = useState<Cat[]>([]); const [recs, setRecs] = useState<Rec[]>([]); const [loaded, setLoaded] = useState(false);
@@ -62,6 +62,13 @@ export function ItemsView({ canCreate, canDelete, isOwner = false }: { canCreate
 
   const pick = (r: Rec | null) => { setMsg(null); setSel(r); setShowCosts(isOwner && !!(r && (r.fabricCost != null || r.workCost != null || r.laceCost != null || r.margin != null))); setF(r ? { item: r.itemCode, design: r.design ?? '', fabricType: r.fabricType ?? '', month: r.month, year: '20' + r.year, serial: r.serial, mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '', fabricCost: isOwner && r.fabricCost != null ? String(r.fabricCost) : '', workCost: isOwner && r.workCost != null ? String(r.workCost) : '', laceCost: isOwner && r.laceCost != null ? String(r.laceCost) : '', margin: isOwner && r.margin != null ? String(r.margin) : '' } : { ...empty(pad(now.getMonth() + 1, 2), String(thisYear)), item: cats[0]?.code ?? '' }); };
   const duplicate = (r: Rec) => { setSel(null); setTab('img'); setShowCosts(false); setF({ item: r.itemCode, design: r.design ?? '', fabricType: r.fabricType ?? '', month: r.month, year: '20' + r.year, serial: '', mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '', fabricCost: '', workCost: '', laceCost: '', margin: '' }); setMsg({ k: 'success', t: `Copied details of ${r.code}. A new serial is filled in; check the rate and press Save Item.` }); formRef.current?.scrollIntoView({ behavior: 'smooth' }); };
+  const appliedInitial = useRef(false);
+  useEffect(() => {
+    if (appliedInitial.current || !initialCode || !loaded) return;
+    appliedInitial.current = true;
+    const r = recs.find(x => x.code === initialCode.toUpperCase());
+    if (r) { pick(r); setTab('img'); formRef.current?.scrollIntoView({ behavior: 'smooth' }); }
+  }, [initialCode, loaded, recs]); // eslint-disable-line react-hooks/exhaustive-deps
   async function extras(code: string) {
     const r = await fetch('/api/records?code=' + code, { method: 'PATCH', headers: J, body: JSON.stringify({ minStock: f.min, unit: f.unit, remark: f.remark, design: f.design, fabricType: f.fabricType, mrp: f.mrp, ...(isOwner ? { fabricCost: f.fabricCost, workCost: f.workCost, laceCost: f.laceCost, margin: f.margin } : {}) }) });
     return r.ok ? '' : (await r.json().catch(() => ({}))).error ?? 'Could not save the extra details.';

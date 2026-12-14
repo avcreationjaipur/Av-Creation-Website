@@ -144,6 +144,7 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false, is
               {!scanOnly && <div className="row">
                 {full.saved ? <button className="btn btn-primary btn-sm" onClick={() => setShowPrint(!showPrint)}><Icon name="print" size={15} /> Print Label</button>
                   : canCreate && <button className="btn btn-primary btn-sm" onClick={() => save(d)}>Save this code</button>}
+                {full.saved && canCreate && <Link className="btn btn-ghost btn-sm" href={'/items?code=' + d.code}><Icon name="edit" size={14} /> Edit Details</Link>}
                 {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?mode=IN&code=' + d.code}>+ Stock In</Link>}
                 {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?mode=OUT&code=' + d.code}>− Stock Out</Link>}
                 {full.saved && <Link className="btn btn-ghost btn-sm" href={'/stock?code=' + d.code + '#history'}>View History</Link>}
