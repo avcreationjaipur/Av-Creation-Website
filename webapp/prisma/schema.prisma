@@ -60,6 +60,7 @@ model ItemRecord {                          // old "Records" tab: one generated 
   workCost  Decimal? @db.Decimal(9, 2)      // Owner-only costing: cost of work/labour on the fabric
   laceCost  Decimal? @db.Decimal(9, 2)      // Owner-only costing: cost of lace
   margin    Decimal? @db.Decimal(9, 2)      // Owner-only costing: margin amount
+  wholesaleRate Decimal? @db.Decimal(9, 2)  // Owner-only: auto = fabricCost + workCost + laceCost + margin
   printCount Int     @default(0)             // how many times a label was printed
   branch    String?                         // branch / store where the code was made (empty = Main Store)
   keyVer    Int?                            // rate-letter version used when this code was made (empty = version 1, original BLACKSMITH)

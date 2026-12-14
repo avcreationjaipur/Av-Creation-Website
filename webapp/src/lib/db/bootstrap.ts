@@ -37,7 +37,9 @@ const ADD_COLS = ['ALTER TABLE `ItemRecord` ADD COLUMN branch VARCHAR(191) NULL'
   // Fabric Type: a saved code can optionally carry a fabric name (Cotton, Silk, ...), managed under Category & Design.
   'ALTER TABLE `ItemRecord` ADD COLUMN fabricType VARCHAR(191) NULL',
   // Owner-only costing on Generate: fabric cost, work/labour on fabric, lace cost, margin.
-  'ALTER TABLE `ItemRecord` ADD COLUMN fabricCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN workCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN laceCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN margin DECIMAL(9,2) NULL'];
+  'ALTER TABLE `ItemRecord` ADD COLUMN fabricCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN workCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN laceCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN margin DECIMAL(9,2) NULL',
+  // Wholesale Rate: auto = fabricCost + workCost + laceCost + margin (Owner-only).
+  'ALTER TABLE `ItemRecord` ADD COLUMN wholesaleRate DECIMAL(9,2) NULL'];
 
 // Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.
 const DROP_FKS = ['ALTER TABLE `StockMove` DROP FOREIGN KEY StockMove_code_fkey', 'ALTER TABLE `ItemRecord` DROP FOREIGN KEY ItemRecord_itemCode_fkey'];

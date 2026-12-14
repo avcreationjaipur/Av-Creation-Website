@@ -46,6 +46,12 @@ export function GenerateForm({ items, canCreate, canStock, canDelete, isOwner }:
   const [recent, setRecent] = useState<Recent[]>([]);
   const [showCosts, setShowCosts] = useState(false);
   const [fabricCost, setFabricCost] = useState(''); const [workCost, setWorkCost] = useState(''); const [laceCost, setLaceCost] = useState(''); const [margin, setMargin] = useState('');
+  // Wholesale Rate = Fabric Cost + Work on Fabric + Lace + Margin, recalculated live as any of these change. The server computes and saves the same sum.
+  const wholesaleRate = useMemo(() => {
+    const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+    const sum = n(fabricCost) + n(workCost) + n(laceCost) + n(margin);
+    return sum > 0 ? sum : null;
+  }, [fabricCost, workCost, laceCost, margin]);
   const [drafts, setDrafts] = useState<Draft[]>([]); const [draftId, setDraftId] = useState<string | null>(null);
   const loadDrafts = useCallback(async () => { const r = await fetch('/api/drafts'); if (r.ok) setDrafts(await r.json()); }, []);
   useEffect(() => { if (canCreate) loadDrafts(); }, [canCreate, loadDrafts]);
@@ -185,9 +191,10 @@ export function GenerateForm({ items, canCreate, canStock, canDelete, isOwner }:
                   <div className="field"><label htmlFor="gWorkCost">Work on Fabric (₹)</label><div className="rupee"><span>₹</span><input id="gWorkCost" inputMode="decimal" maxLength={10} placeholder="e.g. 150" autoComplete="off" value={workCost} onChange={e => setWorkCost(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
                   <div className="field"><label htmlFor="gLaceCost">Lace (₹)</label><div className="rupee"><span>₹</span><input id="gLaceCost" inputMode="decimal" maxLength={10} placeholder="e.g. 50" autoComplete="off" value={laceCost} onChange={e => setLaceCost(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
                   <div className="field"><label htmlFor="gMargin">Margin (₹)</label><div className="rupee"><span>₹</span><input id="gMargin" inputMode="decimal" maxLength={10} placeholder="e.g. 100" autoComplete="off" value={margin} onChange={e => setMargin(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
+                  <div className="field"><label htmlFor="gWholesale">Wholesale Rate (₹) <small>(auto)</small></label><div className="rupee"><span>₹</span><input id="gWholesale" readOnly tabIndex={-1} value={wholesaleRate !== null ? wholesaleRate.toLocaleString('en-IN') : ''} placeholder="—" /></div></div>
                 </div>
               )}
-              <div className="hint">These are visible to the Owner only — never shown to any other user.</div>
+              <div className="hint">These are visible to the Owner only — never shown to any other user. Wholesale Rate adds up automatically and is saved with the code.</div>
             </div>
           )}
           <div className="field" style={{ marginTop: 14 }}>
