@@ -1,6 +1,7 @@
 'use client';
 import { ymd, IST, DAY } from '@/lib/format';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/icons';
 import { Donut } from '@/components/Donut';
@@ -33,7 +34,9 @@ type Tab = 'overview' | 'stock' | 'barcode' | 'design' | 'move' | 'custom';
 const TABS: [Tab, string][] = [['overview', 'Overview'], ['stock', 'Stock Reports'], ['barcode', 'Barcode Reports'], ['design', 'Item / Design Reports'], ['move', 'Movement Reports'], ['custom', 'Custom Report']];
 
 export function ReportsView() {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>('overview'); const [pick, setPick] = useState('items');
+  const goTab = (t: Tab) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const [months, setMonths] = useState<{ label: string; n: number }[]>([]);
   useEffect(() => { fetch('/api/records').then(r => r.ok ? r.json() : []).then((rs: { createdAt: string }[]) => {
     const now = new Date(Date.now() + 5.5 * 3600 * 1000); const out: { key: string; label: string; n: number }[] = [];
@@ -50,11 +53,11 @@ export function ReportsView() {
   const month = () => { const n = new Date(Date.now() + IST); const f = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 1)).toISOString().slice(0, 10), t = ymd(Date.now()); setFrom(f); setTo(t); load(f, t); };
   const k = d?.kpi;
   const cards = k ? [
-    { c: 'g', ico: 'generate', l: 'Total Codes', v: k.codes.toLocaleString('en-IN') },
-    { c: 'p', ico: 'stock', l: 'Pieces in Stock', v: k.pieces.toLocaleString('en-IN') },
-    { c: 'g', ico: 'rupee', l: 'Stock Value (MRP)', v: formatINR(k.mrpValue) },
-    { c: 'p', ico: 'labels', l: 'Stock Value (Last Rate)', v: k.rateValue === null ? '₹ •••' : formatINR(k.rateValue) },
-    { c: 'g', ico: 'alert', l: 'Low Stock Items', v: String(k.low) },
+    { c: 'g', ico: 'generate', l: 'Total Codes', v: k.codes.toLocaleString('en-IN'), onClick: () => router.push('/records') },
+    { c: 'p', ico: 'stock', l: 'Pieces in Stock', v: k.pieces.toLocaleString('en-IN'), onClick: () => router.push('/current-stock') },
+    { c: 'g', ico: 'rupee', l: 'Stock Value (MRP)', v: formatINR(k.mrpValue), onClick: () => goTab('stock') },
+    { c: 'p', ico: 'labels', l: 'Stock Value (Last Rate)', v: k.rateValue === null ? '₹ •••' : formatINR(k.rateValue), onClick: () => goTab('stock') },
+    { c: 'g', ico: 'alert', l: 'Low Stock Items', v: String(k.low), onClick: () => goTab('stock') },
   ] : [];
   const V = (...t: Tab[]) => !t.includes(tab);
   const range = d ? `${d.from} to ${d.to}` : '';
@@ -80,9 +83,9 @@ export function ReportsView() {
         {err && <div className="msg error show">{err}</div>}
       </div>
       {!d ? <div className="card"><p className="sub">{err || 'Loading…'}</p></div> : <>
-        <div className="kpis" hidden={V('overview', 'stock')}>{cards.map(c => <div className={'kpi ' + c.c} key={c.l}><div className="kico"><Icon name={c.ico} size={26} /></div><div><small>{c.l}</small><b>{c.v}</b></div></div>)}</div>
+        <div className="kpis" hidden={V('overview', 'stock')}>{cards.map(c => <button type="button" className={'kpi ' + c.c} key={c.l} onClick={c.onClick} style={{ cursor: 'pointer', textAlign: 'left', border: 0, font: 'inherit', width: '100%' }}><div className="kico"><Icon name={c.ico} size={26} /></div><div><small>{c.l}</small><b>{c.v}</b></div></button>)}</div>
         <div className="kpis">
-          {[['Barcodes made', k!.made], ['Stock In (pcs)', k!.inQty], ['Stock Out (pcs)', k!.outQty], ['Item names', k!.items]].map(([l, v], i) => <div className={'kpi ' + (i % 2 ? 'p' : 'g')} key={String(l)}><div><small>{l} {i < 3 ? '· selected dates' : ''}</small><b>{Number(v).toLocaleString('en-IN')}</b></div></div>)}
+          {([['Barcodes made', k!.made, () => goTab('barcode')], ['Stock In (pcs)', k!.inQty, () => router.push('/stock?mode=IN')], ['Stock Out (pcs)', k!.outQty, () => router.push('/stock?mode=OUT')], ['Item names', k!.items, () => router.push('/items')]] as [string, number, () => void][]).map(([l, v, fn], i) => <button type="button" className={'kpi ' + (i % 2 ? 'p' : 'g')} key={String(l)} onClick={fn} style={{ cursor: 'pointer', textAlign: 'left', border: 0, font: 'inherit', width: '100%' }}><div><small>{l} {i < 3 ? '· selected dates' : ''}</small><b>{Number(v).toLocaleString('en-IN')}</b></div></button>)}
         </div>
         <div className="two" hidden={V('overview', 'barcode', 'move')}>
           <div className="card"><div className="row" style={{ justifyContent: 'space-between' }}><h2>Stock In / Out</h2><button className="btn btn-outline btn-sm" onClick={() => downloadCsv(`av-movement-${d.from}-${d.to}.csv`, ['Date', 'Barcodes made', 'Stock In', 'Stock Out'], moveRows())}>Export CSV</button></div>
