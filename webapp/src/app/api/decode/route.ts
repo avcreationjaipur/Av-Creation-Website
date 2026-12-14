@@ -25,5 +25,15 @@ export const GET = route(async (req: Request) => {
   if (rec && new URL(req.url).searchParams.get('scan') === '1') await audit(sess.uid, 'scan', { code: rec.code }); // explicit scan / Decode press only, not every keystroke
   const acc = sess.scanner ? 'ok' : await rateAccess(sess); const show = acc === 'ok'; // a scanner role is meant to see the Last Rate
   if (sess.lastRateOnly) return Response.json({ ok: true, lastRateOnly: true, ratesHidden: show ? null : acc, data: { code: r.data.code, itemName: r.data.itemName ?? null, serial: r.data.serial, rate: show ? r.data.rate : null } });
-  return Response.json({ ...r, data: { ...r.data, rate: show ? r.data.rate : null }, ratesHidden: acc === 'ok' ? null : acc, saved: !!rec, design: rec?.design ?? null, hasPhoto: !!photo, mrp: rec?.mrp == null ? null : Number(rec.mrp), stock, locs });
+  const isOwner = sess.role === 'OWNER';
+  return Response.json({
+    ...r, data: { ...r.data, rate: show ? r.data.rate : null }, ratesHidden: acc === 'ok' ? null : acc, saved: !!rec, design: rec?.design ?? null, fabricType: rec?.fabricType ?? null,
+    hasPhoto: !!photo, mrp: rec?.mrp == null ? null : Number(rec.mrp), unit: rec?.unit ?? null, stock, locs,
+    // Owner-only costing: never sent to anyone else.
+    fabricCost: isOwner && rec?.fabricCost != null ? Number(rec.fabricCost) : null,
+    workCost: isOwner && rec?.workCost != null ? Number(rec.workCost) : null,
+    laceCost: isOwner && rec?.laceCost != null ? Number(rec.laceCost) : null,
+    margin: isOwner && rec?.margin != null ? Number(rec.margin) : null,
+    wholesaleRate: isOwner && rec?.wholesaleRate != null ? Number(rec.wholesaleRate) : null,
+  });
 });

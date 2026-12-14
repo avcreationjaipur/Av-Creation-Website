@@ -14,10 +14,12 @@ import { downloadCsv } from '@/lib/csv';
 import { beepOn, scanBeep, setBeepOn } from '@/lib/scan-sound';
 
 type Full = Omit<DecodedCode, 'rate'> & { rate: number | null };
-type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; serial?: string; rate: number | null } } | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; hasPhoto?: boolean; mrp: number | null; stock: number; locs?: { name: string; qty: number }[] };
+type Res = { ok: false; errors: string[] } | { ok: true; lastRateOnly: true; ratesHidden?: 'pin' | 'role' | null; data: { code: string; itemName: string | null; serial?: string; rate: number | null } }
+  | { ok: true; data: Full; ratesHidden?: 'pin' | 'role' | null; saved: boolean; design?: string | null; fabricType?: string | null; hasPhoto?: boolean; mrp: number | null; unit?: string | null; stock: number; locs?: { name: string; qty: number }[];
+      fabricCost?: number | null; workCost?: number | null; laceCost?: number | null; margin?: number | null; wholesaleRate?: number | null };
 interface Scan { id: string; at: string; code: string; itemName: string; mrp: number | null }
 
-export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: { initial: string; canCreate: boolean; canDelete: boolean; scanOnly?: boolean }) {
+export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false, isOwner = false }: { initial: string; canCreate: boolean; canDelete: boolean; scanOnly?: boolean; isOwner?: boolean }) {
   const [v, setV] = useState(initial.toUpperCase());
   const [res, setRes] = useState<Res | null>(null);
   const [note, setNote] = useState(''); const [showPrint, setShowPrint] = useState(false);
@@ -122,7 +124,7 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
               {full.saved && <LabelBig rec={{ code: d.code, itemName: d.itemName ?? d.itemCode, month: d.month, year: d.year, serial: d.serial, mrp: full.mrp }} />}
               <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap', gap: 14, marginTop: 10 }}>
                 <div style={{ flex: 1 }}><b style={{ fontFamily: 'var(--serif)', fontSize: 20 }}>{d.itemName ?? <span className="fail">Not in Item Master</span>}</b> <span className="chip-code">{d.code}</span>
-                  <dl className="kv2"><dt>Item code</dt><dd>{d.itemCode}</dd><dt>Design / Type</dt><dd>{full.design ?? '—'}</dd><dt>Month / Year</dt><dd>{d.month} – {d.monthName} / {d.fullYear} ({d.year})</dd><dt>Serial No.</dt><dd>{d.serial}</dd><dt>Rate code</dt><dd>{d.rateCode}</dd></dl></div>
+                  <dl className="kv2"><dt>Item code</dt><dd>{d.itemCode}</dd><dt>Design / Type</dt><dd>{full.design ?? '—'}</dd><dt>Fabric Type</dt><dd>{full.fabricType ?? '—'}</dd><dt>Month / Year</dt><dd>{d.month} – {d.monthName} / {d.fullYear} ({d.year})</dd><dt>Serial No.</dt><dd>{d.serial}</dd><dt>Rate code</dt><dd>{d.rateCode}</dd><dt>Unit</dt><dd>{full.unit ?? 'Pcs'}</dd></dl></div>
               </div>
               <div className="minis" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
                 <div className="mini p"><small>MRP</small><b>{full.mrp ? formatINR(full.mrp) : '—'}</b></div>
@@ -130,6 +132,15 @@ export function DecodeForm({ initial, canCreate, canDelete, scanOnly = false }: 
                 <div className="mini g"><small>Current Stock</small><b>{full.saved ? full.stock + ' Pcs' : '—'}</b></div>
                 <div className="mini p"><small>Location</small><b style={{ fontSize: 15 }}>{full.saved ? ((full.locs ?? []).filter(l => l.qty > 0).map(l => l.name).join(', ') || '—') : '—'}</b></div>
               </div>
+              {isOwner && full.saved && (full.fabricCost != null || full.workCost != null || full.laceCost != null || full.margin != null || full.wholesaleRate != null) && (
+                <div className="minis" style={{ gridTemplateColumns: 'repeat(5,minmax(0,1fr))', marginTop: 8 }}>
+                  <div className="mini"><small>Fabric Cost</small><b>{full.fabricCost ? formatINR(full.fabricCost) : '—'}</b></div>
+                  <div className="mini"><small>Work on Fabric</small><b>{full.workCost ? formatINR(full.workCost) : '—'}</b></div>
+                  <div className="mini"><small>Lace</small><b>{full.laceCost ? formatINR(full.laceCost) : '—'}</b></div>
+                  <div className="mini"><small>Margin</small><b>{full.margin ? formatINR(full.margin) : '—'}</b></div>
+                  <div className="mini g"><small>Wholesale Rate</small><b>{full.wholesaleRate ? formatINR(full.wholesaleRate) : '—'}</b></div>
+                </div>
+              )}
               {!scanOnly && <div className="row">
                 {full.saved ? <button className="btn btn-primary btn-sm" onClick={() => setShowPrint(!showPrint)}><Icon name="print" size={15} /> Print Label</button>
                   : canCreate && <button className="btn btn-primary btn-sm" onClick={() => save(d)}>Save this code</button>}
