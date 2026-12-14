@@ -29,10 +29,19 @@ export const GET = route(async (req: Request) => {
   const hasPhoto = new Set(photos.map(p => p.code));
   const sc = await branchScope(moves); const t = stockTotals(moves.filter(sc.move));
   const show = await ratesVisible(sess);
-  return Response.json(recs.filter(sc.rec).map(r => ({ ...r, rate: show ? r.rate : null, hasPhoto: hasPhoto.has(r.code), mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
+  const isOwner = sess.role === 'OWNER';
+  return Response.json(recs.filter(sc.rec).map(r => ({
+    ...r, rate: show ? r.rate : null, hasPhoto: hasPhoto.has(r.code), mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t),
+    // Owner-only costing: never sent to anyone else.
+    fabricCost: isOwner && r.fabricCost !== null ? Number(r.fabricCost) : null,
+    workCost: isOwner && r.workCost !== null ? Number(r.workCost) : null,
+    laceCost: isOwner && r.laceCost !== null ? Number(r.laceCost) : null,
+    margin: isOwner && r.margin !== null ? Number(r.margin) : null,
+  })));
 });
 
-const Body = z.object({ itemCode: z.string(), month: z.coerce.number(), year: z.union([z.string(), z.number()]), serial: z.union([z.string(), z.number()]), rate: z.union([z.string(), z.number()]), mrp: z.union([z.string(), z.number()]).optional(), design: z.string().max(40).optional(), fabricType: z.string().max(40).optional(), device: z.string().max(60).optional() });
+const Body = z.object({ itemCode: z.string(), month: z.coerce.number(), year: z.union([z.string(), z.number()]), serial: z.union([z.string(), z.number()]), rate: z.union([z.string(), z.number()]), mrp: z.union([z.string(), z.number()]).optional(), design: z.string().max(40).optional(), fabricType: z.string().max(40).optional(), device: z.string().max(60).optional(),
+  fabricCost: z.union([z.string(), z.number()]).optional(), workCost: z.union([z.string(), z.number()]).optional(), laceCost: z.union([z.string(), z.number()]).optional(), margin: z.union([z.string(), z.number()]).optional() });
 
 /** Generate + save a code. Stock is NOT added here (separate action, as in the current tool). */
 export const POST = route(async (req: Request) => {
@@ -53,7 +62,17 @@ export const POST = route(async (req: Request) => {
   if (fabricType && !(await db.fabric.findUnique({ where: { name: fabricType } }))) return Response.json({ errors: ['Unknown fabric. Add it first.'] }, { status: 422 });
   const clash = (await usedSerials(g.parts.itemCode, g.parts.month, g.parts.year)).find(r => Number(r.serial) === Number(g.parts.serial));
   if (clash) return Response.json({ errors: [`Serial ${g.parts.serial} is already used for this item and month (${clash.code}). A serial is never reused – use the next one.`] }, { status: 409 });
-  const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, design: design || null, fabricType: fabricType || null, device: b.data.device, createdBy: s.uid, keyVer: await getRateKeyVer(), branch: await branchForNew() } });
+  // Owner-only costing: silently ignored for anyone else, even if sent.
+  let costs: { fabricCost?: number | null; workCost?: number | null; laceCost?: number | null; margin?: number | null } = {};
+  if (s.role === 'OWNER') {
+    for (const [k, v] of [['fabricCost', b.data.fabricCost], ['workCost', b.data.workCost], ['laceCost', b.data.laceCost], ['margin', b.data.margin]] as const) {
+      if (v === undefined) continue;
+      const n = parseMrp(v);
+      if (n === null) return Response.json({ errors: [`${k === 'fabricCost' ? 'Fabric Cost' : k === 'workCost' ? 'Work on Fabric' : k === 'laceCost' ? 'Lace' : 'Margin'} must be a positive amount (up to 2 decimals).`] }, { status: 422 });
+      costs[k] = n === '' ? null : n;
+    }
+  }
+  const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, design: design || null, fabricType: fabricType || null, device: b.data.device, createdBy: s.uid, keyVer: await getRateKeyVer(), branch: await branchForNew(), ...costs } });
   await audit(s.uid, 'record.create', { code: rec.code });
   return Response.json(rec, { status: 201 });
 });
@@ -62,16 +81,25 @@ export const POST = route(async (req: Request) => {
 export const PATCH = route(async (req: Request) => {
   const s = await requirePermission('record.create');
   const code = new URL(req.url).searchParams.get('code') ?? '';
-  const b = await req.json().catch(() => null) as { mrp?: unknown; design?: unknown; fabricType?: unknown; minStock?: unknown; unit?: unknown; remark?: unknown } | null;
+  const b = await req.json().catch(() => null) as { mrp?: unknown; design?: unknown; fabricType?: unknown; minStock?: unknown; unit?: unknown; remark?: unknown; fabricCost?: unknown; workCost?: unknown; laceCost?: unknown; margin?: unknown } | null;
   const rec = await db.itemRecord.findUnique({ where: { code } });
   if (!rec) return Response.json({ error: 'Unknown code' }, { status: 404 });
-  const data: { mrp?: number | null; design?: string | null; fabricType?: string | null; minStock?: number | null; unit?: string | null; remark?: string | null } = {};
+  const data: { mrp?: number | null; design?: string | null; fabricType?: string | null; minStock?: number | null; unit?: string | null; remark?: string | null; fabricCost?: number | null; workCost?: number | null; laceCost?: number | null; margin?: number | null } = {};
   if (b?.mrp !== undefined) { const mrp = parseMrp(b.mrp); if (mrp === null) return Response.json({ error: 'MRP must be a number like 999 or 999.50' }, { status: 422 }); data.mrp = mrp === '' ? null : mrp; }
   if (b?.design !== undefined) { const d = String(b.design).trim(); if (d && !(await db.design.findUnique({ where: { name: d } }))) return Response.json({ error: 'Unknown design.' }, { status: 422 }); data.design = d || null; }
   if (b?.fabricType !== undefined) { const f = String(b.fabricType).trim(); if (f && !(await db.fabric.findUnique({ where: { name: f } }))) return Response.json({ error: 'Unknown fabric.' }, { status: 422 }); data.fabricType = f || null; }
   if (b?.minStock !== undefined) { if (b.minStock === '' || b.minStock === null) data.minStock = null; else { const n = Number(b.minStock); if (!Number.isInteger(n) || n < 0 || n > 100000) return Response.json({ error: 'Min stock must be a whole number.' }, { status: 422 }); data.minStock = n; } }
   if (b?.unit !== undefined) { const u = String(b.unit).trim().slice(0, 20); data.unit = u || null; }
   if (b?.remark !== undefined) { const r = String(b.remark).trim().slice(0, 190); data.remark = r || null; }
+  // Owner-only costing: ignored for anyone else, even if sent.
+  if (s.role === 'OWNER') {
+    for (const [k, v] of [['fabricCost', b?.fabricCost], ['workCost', b?.workCost], ['laceCost', b?.laceCost], ['margin', b?.margin]] as const) {
+      if (v === undefined) continue;
+      const n = parseMrp(v);
+      if (n === null) return Response.json({ error: `${k === 'fabricCost' ? 'Fabric Cost' : k === 'workCost' ? 'Work on Fabric' : k === 'laceCost' ? 'Lace' : 'Margin'} must be a positive amount (up to 2 decimals).` }, { status: 422 });
+      data[k] = n === '' ? null : n;
+    }
+  }
   await db.itemRecord.update({ where: { code }, data });
   await audit(s.uid, data.mrp !== undefined && Object.keys(data).length === 1 ? 'record.mrp' : 'record.update', { code, ...data });
   return Response.json({ ok: true });

@@ -26,6 +26,8 @@ const DDL = [
   `CREATE TABLE IF NOT EXISTS \`Design\` (name VARCHAR(191) NOT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (name)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Fabric\` (name VARCHAR(191) NOT NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), active TINYINT(1) NOT NULL DEFAULT 1, PRIMARY KEY (name)) ${T}`,
   `CREATE TABLE IF NOT EXISTS \`Location\` (name VARCHAR(191) NOT NULL, code VARCHAR(191) NOT NULL DEFAULT '', active TINYINT(1) NOT NULL DEFAULT 1, isDefault TINYINT(1) NOT NULL DEFAULT 0, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), PRIMARY KEY (name)) ${T}`,
+  // "Add Item": saved details for a code that has not been generated yet (pending / draft).
+  `CREATE TABLE IF NOT EXISTS \`DraftItem\` (id VARCHAR(191) NOT NULL, itemCode VARCHAR(191) NOT NULL, itemName VARCHAR(191) NOT NULL, design VARCHAR(191) NULL, fabricType VARCHAR(191) NULL, month VARCHAR(191) NULL, year VARCHAR(191) NULL, serial VARCHAR(191) NULL, rate VARCHAR(191) NULL, mrp VARCHAR(191) NULL, qty VARCHAR(191) NULL, fabricCost VARCHAR(191) NULL, workCost VARCHAR(191) NULL, laceCost VARCHAR(191) NULL, margin VARCHAR(191) NULL, createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), createdBy VARCHAR(191) NULL, PRIMARY KEY (id)) ${T}`,
 ];
 // Additive column changes (a duplicate-column error just means it already exists).
 const ADD_COLS = ['ALTER TABLE `ItemRecord` ADD COLUMN branch VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN keyVer INT NULL', 'ALTER TABLE `StockMove` ADD COLUMN reverses VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN design VARCHAR(191) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN printCount INT NOT NULL DEFAULT 0', 'ALTER TABLE `Item` ADD COLUMN minStock INT NOT NULL DEFAULT 2', 'ALTER TABLE `StockMove` ADD COLUMN location VARCHAR(191) NULL', 'ALTER TABLE `Item` ADD COLUMN description VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN code VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN itemCode VARCHAR(191) NULL', 'ALTER TABLE `Design` ADD COLUMN active TINYINT(1) NOT NULL DEFAULT 1', 'ALTER TABLE `ItemRecord` ADD COLUMN minStock INT NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN unit VARCHAR(20) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN remark VARCHAR(191) NULL', 'ALTER TABLE `User` ADD COLUMN email VARCHAR(191) NULL', 'ALTER TABLE `User` ADD COLUMN customRole VARCHAR(191) NULL', 'ALTER TABLE `AuditLog` ADD COLUMN ip VARCHAR(64) NULL', 'ALTER TABLE `AuditLog` ADD COLUMN device VARCHAR(255) NULL',
@@ -33,7 +35,9 @@ const ADD_COLS = ['ALTER TABLE `ItemRecord` ADD COLUMN branch VARCHAR(191) NULL'
   'ALTER TABLE `Item` ADD COLUMN deleted TINYINT(1) NOT NULL DEFAULT 0', 'ALTER TABLE `Item` ADD COLUMN deletedAt DATETIME(3) NULL', 'ALTER TABLE `Item` ADD COLUMN deletedBy VARCHAR(191) NULL',
   'ALTER TABLE `ItemRecord` ADD COLUMN deleted TINYINT(1) NOT NULL DEFAULT 0', 'ALTER TABLE `ItemRecord` ADD COLUMN deletedAt DATETIME(3) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN deletedBy VARCHAR(191) NULL',
   // Fabric Type: a saved code can optionally carry a fabric name (Cotton, Silk, ...), managed under Category & Design.
-  'ALTER TABLE `ItemRecord` ADD COLUMN fabricType VARCHAR(191) NULL'];
+  'ALTER TABLE `ItemRecord` ADD COLUMN fabricType VARCHAR(191) NULL',
+  // Owner-only costing on Generate: fabric cost, work/labour on fabric, lace cost, margin.
+  'ALTER TABLE `ItemRecord` ADD COLUMN fabricCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN workCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN laceCost DECIMAL(9,2) NULL', 'ALTER TABLE `ItemRecord` ADD COLUMN margin DECIMAL(9,2) NULL'];
 
 // Earlier staging builds created these foreign keys; the original app keeps stock entries / saved codes when a code or item is deleted.
 const DROP_FKS = ['ALTER TABLE `StockMove` DROP FOREIGN KEY StockMove_code_fkey', 'ALTER TABLE `ItemRecord` DROP FOREIGN KEY ItemRecord_itemCode_fkey'];

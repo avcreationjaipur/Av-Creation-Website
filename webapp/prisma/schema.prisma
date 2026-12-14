@@ -56,6 +56,10 @@ model ItemRecord {                          // old "Records" tab: one generated 
   mrp       Decimal? @db.Decimal(9, 2)      // never part of the code
   design    String?                         // optional Design / Type (extra info, not part of the code)
   fabricType String?                        // optional Fabric Type (e.g. Cotton, Silk — extra info, not part of the code)
+  fabricCost Decimal? @db.Decimal(9, 2)     // Owner-only costing: cost of fabric used
+  workCost  Decimal? @db.Decimal(9, 2)      // Owner-only costing: cost of work/labour on the fabric
+  laceCost  Decimal? @db.Decimal(9, 2)      // Owner-only costing: cost of lace
+  margin    Decimal? @db.Decimal(9, 2)      // Owner-only costing: margin amount
   printCount Int     @default(0)             // how many times a label was printed
   branch    String?                         // branch / store where the code was made (empty = Main Store)
   keyVer    Int?                            // rate-letter version used when this code was made (empty = version 1, original BLACKSMITH)
@@ -161,6 +165,26 @@ model CustomRole {                          // extra roles (Purchase, Stock, Bar
   baseRole  Role                            // ADMIN / STAFF / VIEWER – decides the screens that exist for it
   perms     String   @db.Text               // JSON array of permission keys (never user.manage)
   createdAt DateTime @default(now())
+}
+
+model DraftItem {                           // "Add Item": full details saved without generating a barcode yet (pending, can be removed or turned into a real code later)
+  id         String   @id @default(cuid())
+  itemCode   String
+  itemName   String
+  design     String?
+  fabricType String?
+  month      String?
+  year       String?
+  serial     String?
+  rate       String?
+  mrp        String?
+  qty        String?
+  fabricCost String?                         // Owner-only costing (kept as plain text here; validated only when the barcode is actually generated)
+  workCost   String?
+  laceCost   String?
+  margin     String?
+  createdAt  DateTime @default(now())
+  createdBy  String?
 }
 
 model RateKeyHistory {                      // every rate-letter set ever used (version 1 = BLACKSMITH)

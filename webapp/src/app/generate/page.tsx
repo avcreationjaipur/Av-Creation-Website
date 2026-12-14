@@ -10,7 +10,7 @@ export default async function Generate() {
   const items = await db.item.findMany({ where: { active: true, deleted: false }, orderBy: { name: 'asc' } });
   return (
     <Shell name={s.name} role={s.role}>
-      <section className="page dash"><GenerateForm items={items.map(i => ({ code: i.code, name: i.name }))} canCreate={canS(s, 'record.create')} canStock={canS(s, 'stock.write')} canDelete={canS(s, 'record.delete')} /></section>
+      <section className="page dash"><GenerateForm items={items.map(i => ({ code: i.code, name: i.name }))} canCreate={canS(s, 'record.create')} canStock={canS(s, 'stock.write')} canDelete={canS(s, 'record.delete')} isOwner={s.role === 'OWNER'} /></section>
     </Shell>
   );
 }

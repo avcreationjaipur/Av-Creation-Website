@@ -13,8 +13,9 @@ import { formatINR } from '@/lib/core/helpers';
 
 interface Saved extends LabelRec { itemCode: string; rateCode: string }
 interface Recent { code: string; itemName: string; month: string; year: string; serial: string; mrp: number | null; stock: number; createdAt: string }
+interface Draft { id: string; itemCode: string; itemName: string; design: string | null; fabricType: string | null; month: string | null; year: string | null; serial: string | null; rate: string | null; mrp: string | null; qty: string | null; fabricCost: string | null; workCost: string | null; laceCost: string | null; margin: string | null; createdAt: string }
 
-export function GenerateForm({ items, canCreate, canStock, canDelete }: { items: { code: string; name: string }[]; canCreate: boolean; canStock: boolean; canDelete: boolean }) {
+export function GenerateForm({ items, canCreate, canStock, canDelete, isOwner }: { items: { code: string; name: string }[]; canCreate: boolean; canStock: boolean; canDelete: boolean; isOwner: boolean }) {
   const now = new Date(), thisYear = now.getFullYear();
   const [base] = useLabelSettings();
   // Changes made here apply to this screen only (preview, print, download); they are not saved to Settings.
@@ -43,6 +44,11 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
   const [saved, setSaved] = useState<Saved | null>(null);
   const [preset, setPreset] = useState(''); const [copies, setCopies] = useState('1');
   const [recent, setRecent] = useState<Recent[]>([]);
+  const [showCosts, setShowCosts] = useState(false);
+  const [fabricCost, setFabricCost] = useState(''); const [workCost, setWorkCost] = useState(''); const [laceCost, setLaceCost] = useState(''); const [margin, setMargin] = useState('');
+  const [drafts, setDrafts] = useState<Draft[]>([]); const [draftId, setDraftId] = useState<string | null>(null);
+  const loadDrafts = useCallback(async () => { const r = await fetch('/api/drafts'); if (r.ok) setDrafts(await r.json()); }, []);
+  useEffect(() => { if (canCreate) loadDrafts(); }, [canCreate, loadDrafts]);
 
   const loadSerial = useCallback(async () => {
     const r = await fetch(`/api/records?next=${item}&month=${month}&year=${year.slice(-2)}`);
@@ -71,7 +77,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
 
   async function generate(): Promise<Saved | null> {
     setErr([]); setInfo('');
-    const res = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: item, month, year, serial, rate, mrp, design, fabricType }) });
+    const res = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: item, month, year, serial, rate, mrp, design, fabricType, ...(isOwner ? { fabricCost, workCost, laceCost, margin } : {}) }) });
     const j = await res.json();
     if (!res.ok) { setErr(j.errors ?? [j.error ?? 'Could not save']); return null; }
     const rec: Saved = { code: j.code, itemCode: j.itemCode, itemName: j.itemName, month: j.month, year: j.year, serial: j.serial, rateCode: j.rateCode, mrp: j.mrp == null ? null : Number(j.mrp) };
@@ -90,11 +96,40 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
       } catch (e) { t += ' Photo could not be saved: ' + (e instanceof Error ? e.message : 'error') + '. Add it later from Saved Codes.'; }
       choosePhoto(null);
     }
+    if (draftId) { await fetch('/api/drafts?id=' + draftId, { method: 'DELETE' }).catch(() => {}); setDraftId(null); loadDrafts(); }
     setInfo(t); setSerialAuto(true); loadSerial(); loadRecent();
     return rec;
   }
   function another() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); }
-  function reset() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); setRate(''); setMrp(''); setDesign(''); setFabricType(''); setQty('1'); setSerialAuto(true); }
+  function reset() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); setRate(''); setMrp(''); setDesign(''); setFabricType(''); setQty('1'); setSerialAuto(true); setFabricCost(''); setWorkCost(''); setLaceCost(''); setMargin(''); setDraftId(null); }
+  /** "Add Item": save everything filled in so far WITHOUT generating the barcode. It can be loaded back later, or removed, from Pending Items. */
+  async function addDraft() {
+    setErr([]); setInfo('');
+    if (!item) { setErr(['Pick an item first.']); return; }
+    const res = await fetch('/api/drafts', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ itemCode: item, itemName, design, fabricType, month, year, serial, rate, mrp, qty, ...(isOwner ? { fabricCost, workCost, laceCost, margin } : {}) }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { setErr([j.error ?? 'Could not save.']); return; }
+    setInfo('Saved as a pending item (no barcode generated yet). Find it below in Pending Items.');
+    reset(); loadDrafts();
+  }
+  /** Loads a pending item's saved details back into the form so it can be reviewed and turned into a real barcode. */
+  function useDraft(d: Draft) {
+    setErr([]); setSaved(null);
+    setItem(d.itemCode); setDesign(d.design ?? ''); setFabricType(d.fabricType ?? '');
+    if (d.month) setMonth(d.month); if (d.year) setYear(d.year);
+    setSerialAuto(false); setSerial(d.serial ?? ''); setRate(d.rate ?? ''); setMrp(d.mrp ?? ''); setQty(d.qty || '1');
+    if (isOwner) { setFabricCost(d.fabricCost ?? ''); setWorkCost(d.workCost ?? ''); setLaceCost(d.laceCost ?? ''); setMargin(d.margin ?? ''); if (d.fabricCost || d.workCost || d.laceCost || d.margin) setShowCosts(true); }
+    setDraftId(d.id);
+    setInfo(`Loaded pending item (${d.itemName}). Check the details and press Generate Code.`);
+  }
+  async function removeDraft(id: string) {
+    if (!confirm('Remove this pending item? This cannot be undone.')) return;
+    const r = await fetch('/api/drafts?id=' + id, { method: 'DELETE' });
+    if (r.ok) { if (draftId === id) setDraftId(null); loadDrafts(); } else setErr(['Could not remove.']);
+  }
   async function copy(code: string) { try { await navigator.clipboard.writeText(code); setInfo('Copied ' + code); } catch { setInfo('Copy is not allowed here.'); } }
   function download() { if (!shown) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([barcodeSVG(shown.code, 0.5, 18)], { type: 'image/svg+xml' })); a.download = shown.code + '.svg'; a.click(); URL.revokeObjectURL(a.href); }
   async function del(code: string) {
@@ -141,6 +176,20 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
             {canStock && <div className="field"><label htmlFor="gQty">Quantity (Stock)</label><input id="gQty" type="number" min={1} max={1000000} disabled={!addStock} value={qty} onChange={e => setQty(e.target.value.replace(/\D/g, ''))} /></div>}
           </div>
           {canStock && <label className="switch" style={{ marginTop: 14 }}><input type="checkbox" checked={addStock} onChange={e => setAddStock(e.target.checked)} /><i /> <span>Add to stock after generation</span></label>}
+          {isOwner && (
+            <div style={{ marginTop: 14 }}>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setShowCosts(v => !v)}>{showCosts ? '▲ Hide cost details (Owner only)' : '💰 Cost details (Owner only)'}</button>
+              {showCosts && (
+                <div className="fields f3" style={{ marginTop: 10 }}>
+                  <div className="field"><label htmlFor="gFabricCost">Fabric Cost (₹)</label><div className="rupee"><span>₹</span><input id="gFabricCost" inputMode="decimal" maxLength={10} placeholder="e.g. 200" autoComplete="off" value={fabricCost} onChange={e => setFabricCost(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
+                  <div className="field"><label htmlFor="gWorkCost">Work on Fabric (₹)</label><div className="rupee"><span>₹</span><input id="gWorkCost" inputMode="decimal" maxLength={10} placeholder="e.g. 150" autoComplete="off" value={workCost} onChange={e => setWorkCost(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
+                  <div className="field"><label htmlFor="gLaceCost">Lace (₹)</label><div className="rupee"><span>₹</span><input id="gLaceCost" inputMode="decimal" maxLength={10} placeholder="e.g. 50" autoComplete="off" value={laceCost} onChange={e => setLaceCost(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
+                  <div className="field"><label htmlFor="gMargin">Margin (₹)</label><div className="rupee"><span>₹</span><input id="gMargin" inputMode="decimal" maxLength={10} placeholder="e.g. 100" autoComplete="off" value={margin} onChange={e => setMargin(e.target.value.replace(/[^\d.]/g, ''))} /></div></div>
+                </div>
+              )}
+              <div className="hint">These are visible to the Owner only — never shown to any other user.</div>
+            </div>
+          )}
           <div className="field" style={{ marginTop: 14 }}>
             <label htmlFor="gPhoto">Photo (optional)</label>
             <div className="row" style={{ alignItems: 'center', gap: 12 }}>
@@ -156,6 +205,9 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
             <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} onClick={reset}><Icon name="refresh" size={16} /> Reset</button>
             <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} onClick={another} disabled={!saved}>+ Generate Another</button>
           </div>
+          {canCreate && <div className="row" style={{ marginTop: 10 }}>
+            <button type="button" className="btn btn-outline btn-big" style={{ flex: 1, marginTop: 0 }} onClick={addDraft}><Icon name="plus" size={16} /> Add Item <small style={{ fontWeight: 400 }}>(save details only, no barcode yet)</small></button>
+          </div>}
           {err.length > 0 && <div className="msg error show">{err.length > 1 ? <ul>{err.map(e => <li key={e}>{e}</li>)}</ul> : err[0]}</div>}
           {info && <div className="msg success show">{info}</div>}
           {saved && <div className="segments" style={{ marginTop: 12 }}>
@@ -206,6 +258,22 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
                 {canDelete && <button className="iconbtn danger" title="Delete" onClick={() => del(x.code)}><Icon name="trash" size={16} /></button>}</div></td></tr>))}
             {!recent.length && <tr className="empty-row"><td colSpan={9}>No codes yet.</td></tr>}</tbody></table></div>
       </div>
+      {canCreate && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="card-head"><h2>Pending Items <small style={{ fontWeight: 400 }}>(saved, barcode not generated yet)</small></h2></div>
+          <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Item Name</th><th>Design / Fabric</th><th>Month / Year</th><th>Serial</th><th className="num">Rate (₹)</th><th className="num">Qty</th><th>Saved On</th><th>Action</th></tr></thead>
+            <tbody>{drafts.map((d, i) => (
+              <tr key={d.id}><td data-l="#">{i + 1}</td><td data-l="Item">{d.itemName}</td><td data-l="Design/Fabric">{[d.design, d.fabricType].filter(Boolean).join(' · ') || '—'}</td>
+                <td data-l="Month/Year">{d.month && d.year ? `${d.month}/${d.year}` : '—'}</td><td data-l="Serial">{d.serial || '—'}</td>
+                <td className="num" data-l="Rate">{d.rate || '—'}</td><td className="num" data-l="Qty">{d.qty || '—'}</td><td data-l="Saved">{when(d.createdAt)}</td>
+                <td data-l="Action"><div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                  <button className="btn btn-ghost btn-sm" onClick={() => useDraft(d)}>Use</button>
+                  <button className="btn btn-ghost btn-sm" style={{ color: '#c0392b' }} onClick={() => removeDraft(d.id)}>Remove</button>
+                </div></td></tr>))}
+              {!drafts.length && <tr className="empty-row"><td colSpan={9}>No pending items.</td></tr>}</tbody></table></div>
+          <p className="hint">“Add Item” saves these details without making a barcode. Press “Use” to load one back into the form, check it, then press Generate Code — the pending item is then removed automatically.</p>
+        </div>
+      )}
       {big && prev && shown && (
         <div className="modal-bg show" onClick={() => setBig(false)}>
           <div className="modal" style={{ maxWidth: 'min(94vw, 760px)', width: 'auto', minWidth: 'min(94vw, 340px)', textAlign: 'center' }} onClick={e => e.stopPropagation()}>
