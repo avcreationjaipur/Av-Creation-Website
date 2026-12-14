@@ -39,7 +39,7 @@ export const POST = route(async (req: Request) => {
   await db.$transaction(async tx => {
     if (fresh.length) await tx.itemRecord.createMany({ data: fresh.map(o => ({ code: o.code, itemCode: item.code, itemName: item.name, month: o.parts.month, year: o.parts.year, serial: o.parts.serial, rate: o.parts.rate, rateCode: o.parts.rateCode, mrp: mrpVal, design: design || null, fabricType: fabricType || null, createdBy: s.uid, keyVer, branch })) });
     if (plan.mrp !== '') for (const o of usable) if (o.exists && o.exists.mrp !== plan.mrp) await tx.itemRecord.update({ where: { code: o.code }, data: { mrp: plan.mrp } });
-    if (b.stock) await tx.stockMove.createMany({ data: usable.map(o => ({ code: o.code, type: 'IN' as const, qty: plan.copies, note: 'Bulk print', createdBy: s.uid })) });
+    if (b.stock) await tx.stockMove.createMany({ data: usable.map(o => ({ code: o.code, type: 'IN' as const, qty: plan.copies, note: 'Bulk print', location: branch, createdBy: s.uid })) });
   });
   await audit(s.uid, 'bulk.save', { item: item.code, month: mm, year: yy, ...counts, stock: !!b.stock });
   return Response.json({

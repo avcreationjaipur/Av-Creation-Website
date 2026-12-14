@@ -6,7 +6,7 @@ import { route } from '@/lib/api';
 import { ratesVisible } from '@/lib/auth/pin';
 import { audit } from '@/lib/audit';
 import { locName, stockAtLocation, stockByLocation } from '@/lib/core/location';
-import { branchScope } from '@/lib/branch';
+import { branchScope, branchForNew } from '@/lib/branch';
 
 export const GET = route(async () => {
   const sess = await requirePermission('stock.read');
@@ -45,13 +45,44 @@ export const POST = route(async (req: Request) => {
   const res = await db.$transaction(async tx => {
     const lock = await tx.$queryRaw<{ code: string }[]>`SELECT code FROM ItemRecord WHERE code = ${b.data.code} FOR UPDATE`; // one entry at a time per code
     if (!lock.length) return { err: 'Unknown code', status: 404 } as const;
-    const loc = locName(b.data.location);
+    // No location given (e.g. the quick "add to stock" on Generate/Bulk): use the branch chosen in the top bar, not always "Main Store".
+    const loc = b.data.location ? locName(b.data.location) : await branchForNew();
     const L = await tx.location.findUnique({ where: { name: loc } });
     if (!L || !L.active) return { err: 'Choose an active location / store.', status: 422 } as const;
     if (b.data.type === 'OUT') { const have = await stockNow(tx, b.data.code, loc); if (b.data.qty > have) return { err: `Not enough stock at ${loc}: only ${have} available, you tried to take out ${b.data.qty}.`, status: 422 } as const; }
     return { m: await tx.stockMove.create({ data: { code: b.data.code, type: b.data.type, qty: b.data.qty, note: b.data.note, location: loc, createdBy: s.uid } }) } as const;
   });
   if ('err' in res) return Response.json({ error: res.err }, { status: res.status });
-  await audit(s.uid, 'stock.' + b.data.type.toLowerCase(), { code: b.data.code, qty: b.data.qty, location: locName(b.data.location) });
+  await audit(s.uid, 'stock.' + b.data.type.toLowerCase(), { code: b.data.code, qty: b.data.qty, location: res.m.location });
   return Response.json(res.m, { status: 201 });
+});
+
+/** Fix a wrong stock entry directly: change its quantity and/or note (not the type or location). Works for any store.
+ *  Kept alongside Reverse (which adds a correcting entry instead) so a plain typo doesn't need two entries in the history. */
+export const PATCH = route(async (req: Request) => {
+  const s = await requirePermission('stock.write');
+  const id = new URL(req.url).searchParams.get('id') ?? '';
+  const b = await req.json().catch(() => null) as { qty?: unknown; note?: unknown } | null;
+  const res = await db.$transaction(async tx => {
+    const m = await tx.stockMove.findUnique({ where: { id } });
+    if (!m) return { err: 'Entry not found', status: 404 } as const;
+    const data: { qty?: number; note?: string | null } = {};
+    if (b?.qty !== undefined) {
+      const n = Number(b.qty);
+      if (!Number.isInteger(n) || n < 1 || n > 1_000_000) return { err: 'Enter a quantity of 1 or more.', status: 422 } as const;
+      data.qty = n;
+    }
+    if (b?.note !== undefined) data.note = String(b.note).trim().slice(0, 200) || null;
+    if (!Object.keys(data).length) return { err: 'Nothing to change.', status: 400 } as const;
+    if (data.qty !== undefined) { // the edited quantity must not push this code's stock at its own location below zero
+      const loc = locName(m.location);
+      const others = await tx.stockMove.findMany({ where: { code: m.code }, select: { id: true, type: true, qty: true, location: true } });
+      let total = 0; for (const o of others) { if (locName(o.location) !== loc) continue; const q = o.id === m.id ? data.qty : o.qty; total += o.type === 'IN' ? q : -q; }
+      if (total < 0) return { err: `Cannot save: stock at ${loc} would go negative (${total}).`, status: 422 } as const;
+    }
+    return { m: await tx.stockMove.update({ where: { id }, data } ) } as const;
+  });
+  if ('err' in res) return Response.json({ error: res.err }, { status: res.status });
+  await audit(s.uid, 'stock.edit', { id, code: res.m.code, qty: res.m.qty, note: res.m.note });
+  return Response.json(res.m);
 });

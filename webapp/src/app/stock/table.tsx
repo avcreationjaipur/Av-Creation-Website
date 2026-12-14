@@ -6,6 +6,7 @@ import { MONTH_NAMES } from '@/lib/core/coding';
 import { formatINR } from '@/lib/core/helpers';
 import { downloadCsv } from '@/lib/csv';
 import { Icon } from '@/components/icons';
+import { Modal } from '@/components/Modal';
 
 interface Row { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; hasPhoto: boolean; rate: number | null; mrp: number | null; stock: number; locs: { name: string; qty: number }[] }
 interface Hist { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; reverses: string | null; reversed: boolean; location: string; createdAt: string; before: number; after: number; itemName: string; user: string }
@@ -21,6 +22,7 @@ export function StockView({ canWrite, initialCode, initialMode }: { canWrite: bo
   useEffect(() => { fetch('/api/branch').then(r => r.ok ? r.json() : null).then(j => { if (j?.current) setLoc(j.current); }).catch(() => {}); }, []); // Stock In / Out starts at the branch chosen in the top bar
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
   const [fType, setFType] = useState(''); const [fFrom, setFFrom] = useState(''); const [fTo, setFTo] = useState(''); const [fCode, setFCode] = useState(initialCode.toUpperCase());
+  const [editing, setEditing] = useState<Hist | null>(null); const [eQty, setEQty] = useState(''); const [eNote, setENote] = useState(''); const [eErr, setEErr] = useState('');
 
   const loadRows = useCallback(async () => { const r = await fetch('/api/stock'); if (r.ok) setRows((await r.json()).rows); }, []);
   const loadHist = useCallback(async () => {
@@ -53,6 +55,16 @@ export function StockView({ canWrite, initialCode, initialMode }: { canWrite: bo
     const j = await r.json().catch(() => ({}));
     setMsg(r.ok ? { k: 'success', t: 'Reversed. A correcting entry was added.' } : { k: 'error', t: j.error ?? 'Could not reverse.' });
     if (r.ok) reload();
+  }
+  function openEdit(m: Hist) { setEditing(m); setEQty(String(m.qty)); setENote(m.note ?? ''); setEErr(''); }
+  async function saveEdit() {
+    if (!editing) return;
+    setEErr('');
+    const r = await fetch('/api/stock?id=' + editing.id, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ qty: eQty, note: eNote }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setEErr(j.error ?? 'Could not save.'); return; }
+    setMsg({ k: 'success', t: `Updated ${editing.code} (${editing.type}) · ${when(editing.createdAt)}.` });
+    setEditing(null); reload();
   }
   const exportCsv = () => downloadCsv('av-stock-movements.csv', ['Date & Time', 'Type', 'Item Code', 'Item Name', 'Location', 'Quantity', 'Stock Before', 'Stock After', 'Note', 'User'], hist.map(h => [new Date(h.createdAt).toLocaleString('en-IN'), h.type, h.code, h.itemName, h.location, h.qty, h.before, h.after, h.note ?? '', h.user]));
   const out = mode === 'OUT';
@@ -120,10 +132,26 @@ export function StockView({ canWrite, initialCode, initialMode }: { canWrite: bo
           <tbody>{hist.map((m, i) => (
             <tr key={m.id}><td data-l="#">{i + 1}</td><td data-l="When">{when(m.createdAt)}</td><td data-l="Type"><span className={'tag ' + (m.type === 'IN' ? 'in' : 'out')}>{m.type}</span></td><td className="mono" data-l="Code">{m.code}</td><td data-l="Item">{m.itemName}</td><td data-l="Location">{m.location}</td>
               <td className="num" data-l="Qty">{m.qty}</td><td className="num" data-l="Before">{m.before}</td><td className="num" data-l="After">{m.after}</td><td data-l="Note">{m.note ?? ''}</td><td data-l="User">{m.user}</td>
-              <td>{m.reverses ? <span className="sub">reversal</span> : m.reversed ? <span className="sub">reversed</span> : canWrite && <button className="btn btn-ghost btn-sm" onClick={() => reverse(m.id)}>Reverse</button>}</td></tr>))}
+              <td><div className="row" style={{ gap: 6, flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
+                {canWrite && <button className="btn btn-ghost btn-sm" onClick={() => openEdit(m)}>Edit</button>}
+                {m.reverses ? <span className="sub">reversal</span> : m.reversed ? <span className="sub">reversed</span> : canWrite && <button className="btn btn-ghost btn-sm" onClick={() => reverse(m.id)}>Reverse</button>}
+              </div></td></tr>))}
             {!hist.length && <tr className="empty-row"><td colSpan={12}>No movements found.</td></tr>}</tbody></table></div>
-        <p className="hint">Showing {hist.length} of {total} movements (latest first). Wrong entry? Tap Reverse – it adds a correcting entry, nothing is deleted.</p>
+        <p className="hint">Showing {hist.length} of {total} movements (latest first). Tap Edit to fix the quantity or note directly, or Reverse to add a correcting entry instead (works for any store).</p>
       </div>
+      {editing && (
+        <Modal title={`Edit entry – ${editing.code} (${editing.type})`} buttons={[
+          { text: 'Cancel', onClick: () => setEditing(null) },
+          { text: 'Save', cls: 'btn-rose', onClick: saveEdit },
+        ]}>
+          <div className="fields">
+            <div className="field"><label htmlFor="eQty">Quantity *</label><input id="eQty" type="number" min={1} max={1000000} value={eQty} onChange={e => setEQty(e.target.value.replace(/\D/g, ''))} /></div>
+            <div className="field"><label htmlFor="eNote">Reference / Note</label><input id="eNote" maxLength={200} value={eNote} onChange={e => setENote(e.target.value)} /></div>
+          </div>
+          <p className="hint">Location: {editing.location} · {when(editing.createdAt)}. The type ({editing.type}) and store can&apos;t be changed here — use Reverse for that instead.</p>
+          {eErr && <div className="msg error show">{eErr}</div>}
+        </Modal>
+      )}
     </>
   );
 }
