@@ -13,9 +13,9 @@ import { printLabels, useLabelSettings } from '@/lib/label-client';
 interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; printCount: number; hasPhoto?: boolean; rate: number | null; rateCode: string; mrp: number | null; stock: number; createdAt: string; device: string | null }
 const PER = 10;
 
-export function RecordsView({ canEdit, canDelete }: { canEdit: boolean; canDelete: boolean }) {
+export function RecordsView({ canEdit, canDelete, initialFrom = '', initialTo = '' }: { canEdit: boolean; canDelete: boolean; initialFrom?: string; initialTo?: string }) {
   const [recs, setRecs] = useState<Rec[]>([]); const [loaded, setLoaded] = useState(false);
-  const [q, setQ] = useState(''); const [item, setItem] = useState(''); const [design, setDesign] = useState(''); const [status, setStatus] = useState(''); const [from, setFrom] = useState(''); const [to, setTo] = useState('');
+  const [q, setQ] = useState(''); const [item, setItem] = useState(''); const [design, setDesign] = useState(''); const [status, setStatus] = useState(''); const [from, setFrom] = useState(initialFrom); const [to, setTo] = useState(initialTo);
   const [page, setPage] = useState(1);
   const [dlg, setDlg] = useState<{ kind: 'mrp' | 'del' | 'delmany'; rec?: Rec } | null>(null);
   const [mrpIn, setMrpIn] = useState(''); const [toast, setToast] = useState('');

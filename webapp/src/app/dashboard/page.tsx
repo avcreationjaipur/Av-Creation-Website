@@ -56,7 +56,7 @@ export default async function Dashboard() {
   const pctVs = (arr: number[]) => (arr[0] ? Math.round(((arr[6] - arr[0]) / Math.abs(arr[0])) * 100) : null);
   // last 30 days of movements (IST days)
   const days: Day[] = []; const idx = new Map<string, Day>();
-  for (let i = 29; i >= 0; i--) { const ts = Date.now() - i * DAY; const d = new Date(ts + IST); const o = { label: d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' }), in: 0, out: 0 }; days.push(o); idx.set(dayKey(ts), o); }
+  for (let i = 29; i >= 0; i--) { const ts = Date.now() - i * DAY; const d = new Date(ts + IST); const o = { label: d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' }), in: 0, out: 0, date: dayKey(ts) }; days.push(o); idx.set(dayKey(ts), o); }
   for (const m of moves) { const o = idx.get(dayKey(m.createdAt.getTime())); if (o) { if (m.type === 'IN') o.in += m.qty; else o.out += m.qty; } }
   // top selling = most pieces taken out this month, by item name
   const sold = new Map<string, number>();
@@ -64,12 +64,13 @@ export default async function Dashboard() {
   const top = [...sold.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5); const totalSold = [...sold.values()].reduce((a, b) => a + b, 0);
   const who = new Map(users.map(u => [u.id, u.name]));
   const feed = logs.map(l => { let d: Record<string, unknown> = {}; try { d = JSON.parse(String(l.detail ?? '{}')); } catch { /* none */ } const code = typeof d.code === 'string' ? d.code : ''; return { id: l.id, at: l.createdAt, act: ACTS[l.action], code, item: code ? nameOf.get(code) ?? '' : l.action === 'bulk.save' ? String(d.item ?? '') : '', user: l.userId ? who.get(l.userId) ?? '' : '' }; });
+  const todayStr = new Date(Date.now() + IST).toISOString().slice(0, 10);
   const kpi = [
-    { k: 'g', ico: 'generate', l: 'Total Items', v: recs.length.toLocaleString('en-IN'), sub: `${itemNames} item names`, wave: cntSeries, dl: pctVs(cntSeries) },
-    { k: 'p', ico: 'stock', l: 'Total Pieces', v: pieces.toLocaleString('en-IN'), sub: 'in stock now', wave: pcsSeries, dl: pctVs(pcsSeries) },
-    { k: 'g', ico: 'rupee', l: 'Stock Value', v: showRates ? formatINR(value) : '₹ •••', sub: showRates ? 'at last rate' : 'rates hidden', wave: showRates ? valSeries : [], dl: showRates ? pctVs(valSeries) : null },
-    { k: 'p', ico: 'print', l: 'Today Barcodes', v: String(codesToday), sub: 'created today', wave: made, dl: delta },
-    { k: 'g', ico: 'alert', l: 'Low Stock Alert', v: String(low), sub: 'at or below item minimum', wave: [], dl: null as number | null },
+    { k: 'g', ico: 'generate', l: 'Total Items', v: recs.length.toLocaleString('en-IN'), sub: `${itemNames} item names`, wave: cntSeries, dl: pctVs(cntSeries), href: '/items' },
+    { k: 'p', ico: 'stock', l: 'Total Pieces', v: pieces.toLocaleString('en-IN'), sub: 'in stock now', wave: pcsSeries, dl: pctVs(pcsSeries), href: '/current-stock' },
+    { k: 'g', ico: 'rupee', l: 'Stock Value', v: showRates ? formatINR(value) : '₹ •••', sub: showRates ? 'at last rate' : 'rates hidden', wave: showRates ? valSeries : [], dl: showRates ? pctVs(valSeries) : null, href: '/current-stock' },
+    { k: 'p', ico: 'print', l: 'Today Barcodes', v: String(codesToday), sub: 'created today', wave: made, dl: delta, href: `/records?from=${todayStr}&to=${todayStr}` },
+    { k: 'g', ico: 'alert', l: 'Low Stock Alert', v: String(low), sub: 'at or below item minimum', wave: [], dl: null as number | null, href: '/current-stock?status=low' },
   ];
   return (
     <Shell name={s.name} role={s.role}>
@@ -80,7 +81,7 @@ export default async function Dashboard() {
           <div className="hero-brand"><b>{brand.company}</b>{brand.tagline && <span>{brand.tagline}</span>}</div>
           <div className="hero-side"><LiveClock /><TvMode /></div>
         </div>
-        <div className="kpis">{kpi.map(c => <div className={'kpi ' + c.k} key={c.l}><div className="kico"><Icon name={c.ico} size={26} /></div><div className="kbody"><small>{c.l}</small><b>{c.v}{c.dl !== null && c.dl !== undefined && <em className={'dl ' + (c.dl >= 0 ? 'up' : 'dn')}>{c.dl >= 0 ? '↑' : '↓'} {Math.abs(c.dl)}%</em>}</b><span>{c.sub}</span></div><Spark data={c.wave} color={c.k === 'g' ? '#2f8f6b' : '#e0527a'} /></div>)}</div>
+        <div className="kpis">{kpi.map(c => <Link className={'kpi ' + c.k} key={c.l} href={c.href} style={{ cursor: 'pointer', textDecoration: 'none', color: 'inherit' }}><div className="kico"><Icon name={c.ico} size={26} /></div><div className="kbody"><small>{c.l}</small><b>{c.v}{c.dl !== null && c.dl !== undefined && <em className={'dl ' + (c.dl >= 0 ? 'up' : 'dn')}>{c.dl >= 0 ? '↑' : '↓'} {Math.abs(c.dl)}%</em>}</b><span>{c.sub}</span></div><Spark data={c.wave} color={c.k === 'g' ? '#2f8f6b' : '#e0527a'} /></Link>)}</div>
         <div className="dgrid">
           <div className="card"><h2><Icon name="chart" size={20} /> Stock Overview</h2><StockChart days={days} /></div>
           <div className="card"><h2><Icon name="activity" size={20} /> Quick Actions</h2>
@@ -90,7 +91,7 @@ export default async function Dashboard() {
               <Link className="tile g" href="/stock?mode=IN"><Icon name="in" size={26} /><span>Stock In</span></Link>
               <Link className="tile p" href="/stock?mode=OUT"><Icon name="out" size={26} /><span>Stock Out</span></Link>
               <Link className="tile g" href="/labels"><Icon name="labels" size={26} /><span>Label Settings</span></Link>
-              <Link className="tile p" href="/bulk"><Icon name="print" size={26} /><span>Print Labels</span></Link>
+              <Link className="tile p" href="/records"><Icon name="print" size={26} /><span>Print Labels</span></Link>
             </div></div>
           <div className="card"><div className="card-head"><h2><Icon name="activity" size={20} /> Recent Activity</h2>{(s.role === 'OWNER' || s.role === 'ADMIN') && <Link className="more" href="/activity">View All →</Link>}</div>
             <div className="tbl-wrap"><table className="stack"><thead><tr><th>Time</th><th>Activity</th><th>Item</th><th>Code</th><th>User</th></tr></thead><tbody>

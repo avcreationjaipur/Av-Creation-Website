@@ -12,7 +12,7 @@ interface Row { code: string; itemCode: string; itemName: string; month: string;
 interface Hist { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; reverses: string | null; reversed: boolean; location: string; createdAt: string; before: number; after: number; itemName: string; user: string }
 const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
-export function StockView({ canWrite, initialCode, initialMode }: { canWrite: boolean; initialCode: string; initialMode?: 'IN' | 'OUT' }) {
+export function StockView({ canWrite, initialCode, initialMode, initialFrom = '', initialTo = '' }: { canWrite: boolean; initialCode: string; initialMode?: 'IN' | 'OUT'; initialFrom?: string; initialTo?: string }) {
   const [rows, setRows] = useState<Row[]>([]); const [hist, setHist] = useState<Hist[]>([]); const [total, setTotal] = useState(0);
   const [mode, setMode] = useState<'IN' | 'OUT'>(initialMode ?? 'IN');
   const [code, setCode] = useState(initialCode.toUpperCase()); const [qty, setQty] = useState('1'); const [note, setNote] = useState('');
@@ -21,7 +21,7 @@ export function StockView({ canWrite, initialCode, initialMode }: { canWrite: bo
   useEffect(() => { fetch('/api/locations').then(r => r.ok ? r.json() : []).then((l: { name: string; active: boolean }[]) => { const a = l.filter(x => x.active).map(x => x.name); if (a.length) setLocList(a); }); }, []);
   useEffect(() => { fetch('/api/branch').then(r => r.ok ? r.json() : null).then(j => { if (j?.current) setLoc(j.current); }).catch(() => {}); }, []); // Stock In / Out starts at the branch chosen in the top bar
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null);
-  const [fType, setFType] = useState(''); const [fFrom, setFFrom] = useState(''); const [fTo, setFTo] = useState(''); const [fCode, setFCode] = useState(initialCode.toUpperCase());
+  const [fType, setFType] = useState(''); const [fFrom, setFFrom] = useState(initialFrom); const [fTo, setFTo] = useState(initialTo); const [fCode, setFCode] = useState(initialCode.toUpperCase());
   const [editing, setEditing] = useState<Hist | null>(null); const [eQty, setEQty] = useState(''); const [eNote, setENote] = useState(''); const [eErr, setEErr] = useState('');
 
   const loadRows = useCallback(async () => { const r = await fetch('/api/stock'); if (r.ok) setRows((await r.json()).rows); }, []);
