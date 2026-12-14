@@ -4,6 +4,7 @@ import { MONTH_NAMES, generateCode, mapFromKey, pad } from '@/lib/core/coding';
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
 import { allPresets, getPreset, linkOrigin, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
 import { DesignPicker } from '@/components/DesignPicker';
+import { FabricPicker } from '@/components/FabricPicker';
 import { Icon } from '@/components/icons';
 import { downloadCsv } from '@/lib/csv';
 import { formatINR } from '@/lib/core/helpers';
@@ -16,7 +17,7 @@ export function BulkView({ items, canCreate, canStock }: { items: { code: string
   const now = new Date(), thisYear = now.getFullYear();
   const [ls] = useLabelSettings();
   const [mode, setMode] = useState<'range' | 'single'>('range');
-  const [item, setItem] = useState(items[0]?.code ?? ''); const [design, setDesign] = useState('');
+  const [item, setItem] = useState(items[0]?.code ?? ''); const [design, setDesign] = useState(''); const [fabricType, setFabricType] = useState('');
   const [month, setMonth] = useState(pad(now.getMonth() + 1, 2)); const [year, setYear] = useState(String(thisYear));
   const [from, setFrom] = useState(''); const [to, setTo] = useState('');
   const [rate, setRate] = useState(''); const [mrp, setMrp] = useState(''); const [copies, setCopies] = useState('1');
@@ -36,7 +37,7 @@ export function BulkView({ items, canCreate, canStock }: { items: { code: string
 
   async function run(action: 'preview' | 'save', print: boolean) {
     setBusy(true); setMsg(null);
-    const r = await fetch('/api/bulk', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, mode, itemCode: item, month, year, from, to, rate, mrp, copies, stock, design }) });
+    const r = await fetch('/api/bulk', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, mode, itemCode: item, month, year, from, to, rate, mrp, copies, stock, design, fabricType }) });
     const j = await r.json(); setBusy(false);
     if (!r.ok) { setMsg({ k: 'error', t: j.errors ?? [j.error ?? 'Failed'] }); return; }
     setList(j.list);
@@ -47,7 +48,7 @@ export function BulkView({ items, canCreate, canStock }: { items: { code: string
     if (print) printLabels((j.records as LabelRec[]).map(rec => ({ rec, copies: j.copies })), ls, preset || undefined);
     suggest();
   }
-  function reset() { setMode('range'); setItem(items[0]?.code ?? ''); setDesign(''); setRate(''); setMrp(''); setCopies('1'); setStock(false); setPreset(''); setList(null); setMade([]); setMsg(null); }
+  function reset() { setMode('range'); setItem(items[0]?.code ?? ''); setDesign(''); setFabricType(''); setRate(''); setMrp(''); setCopies('1'); setStock(false); setPreset(''); setList(null); setMade([]); setMsg(null); }
   const digits = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => set(e.target.value.replace(/\D/g, ''));
   const years = Array.from({ length: 6 }, (_, i) => thisYear - 2 + i);
 
@@ -74,6 +75,7 @@ export function BulkView({ items, canCreate, canStock }: { items: { code: string
             <div className="field"><label htmlFor="bItem">Item Name *</label><select id="bItem" value={item} onChange={e => setItem(e.target.value)}>{items.map(i => <option key={i.code} value={i.code}>{i.name} ({i.code})</option>)}</select></div>
             <div className="field"><label htmlFor="bCat">Category</label><input id="bCat" readOnly tabIndex={-1} value={items.find(i => i.code === item)?.name ?? ''} /></div>
             <div className="field"><label htmlFor="design">Design / Type <small>(optional)</small></label><DesignPicker value={design} onChange={setDesign} canAdd={canCreate} forItem={item} /></div>
+            <div className="field"><label htmlFor="fabric">Fabric Type <small>(optional)</small></label><FabricPicker value={fabricType} onChange={setFabricType} canAdd={canCreate} /></div>
             <div className="field"><label htmlFor="bMonth">Month *</label><select id="bMonth" value={month} onChange={e => setMonth(e.target.value)}>{MONTH_NAMES.map((n, i) => <option key={n} value={pad(i + 1, 2)}>{pad(i + 1, 2)} – {n}</option>)}</select></div>
             <div className="field"><label htmlFor="bYear">Year *</label><select id="bYear" value={year} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y} value={y}>{y} ({String(y).slice(2)})</option>)}</select></div>
             <div className="field"><label htmlFor="bFrom">{single ? 'Serial Number *' : 'Serial Range *'}</label><div className="row" style={{ flexWrap: 'nowrap', alignItems: 'center', gap: 8 }}><input id="bFrom" inputMode="numeric" maxLength={5} placeholder="001" value={from} onChange={digits(setFrom)} />{!single && <><span>To</span><input id="bTo" aria-label="Serial to" inputMode="numeric" maxLength={5} placeholder="050" value={to} onChange={digits(setTo)} /></>}</div></div>

@@ -32,7 +32,7 @@ export const GET = route(async (req: Request) => {
   return Response.json(recs.filter(sc.rec).map(r => ({ ...r, rate: show ? r.rate : null, hasPhoto: hasPhoto.has(r.code), mrp: r.mrp === null ? null : Number(r.mrp), stock: stockOf(r.code, t) })));
 });
 
-const Body = z.object({ itemCode: z.string(), month: z.coerce.number(), year: z.union([z.string(), z.number()]), serial: z.union([z.string(), z.number()]), rate: z.union([z.string(), z.number()]), mrp: z.union([z.string(), z.number()]).optional(), design: z.string().max(40).optional(), device: z.string().max(60).optional() });
+const Body = z.object({ itemCode: z.string(), month: z.coerce.number(), year: z.union([z.string(), z.number()]), serial: z.union([z.string(), z.number()]), rate: z.union([z.string(), z.number()]), mrp: z.union([z.string(), z.number()]).optional(), design: z.string().max(40).optional(), fabricType: z.string().max(40).optional(), device: z.string().max(60).optional() });
 
 /** Generate + save a code. Stock is NOT added here (separate action, as in the current tool). */
 export const POST = route(async (req: Request) => {
@@ -49,9 +49,11 @@ export const POST = route(async (req: Request) => {
   if (exists) return Response.json({ errors: [`Code ${g.code} already exists.`] }, { status: 409 });
   const design = (b.data.design ?? '').trim();
   if (design && !(await db.design.findUnique({ where: { name: design } }))) return Response.json({ errors: ['Unknown design. Add it first.'] }, { status: 422 });
+  const fabricType = (b.data.fabricType ?? '').trim();
+  if (fabricType && !(await db.fabric.findUnique({ where: { name: fabricType } }))) return Response.json({ errors: ['Unknown fabric. Add it first.'] }, { status: 422 });
   const clash = (await usedSerials(g.parts.itemCode, g.parts.month, g.parts.year)).find(r => Number(r.serial) === Number(g.parts.serial));
   if (clash) return Response.json({ errors: [`Serial ${g.parts.serial} is already used for this item and month (${clash.code}). A serial is never reused – use the next one.`] }, { status: 409 });
-  const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, design: design || null, device: b.data.device, createdBy: s.uid, keyVer: await getRateKeyVer(), branch: await branchForNew() } });
+  const rec = await db.itemRecord.create({ data: { code: g.code, itemCode: item.code, itemName: item.name, month: g.parts.month, year: g.parts.year, serial: g.parts.serial, rate: g.parts.rate, rateCode: g.parts.rateCode, mrp: mrp === '' ? null : mrp, design: design || null, fabricType: fabricType || null, device: b.data.device, createdBy: s.uid, keyVer: await getRateKeyVer(), branch: await branchForNew() } });
   await audit(s.uid, 'record.create', { code: rec.code });
   return Response.json(rec, { status: 201 });
 });
@@ -60,12 +62,13 @@ export const POST = route(async (req: Request) => {
 export const PATCH = route(async (req: Request) => {
   const s = await requirePermission('record.create');
   const code = new URL(req.url).searchParams.get('code') ?? '';
-  const b = await req.json().catch(() => null) as { mrp?: unknown; design?: unknown; minStock?: unknown; unit?: unknown; remark?: unknown } | null;
+  const b = await req.json().catch(() => null) as { mrp?: unknown; design?: unknown; fabricType?: unknown; minStock?: unknown; unit?: unknown; remark?: unknown } | null;
   const rec = await db.itemRecord.findUnique({ where: { code } });
   if (!rec) return Response.json({ error: 'Unknown code' }, { status: 404 });
-  const data: { mrp?: number | null; design?: string | null; minStock?: number | null; unit?: string | null; remark?: string | null } = {};
+  const data: { mrp?: number | null; design?: string | null; fabricType?: string | null; minStock?: number | null; unit?: string | null; remark?: string | null } = {};
   if (b?.mrp !== undefined) { const mrp = parseMrp(b.mrp); if (mrp === null) return Response.json({ error: 'MRP must be a number like 999 or 999.50' }, { status: 422 }); data.mrp = mrp === '' ? null : mrp; }
   if (b?.design !== undefined) { const d = String(b.design).trim(); if (d && !(await db.design.findUnique({ where: { name: d } }))) return Response.json({ error: 'Unknown design.' }, { status: 422 }); data.design = d || null; }
+  if (b?.fabricType !== undefined) { const f = String(b.fabricType).trim(); if (f && !(await db.fabric.findUnique({ where: { name: f } }))) return Response.json({ error: 'Unknown fabric.' }, { status: 422 }); data.fabricType = f || null; }
   if (b?.minStock !== undefined) { if (b.minStock === '' || b.minStock === null) data.minStock = null; else { const n = Number(b.minStock); if (!Number.isInteger(n) || n < 0 || n > 100000) return Response.json({ error: 'Min stock must be a whole number.' }, { status: 422 }); data.minStock = n; } }
   if (b?.unit !== undefined) { const u = String(b.unit).trim().slice(0, 20); data.unit = u || null; }
   if (b?.remark !== undefined) { const r = String(b.remark).trim().slice(0, 190); data.remark = r || null; }

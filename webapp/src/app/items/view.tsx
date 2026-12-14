@@ -4,17 +4,18 @@ import { MONTH_NAMES, generateCode, isValidRate, mapFromKey, pad } from '@/lib/c
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
 import { allPresets, getPreset, linkOrigin, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
 import { DesignPicker } from '@/components/DesignPicker';
+import { FabricPicker } from '@/components/FabricPicker';
 import { PhotoBox } from '@/components/PhotoBox';
 import { PageActions } from '@/components/PageActions';
 import { Icon } from '@/components/icons';
 import { downloadCsv } from '@/lib/csv';
 import { formatINR } from '@/lib/core/helpers';
 
-interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rate: number | null; mrp: number | null; design: string | null; minStock: number | null; unit: string | null; remark: string | null; printCount: number; createdAt: string; hasPhoto: boolean; stock: number }
+interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rate: number | null; mrp: number | null; design: string | null; fabricType: string | null; minStock: number | null; unit: string | null; remark: string | null; printCount: number; createdAt: string; hasPhoto: boolean; stock: number }
 interface Cat { code: string; name: string; active: boolean; minStock: number }
 const UNITS = ['Pcs', 'Meter', 'Set', 'Pair', 'Kg'];
 const J = { 'content-type': 'application/json' };
-const empty = (m: string, y: string) => ({ item: '', design: '', month: m, year: y, serial: '', mrp: '', rate: '', min: '', unit: 'Pcs', remark: '' });
+const empty = (m: string, y: string) => ({ item: '', design: '', fabricType: '', month: m, year: y, serial: '', mrp: '', rate: '', min: '', unit: 'Pcs', remark: '' });
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []; let cur: string[] = [], f = '', q = false;
@@ -53,15 +54,15 @@ export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDel
   const p = getPreset(ls, preset || undefined);
   const prev = useMemo(() => prevRec ? labelHTML(prevRec, ls.label, p, ls.shopName, qrOpts(ls), linkOrigin(ls)) : null, [prevRec?.code, prevRec?.mrp, ls, p]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pick = (r: Rec | null) => { setMsg(null); setSel(r); setF(r ? { item: r.itemCode, design: r.design ?? '', month: r.month, year: '20' + r.year, serial: r.serial, mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '' } : { ...empty(pad(now.getMonth() + 1, 2), String(thisYear)), item: cats[0]?.code ?? '' }); };
-  const duplicate = (r: Rec) => { setSel(null); setTab('img'); setF({ item: r.itemCode, design: r.design ?? '', month: r.month, year: '20' + r.year, serial: '', mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '' }); setMsg({ k: 'success', t: `Copied details of ${r.code}. A new serial is filled in; check the rate and press Save Item.` }); formRef.current?.scrollIntoView({ behavior: 'smooth' }); };
+  const pick = (r: Rec | null) => { setMsg(null); setSel(r); setF(r ? { item: r.itemCode, design: r.design ?? '', fabricType: r.fabricType ?? '', month: r.month, year: '20' + r.year, serial: r.serial, mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '' } : { ...empty(pad(now.getMonth() + 1, 2), String(thisYear)), item: cats[0]?.code ?? '' }); };
+  const duplicate = (r: Rec) => { setSel(null); setTab('img'); setF({ item: r.itemCode, design: r.design ?? '', fabricType: r.fabricType ?? '', month: r.month, year: '20' + r.year, serial: '', mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '' }); setMsg({ k: 'success', t: `Copied details of ${r.code}. A new serial is filled in; check the rate and press Save Item.` }); formRef.current?.scrollIntoView({ behavior: 'smooth' }); };
   async function extras(code: string) {
-    const r = await fetch('/api/records?code=' + code, { method: 'PATCH', headers: J, body: JSON.stringify({ minStock: f.min, unit: f.unit, remark: f.remark, design: f.design, mrp: f.mrp }) });
+    const r = await fetch('/api/records?code=' + code, { method: 'PATCH', headers: J, body: JSON.stringify({ minStock: f.min, unit: f.unit, remark: f.remark, design: f.design, fabricType: f.fabricType, mrp: f.mrp }) });
     return r.ok ? '' : (await r.json().catch(() => ({}))).error ?? 'Could not save the extra details.';
   }
   async function save() {
     setBusy(true); setMsg(null);
-    const r = await fetch('/api/records', { method: 'POST', headers: J, body: JSON.stringify({ itemCode: f.item, month: f.month, year: f.year, serial: f.serial, rate: f.rate, mrp: f.mrp, design: f.design }) });
+    const r = await fetch('/api/records', { method: 'POST', headers: J, body: JSON.stringify({ itemCode: f.item, month: f.month, year: f.year, serial: f.serial, rate: f.rate, mrp: f.mrp, design: f.design, fabricType: f.fabricType }) });
     const j = await r.json();
     if (!r.ok) { setMsg({ k: 'error', t: (j.errors ?? [j.error ?? 'Could not save']).join(' ') }); setBusy(false); return; }
     const e = await extras(j.code);
@@ -119,6 +120,7 @@ export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDel
             <div className="field"><label htmlFor="imItem">Item Name *</label><select id="imItem" disabled={lockCode || !canCreate} value={f.item} onChange={e => setF({ ...f, item: e.target.value, design: '' })}>{cats.map(c => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}</select></div>
             <div className="field"><label htmlFor="imCat">Category *</label><input id="imCat" readOnly tabIndex={-1} value={nameOf(f.item)} /></div>
             <div className="field"><label htmlFor="design">Design / Type</label><DesignPicker value={f.design} onChange={d => setF({ ...f, design: d })} canAdd={canCreate} forItem={f.item} /></div>
+            <div className="field"><label htmlFor="fabric">Fabric Type</label><FabricPicker value={f.fabricType} onChange={d => setF({ ...f, fabricType: d })} canAdd={canCreate} /></div>
             <div className="field"><label htmlFor="imMonth">Month *</label><select id="imMonth" disabled={lockCode} value={f.month} onChange={e => setF({ ...f, month: e.target.value })}>{MONTH_NAMES.map((n, i) => <option key={n} value={pad(i + 1, 2)}>{pad(i + 1, 2)} – {n}</option>)}</select></div>
             <div className="field"><label htmlFor="imYear">Year *</label><select id="imYear" disabled={lockCode} value={f.year} onChange={e => setF({ ...f, year: e.target.value })}>{years.map(y => <option key={y} value={y}>{y} ({String(y).slice(2)})</option>)}</select></div>
             <div className="field"><label htmlFor="imSerial">Serial No. *</label><input id="imSerial" inputMode="numeric" maxLength={5} disabled={lockCode} value={f.serial} onChange={e => setF({ ...f, serial: e.target.value.replace(/\D/g, '') })} /></div>

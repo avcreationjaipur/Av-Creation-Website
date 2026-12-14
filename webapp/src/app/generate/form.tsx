@@ -6,6 +6,7 @@ import { MONTH_NAMES, barcodeSVG, encodeRate, generateCode, mapFromKey, isValidR
 import { labelHTML, presetName, type LabelRec } from '@/lib/core/label';
 import { allPresets, getPreset, linkOrigin, printLabels, qrOpts, useLabelSettings } from '@/lib/label-client';
 import { DesignPicker } from '@/components/DesignPicker';
+import { FabricPicker } from '@/components/FabricPicker';
 import { resizeToJpeg } from '@/lib/resize-photo';
 import { Icon } from '@/components/icons';
 import { formatINR } from '@/lib/core/helpers';
@@ -31,7 +32,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
   }, [base, ov]);
   const [showCustom, setShowCustom] = useState(false);
   const rmap = useMemo(() => mapFromKey(base.rateKey) ?? undefined, [base.rateKey]);
-  const [item, setItem] = useState(items[0]?.code ?? ''); const [design, setDesign] = useState('');
+  const [item, setItem] = useState(items[0]?.code ?? ''); const [design, setDesign] = useState(''); const [fabricType, setFabricType] = useState('');
   const [month, setMonth] = useState(pad(now.getMonth() + 1, 2)); const [year, setYear] = useState(String(thisYear));
   const [serial, setSerial] = useState(''); const [serialAuto, setSerialAuto] = useState(true);
   const [rate, setRate] = useState(''); const [mrp, setMrp] = useState('');
@@ -70,7 +71,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
 
   async function generate(): Promise<Saved | null> {
     setErr([]); setInfo('');
-    const res = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: item, month, year, serial, rate, mrp, design }) });
+    const res = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemCode: item, month, year, serial, rate, mrp, design, fabricType }) });
     const j = await res.json();
     if (!res.ok) { setErr(j.errors ?? [j.error ?? 'Could not save']); return null; }
     const rec: Saved = { code: j.code, itemCode: j.itemCode, itemName: j.itemName, month: j.month, year: j.year, serial: j.serial, rateCode: j.rateCode, mrp: j.mrp == null ? null : Number(j.mrp) };
@@ -93,7 +94,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
     return rec;
   }
   function another() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); }
-  function reset() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); setRate(''); setMrp(''); setDesign(''); setQty('1'); setSerialAuto(true); }
+  function reset() { choosePhoto(null); setSaved(null); setErr([]); setInfo(''); setRate(''); setMrp(''); setDesign(''); setFabricType(''); setQty('1'); setSerialAuto(true); }
   async function copy(code: string) { try { await navigator.clipboard.writeText(code); setInfo('Copied ' + code); } catch { setInfo('Copy is not allowed here.'); } }
   function download() { if (!shown) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([barcodeSVG(shown.code, 0.5, 18)], { type: 'image/svg+xml' })); a.download = shown.code + '.svg'; a.click(); URL.revokeObjectURL(a.href); }
   async function del(code: string) {
@@ -122,6 +123,7 @@ export function GenerateForm({ items, canCreate, canStock, canDelete }: { items:
               <select id="gItem" value={item} onChange={e => setItem(e.target.value)}>{items.map(i => <option key={i.code} value={i.code}>{i.name} ({i.code})</option>)}</select></div>
             <div className="field"><label htmlFor="gCat">Category</label><input id="gCat" readOnly tabIndex={-1} value={itemName} /></div>
             <div className="field"><label htmlFor="design">Design / Type <small>(optional)</small></label><DesignPicker value={design} onChange={setDesign} canAdd={canCreate} forItem={item} /></div>
+            <div className="field"><label htmlFor="fabric">Fabric Type <small>(optional)</small></label><FabricPicker value={fabricType} onChange={setFabricType} canAdd={canCreate} /></div>
             <div className="field"><label htmlFor="gMonth">Month *</label>
               <select id="gMonth" value={month} onChange={e => setMonth(e.target.value)}>{MONTH_NAMES.map((n, i) => <option key={n} value={pad(i + 1, 2)}>{pad(i + 1, 2)} – {n}</option>)}</select></div>
             <div className="field"><label htmlFor="gYear">Year *</label>

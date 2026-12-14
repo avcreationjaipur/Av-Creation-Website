@@ -55,6 +55,7 @@ model ItemRecord {                          // old "Records" tab: one generated 
   rateCode  String
   mrp       Decimal? @db.Decimal(9, 2)      // never part of the code
   design    String?                         // optional Design / Type (extra info, not part of the code)
+  fabricType String?                        // optional Fabric Type (e.g. Cotton, Silk — extra info, not part of the code)
   printCount Int     @default(0)             // how many times a label was printed
   branch    String?                         // branch / store where the code was made (empty = Main Store)
   keyVer    Int?                            // rate-letter version used when this code was made (empty = version 1, original BLACKSMITH)
@@ -138,6 +139,12 @@ model Design {                              // Design / Type list (e.g. Hand Wor
   createdAt DateTime @default(now())
   code      String?
   itemCode  String?
+  active    Boolean  @default(true)
+}
+
+model Fabric {                              // Fabric Type list (e.g. Cotton, Silk, Georgette)
+  name      String   @id
+  createdAt DateTime @default(now())
   active    Boolean  @default(true)
 }
 
