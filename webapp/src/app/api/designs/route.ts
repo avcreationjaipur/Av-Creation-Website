@@ -7,7 +7,7 @@ export const GET = route(async (req: Request) => {
   await requirePermission('record.read');
   const rows = await db.design.findMany({ orderBy: { name: 'asc' } });
   if (new URL(req.url).searchParams.get('detail')) {
-    const g = await db.itemRecord.groupBy({ by: ['design'], _count: { _all: true } }); const n = new Map(g.map(x => [x.design, x._count._all]));
+    const g = await db.itemRecord.groupBy({ by: ['design'], where: { deleted: false }, _count: { _all: true } }); const n = new Map(g.map(x => [x.design, x._count._all]));
     const ph = new Set((await db.itemPhoto.findMany({ where: { code: { startsWith: 'DES~' } }, select: { code: true } })).map(x => x.code));
     return Response.json(rows.map(r => ({ name: r.name, code: r.code ?? '', itemCode: r.itemCode ?? '', active: r.active, hasPhoto: ph.has('DES~' + r.name.toUpperCase()), codes: n.get(r.name) ?? 0 })));
   }

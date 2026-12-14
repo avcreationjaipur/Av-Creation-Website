@@ -8,7 +8,7 @@ import { stockTotals, stockOf } from '@/lib/core/helpers';
 
 export const GET = route(async () => {
   await requirePermission('record.read');
-  const [items, recs, all, moves] = await Promise.all([db.item.findMany({ orderBy: { name: 'asc' } }), db.itemRecord.groupBy({ by: ['itemCode'], _count: { _all: true } }), db.itemRecord.findMany({ select: { code: true, itemCode: true } }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
+  const [items, recs, all, moves] = await Promise.all([db.item.findMany({ where: { deleted: false }, orderBy: { name: 'asc' } }), db.itemRecord.groupBy({ by: ['itemCode'], where: { deleted: false }, _count: { _all: true } }), db.itemRecord.findMany({ where: { deleted: false }, select: { code: true, itemCode: true } }), db.stockMove.findMany({ select: { code: true, type: true, qty: true } })]);
   const n = new Map(recs.map(r => [r.itemCode, r._count._all]));
   const t = stockTotals(moves); const pcs = new Map<string, number>();
   for (const r of all) pcs.set(r.itemCode, (pcs.get(r.itemCode) ?? 0) + stockOf(r.code, t));
@@ -42,12 +42,14 @@ export const POST = route(async (req: Request) => {
   return Response.json({ ok: true }, { status: 201 });
 });
 
+/** Delete a category. It moves to the Recycle Bin (Settings is untouched) and can be restored from there, or removed for good. */
 export const DELETE = route(async (req: Request) => {
   const s = await requirePermission('item.manage');
   const code = new URL(req.url).searchParams.get('code') ?? '';
-  if (await db.item.count() <= 1) return Response.json({ error: 'At least one item must remain.' }, { status: 422 });
-  const r = await db.item.deleteMany({ where: { code } });
-  if (!r.count) return Response.json({ error: 'Unknown item' }, { status: 404 });
+  if (await db.item.count({ where: { deleted: false } }) <= 1) return Response.json({ error: 'At least one item must remain.' }, { status: 422 });
+  const it = await db.item.findUnique({ where: { code } });
+  if (!it) return Response.json({ error: 'Unknown item' }, { status: 404 });
+  await db.item.update({ where: { code }, data: { deleted: true, deletedAt: new Date(), deletedBy: s.uid } });
   await audit(s.uid, 'item.delete', { code });
   return Response.json({ ok: true });
 });

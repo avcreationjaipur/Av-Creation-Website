@@ -13,7 +13,7 @@ export const GET = route(async (req: Request) => {
   const items = await db.item.findMany();
   const r = decodeCode(new URL(req.url).searchParams.get('code'), items, await getRateMap());
   if (!r.ok) return Response.json(r);
-  const rec = await db.itemRecord.findUnique({ where: { code: r.data.code } });
+  const rec = await db.itemRecord.findFirst({ where: { code: r.data.code, deleted: false } });
   // A saved code always shows the rate stored with it, whatever the rate letters are today.
   if (rec) { r.data.rate = rec.rate; r.data.rateCode = rec.rateCode; }
   const photo = rec ? await db.itemPhoto.findUnique({ where: { code: rec.code }, select: { code: true } }) : null;

@@ -16,7 +16,7 @@ export const POST = route(async (req: Request) => {
   if (!b || typeof b !== 'object') return Response.json({ errors: ['Invalid input'] }, { status: 400 });
   if (b.action === 'save' && b.stock && !canS(s, 'stock.write')) return Response.json({ errors: ['You are not allowed to add stock.'] }, { status: 403 });
 
-  const item = await db.item.findUnique({ where: { code: String(b.itemCode ?? '').toUpperCase() } });
+  const item = await db.item.findFirst({ where: { code: String(b.itemCode ?? '').toUpperCase(), deleted: false } });
   if (!item) return Response.json({ errors: ['Please choose an item name.'] }, { status: 422 });
   const design = String(b.design ?? '').trim().slice(0, 40);
   if (design && !(await db.design.findUnique({ where: { name: design } }))) return Response.json({ errors: ['Unknown design. Add it first.'] }, { status: 422 });

@@ -11,11 +11,11 @@ import { branchScope } from '@/lib/branch';
 export const GET = route(async () => {
   const sess = await requirePermission('stock.read');
   const show = await ratesVisible(sess);
-  const minOf = new Map((await db.item.findMany({ select: { code: true, minStock: true } })).map(i => [i.code, i.minStock]));
+  const minOf = new Map((await db.item.findMany({ where: { deleted: false }, select: { code: true, minStock: true } })).map(i => [i.code, i.minStock]));
   const photoCodes = new Set((await db.itemPhoto.findMany({ select: { code: true } })).map(p => p.code));
   const [moves, recs, recent] = await Promise.all([
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, location: true } }),
-    db.itemRecord.findMany({ select: { code: true, branch: true, itemCode: true, minStock: true, unit: true, itemName: true, month: true, year: true, serial: true, rate: true, mrp: true, design: true }, orderBy: { createdAt: 'desc' }, take: 2000 }),
+    db.itemRecord.findMany({ where: { deleted: false }, select: { code: true, branch: true, itemCode: true, minStock: true, unit: true, itemName: true, month: true, year: true, serial: true, rate: true, mrp: true, design: true }, orderBy: { createdAt: 'desc' }, take: 2000 }),
     db.stockMove.findMany({ orderBy: { createdAt: 'desc' }, take: 60, select: { id: true, code: true, type: true, qty: true, note: true, reverses: true, location: true, createdAt: true } }),
   ]);
   const sc = await branchScope(moves); const bm = moves.filter(sc.move);

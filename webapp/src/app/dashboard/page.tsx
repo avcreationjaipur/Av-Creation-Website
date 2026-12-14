@@ -27,12 +27,12 @@ export default async function Dashboard() {
   const showRates = await ratesVisible(s);
   const today = startOfTodayIST(); const monthStart = new Date(Date.UTC(new Date(Date.now() + IST).getUTCFullYear(), new Date(Date.now() + IST).getUTCMonth(), 1) - IST);
   const [recsAll, movesAll, itemNames, logs, users, itemRows, photoRows] = await Promise.all([
-    db.itemRecord.findMany({ select: { code: true, branch: true, itemCode: true, itemName: true, rate: true, minStock: true, createdAt: true } }),
+    db.itemRecord.findMany({ where: { deleted: false }, select: { code: true, branch: true, itemCode: true, itemName: true, rate: true, minStock: true, createdAt: true } }),
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true, location: true } }),
-    db.item.count({ where: { active: true } }),
+    db.item.count({ where: { active: true, deleted: false } }),
     db.auditLog.findMany({ where: { action: { in: Object.keys(ACTS) } }, orderBy: { createdAt: 'desc' }, take: 6 }),
     db.user.findMany({ select: { id: true, name: true } }),
-    db.item.findMany({ select: { code: true, minStock: true } }),
+    db.item.findMany({ where: { deleted: false }, select: { code: true, minStock: true } }),
     db.itemPhoto.findMany({ select: { code: true } }),
   ]);
   const [brand, bannerRow] = await Promise.all([getBrand(), db.itemPhoto.findUnique({ where: { code: '__BANNER__' }, select: { updatedAt: true } }).catch(() => null)]);

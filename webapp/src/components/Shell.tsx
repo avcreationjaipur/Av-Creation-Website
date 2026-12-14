@@ -23,6 +23,7 @@ const PAGES = [
   { href: '/categories', ico: 'bulk', title: 'Category & Design', head: 'Category & Design Management', sub: 'Manage product categories, designs and their details (code, name, image, status).', sec: '' },
   { href: '/labels', ico: 'labels', title: 'Label Designer', head: 'Label Designer', sub: 'Create and customize barcode labels with logo, text, barcode, QR code and product details.', sec: '' },
   { href: '/records', ico: 'records', title: 'Saved Codes', head: 'Saved Codes & Barcode History', sub: 'View, search and manage all generated barcodes with print, reprint and export options.', sec: '' },
+  { href: '/recycle-bin', ico: 'trash', title: 'Recycle Bin', head: 'Recycle Bin', sub: 'Deleted items and barcodes. Restore them, or remove them for good.', sec: '' },
   { href: '/reports', ico: 'chart', title: 'Reports', head: 'Reports & Analytics', sub: 'Complete business reports, stock analysis, barcode history and performance insights.', sec: '' },
   { href: '/rate-chart', ico: 'lock', title: 'BLACKSMITH Rate Chart', head: 'BLACKSMITH Rate Chart', sub: 'The secret rate letters (PIN protected).', sec: '', pin: true },
   { href: '/tests', also: ['/rate-checks'], ico: 'tests', title: 'Test & Rate Checks', head: 'Sample Test Cases & System Testing', sub: 'Run test cases, verify functionality and check system health.', sec: '' },

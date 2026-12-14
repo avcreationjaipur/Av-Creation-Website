@@ -22,9 +22,9 @@ export const GET = route(async (req: Request) => {
   const a = startOf(from), b = new Date(startOf(to).getTime() + DAY);
 
   const [recsAll, movesAll, items] = await Promise.all([
-    db.itemRecord.findMany({ select: { code: true, branch: true, itemCode: true, itemName: true, rate: true, mrp: true, design: true, minStock: true, createdAt: true } }),
+    db.itemRecord.findMany({ where: { deleted: false }, select: { code: true, branch: true, itemCode: true, itemName: true, rate: true, mrp: true, design: true, minStock: true, createdAt: true } }),
     db.stockMove.findMany({ select: { code: true, type: true, qty: true, createdAt: true, location: true } }),
-    db.item.findMany({ select: { code: true, minStock: true } }),
+    db.item.findMany({ where: { deleted: false }, select: { code: true, minStock: true } }),
   ]);
   const sc = await branchScope(movesAll); const recs = recsAll.filter(sc.rec), moves = movesAll.filter(sc.move); // only the branch chosen in the top bar
   const minOf = new Map(items.map(i => [i.code, i.minStock]));

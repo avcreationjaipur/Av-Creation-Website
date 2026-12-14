@@ -25,7 +25,7 @@ export const GET = route(async (req: Request) => {
     return Response.json({ serial: nextSerial(rows, q.get('next')!, q.get('month') ?? '', q.get('year') ?? '') });
   }
   const recent = Math.min(50, Math.max(0, Number(q.get('recent')) || 0));
-  const [recs, moves, photos] = await Promise.all([db.itemRecord.findMany({ orderBy: { createdAt: 'desc' }, take: recent || 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true, location: true } }), db.itemPhoto.findMany({ select: { code: true } })]);
+  const [recs, moves, photos] = await Promise.all([db.itemRecord.findMany({ where: { deleted: false }, orderBy: { createdAt: 'desc' }, take: recent || 5000 }), db.stockMove.findMany({ select: { code: true, type: true, qty: true, location: true } }), db.itemPhoto.findMany({ select: { code: true } })]);
   const hasPhoto = new Set(photos.map(p => p.code));
   const sc = await branchScope(moves); const t = stockTotals(moves.filter(sc.move));
   const show = await ratesVisible(sess);
@@ -43,7 +43,7 @@ export const POST = route(async (req: Request) => {
   if (!g.ok) return Response.json({ errors: g.errors }, { status: 422 });
   const mrp = parseMrp(b.data.mrp);
   if (mrp === null) return Response.json({ errors: ['MRP must be a positive amount (up to 2 decimals).'] }, { status: 422 });
-  const item = await db.item.findUnique({ where: { code: g.parts.itemCode } });
+  const item = await db.item.findFirst({ where: { code: g.parts.itemCode, deleted: false } });
   if (!item) return Response.json({ errors: [`Item code ${g.parts.itemCode} does not exist. Add it under Items first.`] }, { status: 422 });
   const exists = await db.itemRecord.findUnique({ where: { code: g.code } });
   if (exists) return Response.json({ errors: [`Code ${g.code} already exists.`] }, { status: 409 });
@@ -74,18 +74,14 @@ export const PATCH = route(async (req: Request) => {
   return Response.json({ ok: true });
 });
 
-/** Delete a saved code. Not allowed once it has stock movements (reverse them instead). Its serial number stays reserved forever. */
+/** Delete a saved code. Not allowed once it has stock movements (reverse them instead). Moves to the Recycle Bin — restore it from there, or remove it for good (its serial number then stays reserved forever). */
 export const DELETE = route(async (req: Request) => {
   const s = await requirePermission('record.delete');
   const code = new URL(req.url).searchParams.get('code') ?? '';
   const rec = await db.itemRecord.findUnique({ where: { code } });
   if (!rec) return Response.json({ error: 'Unknown code' }, { status: 404 });
   if (await db.stockMove.count({ where: { code } })) return Response.json({ error: 'This code has stock history, so it cannot be deleted. Keep it (stock history must stay).' }, { status: 409 });
-  await db.$transaction([
-    db.deletedRecord.upsert({ where: { code }, update: {}, create: { code, itemCode: rec.itemCode, month: rec.month, year: rec.year, serial: rec.serial, deletedBy: s.uid } }),
-    db.itemRecord.delete({ where: { code } }),
-    db.itemPhoto.deleteMany({ where: { code } }),
-  ]);
+  await db.itemRecord.update({ where: { code }, data: { deleted: true, deletedAt: new Date(), deletedBy: s.uid } });
   await audit(s.uid, 'record.delete', { code });
   return Response.json({ ok: true });
 });

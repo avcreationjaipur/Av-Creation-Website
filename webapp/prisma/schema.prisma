@@ -39,6 +39,9 @@ model Item {                                // old "Items" tab: Shirt = SHT
   minStock  Int      @default(2)           // low-stock alert level for this item
   createdAt DateTime @default(now())
   description String?
+  deleted   Boolean  @default(false)       // soft delete: sits in the Recycle Bin until restored or purged
+  deletedAt DateTime?
+  deletedBy String?
 }
 
 model ItemRecord {                          // old "Records" tab: one generated code
@@ -61,6 +64,9 @@ model ItemRecord {                          // old "Records" tab: one generated 
   createdAt DateTime @default(now())
   device    String?
   createdBy String?
+  deleted   Boolean  @default(false)       // soft delete: sits in the Recycle Bin until restored or purged
+  deletedAt DateTime?
+  deletedBy String?
   @@index([itemCode, month, year])
 }
 
