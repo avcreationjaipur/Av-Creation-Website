@@ -7,6 +7,7 @@ import { formatINR } from '@/lib/core/helpers';
 import { downloadCsv } from '@/lib/csv';
 import { Icon } from '@/components/icons';
 import { Modal } from '@/components/Modal';
+import { TransferPanel } from '@/components/TransferPanel';
 
 interface Row { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; design: string | null; hasPhoto: boolean; rate: number | null; mrp: number | null; stock: number; locs: { name: string; qty: number }[] }
 interface Hist { id: string; code: string; type: 'IN' | 'OUT'; qty: number; note: string | null; reverses: string | null; reversed: boolean; location: string; createdAt: string; before: number; after: number; itemName: string; user: string }
@@ -14,7 +15,7 @@ const today = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice
 
 export function StockView({ canWrite, initialCode, initialMode, initialFrom = '', initialTo = '' }: { canWrite: boolean; initialCode: string; initialMode?: 'IN' | 'OUT'; initialFrom?: string; initialTo?: string }) {
   const [rows, setRows] = useState<Row[]>([]); const [hist, setHist] = useState<Hist[]>([]); const [total, setTotal] = useState(0);
-  const [mode, setMode] = useState<'IN' | 'OUT'>(initialMode ?? 'IN');
+  const [mode, setMode] = useState<'IN' | 'OUT' | 'XFR'>(initialMode ?? 'IN');
   const [code, setCode] = useState(initialCode.toUpperCase()); const [qty, setQty] = useState('1'); const [note, setNote] = useState('');
   const [fast, setFast] = useState(false);
   const [locList, setLocList] = useState<string[]>(['Main Store']); const [loc, setLoc] = useState('Main Store'); const [fLoc, setFLoc] = useState('');
@@ -68,6 +69,16 @@ export function StockView({ canWrite, initialCode, initialMode, initialFrom = ''
   }
   const exportCsv = () => downloadCsv('av-stock-movements.csv', ['Date & Time', 'Type', 'Item Code', 'Item Name', 'Location', 'Quantity', 'Stock Before', 'Stock After', 'Note', 'User'], hist.map(h => [new Date(h.createdAt).toLocaleString('en-IN'), h.type, h.code, h.itemName, h.location, h.qty, h.before, h.after, h.note ?? '', h.user]));
   const out = mode === 'OUT';
+  if (mode === 'XFR') return (
+    <>
+      <div className="tabs seg2">
+        <button onClick={() => setMode('IN')}><Icon name="in" size={18} /> Stock In (Add)</button>
+        <button className="out" onClick={() => setMode('OUT')}><Icon name="out" size={18} /> Stock Out (Remove)</button>
+        <button className="on" onClick={() => setMode('XFR')}><Icon name="generate" size={18} /> Stock Transfer</button>
+      </div>
+      <TransferPanel canWrite={canWrite} locList={locList} />
+    </>
+  );
   return (
     <>
       <div className="two">
@@ -75,6 +86,7 @@ export function StockView({ canWrite, initialCode, initialMode, initialFrom = ''
           <div className="tabs seg2">
             <button className={mode === 'IN' ? 'on' : ''} onClick={() => setMode('IN')}><Icon name="in" size={18} /> Stock In (Add)</button>
             <button className={'out' + (mode === 'OUT' ? ' on' : '')} onClick={() => setMode('OUT')}><Icon name="out" size={18} /> Stock Out (Remove)</button>
+            <button onClick={() => setMode('XFR')}><Icon name="generate" size={18} /> Stock Transfer</button>
           </div>
           <div className="field"><label htmlFor="sCode">Scan / Enter Item Code *</label>
             <input id="sCode" className="scanbox" placeholder="Scan here" autoComplete="off" spellCheck={false} value={code}

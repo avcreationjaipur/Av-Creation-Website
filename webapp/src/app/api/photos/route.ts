@@ -5,6 +5,7 @@ import { audit } from '@/lib/audit';
 
 const MAX = 400 * 1024;
 const isExtra = (k: string) => k.startsWith('CAT~') || k.startsWith('DES~');
+const isXfr = (k: string) => k.startsWith('XFR~');
 const codeOf = (req: Request) => (new URL(req.url).searchParams.get('code') ?? '').toUpperCase();
 const reserved = (k: string) => k.startsWith('__'); // __LOGO__ is managed only by /api/logo
 
@@ -20,9 +21,10 @@ export const GET = route(async (req: Request) => {
 export const PUT = route(async (req: Request) => {
   const code = codeOf(req);
   if (reserved(code)) return Response.json({ error: 'Unknown code' }, { status: 404 });
-  const s = await requirePermission(isExtra(code) ? 'item.manage' : 'record.create');
+  const s = await requirePermission(isExtra(code) ? 'item.manage' : isXfr(code) ? 'stock.write' : 'record.create');
   if (code.startsWith('CAT~')) { if (!(await db.item.findUnique({ where: { code: code.slice(4) }, select: { code: true } }))) return Response.json({ error: 'Unknown category' }, { status: 404 }); }
   else if (code.startsWith('DES~')) { if (!(await db.design.findMany()).some(d => 'DES~' + d.name.toUpperCase() === code)) return Response.json({ error: 'Unknown design' }, { status: 404 }); }
+  else if (isXfr(code)) { if (!(await db.stockTransfer.findUnique({ where: { transferNo: code.slice(4) }, select: { id: true } }))) return Response.json({ error: 'Unknown transfer' }, { status: 404 }); }
   else if (!(await db.itemRecord.findUnique({ where: { code }, select: { code: true } }))) return Response.json({ error: 'Unknown code' }, { status: 404 });
   const buf = Buffer.from(await req.arrayBuffer());
   if (buf.length < 100 || buf.length > MAX) return Response.json({ error: 'Photo must be a JPEG under 400 KB.' }, { status: 413 });
@@ -33,9 +35,10 @@ export const PUT = route(async (req: Request) => {
 });
 /** DELETE ?code= */
 export const DELETE = route(async (req: Request) => {
-  if (reserved(codeOf(req))) return Response.json({ error: 'Unknown code' }, { status: 404 });
-  const s = await requirePermission(isExtra(codeOf(req)) ? 'item.manage' : 'record.delete');
-  await db.itemPhoto.deleteMany({ where: { code: codeOf(req) } });
-  await audit(s.uid, 'photo.delete', { code: codeOf(req) });
+  const code = codeOf(req);
+  if (reserved(code)) return Response.json({ error: 'Unknown code' }, { status: 404 });
+  const s = await requirePermission(isExtra(code) ? 'item.manage' : isXfr(code) ? 'stock.write' : 'record.delete');
+  await db.itemPhoto.deleteMany({ where: { code } });
+  await audit(s.uid, 'photo.delete', { code });
   return Response.json({ ok: true });
 });

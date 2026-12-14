@@ -208,3 +208,40 @@ model RateKeyHistory {                      // every rate-letter set ever used (
   createdBy String?
   createdAt DateTime @default(now())
 }
+
+/** Branch-to-branch Stock Transfer. Workflow: DRAFT -> DISPATCHED (stock leaves fromLocation, shows as in-transit)
+ *  -> PARTIAL/RECEIVED (stock lands at toLocation as each item is received, partial allowed) ; or CANCELLED (any
+ *  undelivered quantity is returned to fromLocation). Stock itself still moves through StockMove (IN/OUT rows at
+ *  each location, noted with the transfer number) so Current Stock / Reports keep reading one ledger. */
+model StockTransfer {
+  id            String   @id @default(cuid())
+  transferNo    String   @unique
+  fromLocation  String
+  toLocation    String
+  status        String   @default("DRAFT")  // DRAFT, DISPATCHED, PARTIAL, RECEIVED, CANCELLED
+  refNo         String?
+  remarks       String?
+  transportName String?
+  vehicleNo     String?
+  dispatchedBy  String?
+  receivedBy    String?
+  photoKey      String?                      // attachment/photo, stored like other photos ('XFR~<id>')
+  createdBy     String?
+  createdAt     DateTime @default(now())
+  dispatchedAt  DateTime?
+  receivedAt    DateTime?
+  cancelledAt   DateTime?
+  cancelledBy   String?
+  items         StockTransferItem[]
+}
+model StockTransferItem {
+  id          String        @id @default(cuid())
+  transferId  String
+  code        String
+  itemName    String
+  qty         Int                            // quantity requested / dispatched
+  receivedQty Int           @default(0)       // quantity actually received at destination so far
+  transfer    StockTransfer @relation(fields: [transferId], references: [id])
+
+  @@index([transferId])
+}
