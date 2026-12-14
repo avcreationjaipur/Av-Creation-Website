@@ -9,7 +9,9 @@ export const GET = route(async (req: Request) => {
   if (new URL(req.url).searchParams.get('detail')) {
     const g = await db.itemRecord.groupBy({ by: ['design'], where: { deleted: false }, _count: { _all: true } }); const n = new Map(g.map(x => [x.design, x._count._all]));
     const ph = new Set((await db.itemPhoto.findMany({ where: { code: { startsWith: 'DES~' } }, select: { code: true } })).map(x => x.code));
-    return Response.json(rows.map(r => ({ name: r.name, code: r.code ?? '', itemCode: r.itemCode ?? '', active: r.active, hasPhoto: ph.has('DES~' + r.name.toUpperCase()), codes: n.get(r.name) ?? 0 })));
+    const covers = new Map<string, string>();
+    for (const p of await db.galleryPhoto.findMany({ where: { code: { startsWith: 'DES~' } }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], select: { id: true, code: true } })) if (!covers.has(p.code)) covers.set(p.code, p.id);
+    return Response.json(rows.map(r => { const code = 'DES~' + r.name.toUpperCase(); const coverId = covers.get(code) ?? null; return { name: r.name, code: r.code ?? '', itemCode: r.itemCode ?? '', active: r.active, hasPhoto: ph.has(code) || !!coverId, coverId, codes: n.get(r.name) ?? 0 }; }));
   }
   const forItem = new URL(req.url).searchParams.get('item');
   return Response.json(rows.filter(r => r.active && (!forItem || !r.itemCode || r.itemCode === forItem)).map(r => r.name));
@@ -47,7 +49,7 @@ export const PATCH = route(async (req: Request) => {
   if (nn !== name) {
     const clash = (await db.design.findMany()).find(x => x.name !== name && x.name.toLowerCase() === nn.toLowerCase());
     if (clash) return Response.json({ error: `"${clash.name}" already exists.` }, { status: 422 });
-    await db.$transaction([db.design.create({ data: { name: nn, code: data.code ?? d.code, itemCode: data.itemCode ?? d.itemCode, active: data.active ?? d.active } }), db.itemRecord.updateMany({ where: { design: name }, data: { design: nn } }), db.itemPhoto.updateMany({ where: { code: 'DES~' + name.toUpperCase() }, data: { code: 'DES~' + nn.toUpperCase() } }), db.design.delete({ where: { name } })]);
+    await db.$transaction([db.design.create({ data: { name: nn, code: data.code ?? d.code, itemCode: data.itemCode ?? d.itemCode, active: data.active ?? d.active } }), db.itemRecord.updateMany({ where: { design: name }, data: { design: nn } }), db.itemPhoto.updateMany({ where: { code: 'DES~' + name.toUpperCase() }, data: { code: 'DES~' + nn.toUpperCase() } }), db.galleryPhoto.updateMany({ where: { code: 'DES~' + name.toUpperCase() }, data: { code: 'DES~' + nn.toUpperCase() } }), db.design.delete({ where: { name } })]);
   } else if (Object.keys(data).length) await db.design.update({ where: { name }, data });
   await audit(s.uid, 'design.update', { from: name, to: nn, ...data });
   return Response.json({ ok: true });
@@ -59,6 +61,7 @@ export const DELETE = route(async (req: Request) => {
   if (await db.itemRecord.count({ where: { design: name } })) return Response.json({ error: 'Saved codes use this design, so it cannot be deleted. Rename it instead.' }, { status: 409 });
   const r = await db.design.deleteMany({ where: { name } });
   if (!r.count) return Response.json({ error: 'Unknown design' }, { status: 404 });
+  await db.galleryPhoto.deleteMany({ where: { code: 'DES~' + name.toUpperCase() } });
   await audit(s.uid, 'design.delete', { name });
   return Response.json({ ok: true });
 });

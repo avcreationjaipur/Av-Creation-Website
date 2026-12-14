@@ -128,6 +128,19 @@ model ItemPhoto {                           // one photo per saved code (resized
   uploadedBy String?
 }
 
+model GalleryPhoto {                        // multiple images for a Category ('CAT~<code>') or Design ('DES~<NAME>'); unlike ItemPhoto, several rows can share the same code
+  id         String   @id @default(cuid())
+  code       String
+  mime       String   @default("image/jpeg")
+  data       Bytes    @db.MediumBlob
+  size       Int
+  sortOrder  Int      @default(0)
+  uploadedBy String?
+  createdAt  DateTime @default(now())
+
+  @@index([code])
+}
+
 model DeletedRecord {                       // serial numbers of deleted codes are never issued again
   code      String   @id
   itemCode  String

@@ -1,10 +1,10 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/icons';
-import { PhotoBox } from '@/components/PhotoBox';
+import { GalleryBox } from '@/components/GalleryBox';
 
 interface Cat { code: string; name: string; active: boolean; description: string; hasPhoto: boolean; saved: number }
-interface Des { name: string; code: string; itemCode: string; active: boolean; hasPhoto: boolean; codes: number }
+interface Des { name: string; code: string; itemCode: string; active: boolean; hasPhoto: boolean; coverId: string | null; codes: number }
 type Msg = { k: 'success' | 'error'; t: string } | null;
 const J = { 'content-type': 'application/json' };
 
@@ -53,7 +53,7 @@ export function CategoriesView({ canManage, canAdd }: { canManage: boolean; canA
   const shownDes = des.filter(d => (!dCat || d.itemCode === dCat) && (!dq || (d.name + ' ' + d.code).toLowerCase().includes(dq.toLowerCase())));
   const go = (t: 'cat' | 'des') => { setTab(t); (t === 'cat' ? catRef : desRef).current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const status = (a: boolean) => <span className={'pill ' + (a ? 'green' : 'rose')}>{a ? 'Active' : 'Inactive'}</span>;
-  const thumb = (key: string, has: boolean) => has ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + encodeURIComponent(key)} /> : <div className="nophoto">No image</div>;
+  const thumb = (d: Des) => d.coverId ? <img className="thumb" loading="lazy" alt="" src={'/api/gallery?id=' + d.coverId} /> : d.hasPhoto ? <img className="thumb" loading="lazy" alt="" src={'/api/photos?code=' + encodeURIComponent('DES~' + d.name.toUpperCase())} /> : <div className="nophoto">No Image</div>;
   return (
     <>
       <div className="tabs wide" role="tablist">
@@ -76,7 +76,7 @@ export function CategoriesView({ canManage, canAdd }: { canManage: boolean; canA
             <div className="field"><label htmlFor="cCode">Category Code * <small>(3 letters, used in the barcode)</small></label><input id="cCode" maxLength={3} disabled={!canManage || !!cSel} value={cf.code} onChange={e => setCf({ ...cf, code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} title={cSel ? 'The code cannot change after codes are made, so barcodes stay valid' : ''} /></div>
           </div>
           <div className="field" style={{ marginTop: 10 }}><label htmlFor="cDesc">Description <small>(optional)</small></label><textarea id="cDesc" rows={3} maxLength={190} disabled={!canManage} value={cf.description} onChange={e => setCf({ ...cf, description: e.target.value })} /></div>
-          {cSel ? <div style={{ marginTop: 8 }}><label>Category Image</label><PhotoBox key={cSel.code} code={'CAT~' + cSel.code} has={cSel.hasPhoto} canEdit={canManage} canDelete={canManage} onChange={load} /></div> : <p className="hint">Save the category first, then you can add its image.</p>}
+          {cSel ? <div style={{ marginTop: 8 }}><label>Category Images</label><GalleryBox key={cSel.code} code={'CAT~' + cSel.code} canEdit={canManage} canDelete={canManage} onChange={load} /></div> : <p className="hint">Save the category first, then you can add its images.</p>}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn btn-rose btn-big" style={{ flex: 1, marginTop: 0 }} disabled={!canManage || !!cSel} onClick={saveCat}><Icon name="records" size={16} /> Save Category</button>
             <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} disabled={!canManage || !cSel} onClick={updCat}><Icon name="edit" size={16} /> Update</button>
@@ -93,7 +93,7 @@ export function CategoriesView({ canManage, canAdd }: { canManage: boolean; canA
             <div className="field"><select aria-label="Category" value={dCat} onChange={e => setDCat(e.target.value)}><option value="">All Category</option>{cats.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></div>
           </div>
           <div className="tbl-wrap"><table className="stack"><thead><tr><th>#</th><th>Design Image</th><th>Design Name</th><th>Design Code</th><th>Category</th><th className="num">Items</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>{shownDes.map((d, i) => <tr key={d.name} className={dSel?.name === d.name ? 'sel' : ''}><td data-l="#">{i + 1}</td><td data-l="Image">{thumb('DES~' + d.name.toUpperCase(), d.hasPhoto)}</td><td data-l="Name">{d.name}</td><td data-l="Code">{d.code ? <span className="chip-code">{d.code}</span> : '—'}</td>
+            <tbody>{shownDes.map((d, i) => <tr key={d.name} className={dSel?.name === d.name ? 'sel' : ''}><td data-l="#">{i + 1}</td><td data-l="Image"><button type="button" className="imgbtn" title="Click to add/manage images" onClick={() => { pickDes(d); go('des'); }} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}>{thumb(d)}</button></td><td data-l="Name">{d.name}</td><td data-l="Code">{d.code ? <span className="chip-code">{d.code}</span> : '—'}</td>
               <td data-l="Category">{d.itemCode ? <span className="pill rose">{nameOf.get(d.itemCode) ?? d.itemCode}</span> : '—'}</td><td className="num" data-l="Items">{d.codes}</td><td data-l="Status">{status(d.active)}</td>
               <td data-l="Action"><div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}><button className="iconbtn" title="Edit" onClick={() => pickDes(d)}><Icon name="edit" size={16} /></button>{canManage && <button className="iconbtn danger" title="Delete" onClick={() => delDes(d)}><Icon name="trash" size={16} /></button>}</div></td></tr>)}
               {!shownDes.length && <tr className="empty-row"><td colSpan={8}>No designs found.</td></tr>}</tbody></table></div>
@@ -105,7 +105,7 @@ export function CategoriesView({ canManage, canAdd }: { canManage: boolean; canA
             <div className="field"><label htmlFor="dCode">Design Code *</label><input id="dCode" maxLength={6} disabled={!canAdd} value={df.code} onChange={e => setDf({ ...df, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} /></div>
             <div className="field"><label htmlFor="dItem">Category *</label><select id="dItem" disabled={!canAdd} value={df.itemCode} onChange={e => setDf({ ...df, itemCode: e.target.value })}><option value="">Select category</option>{cats.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></div>
           </div>
-          {dSel ? <div style={{ marginTop: 8 }}><label>Design Image</label><PhotoBox key={dSel.name} code={'DES~' + dSel.name.toUpperCase()} has={dSel.hasPhoto} canEdit={canManage} canDelete={canManage} onChange={load} /></div> : <p className="hint">Save the design first, then you can add its image.</p>}
+          {dSel ? <div style={{ marginTop: 8 }}><label>Design Images <small>(tap the box to add, tap a photo to zoom/replace/delete)</small></label><GalleryBox key={dSel.name} code={'DES~' + dSel.name.toUpperCase()} canEdit={canManage} canDelete={canManage} onChange={load} /></div> : <p className="hint">Save the design first, then you can add its images.</p>}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="btn btn-rose btn-big" style={{ flex: 1, marginTop: 0 }} disabled={!canAdd || !!dSel || !df.itemCode || !df.code} onClick={saveDes}><Icon name="records" size={16} /> Save Design</button>
             <button className="btn btn-soft btn-big" style={{ marginTop: 0 }} disabled={!canManage || !dSel} onClick={updDes}><Icon name="edit" size={16} /> Update</button>
