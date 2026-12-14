@@ -11,11 +11,11 @@ import { Icon } from '@/components/icons';
 import { downloadCsv } from '@/lib/csv';
 import { formatINR } from '@/lib/core/helpers';
 
-interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rate: number | null; mrp: number | null; design: string | null; fabricType: string | null; minStock: number | null; unit: string | null; remark: string | null; printCount: number; createdAt: string; hasPhoto: boolean; stock: number }
+interface Rec { code: string; itemCode: string; itemName: string; month: string; year: string; serial: string; rate: number | null; mrp: number | null; design: string | null; fabricType: string | null; minStock: number | null; unit: string | null; remark: string | null; printCount: number; createdAt: string; hasPhoto: boolean; stock: number; fabricCost?: number | null; workCost?: number | null; laceCost?: number | null; margin?: number | null; wholesaleRate?: number | null }
 interface Cat { code: string; name: string; active: boolean; minStock: number }
 const UNITS = ['Pcs', 'Meter', 'Set', 'Pair', 'Kg'];
 const J = { 'content-type': 'application/json' };
-const empty = (m: string, y: string) => ({ item: '', design: '', fabricType: '', month: m, year: y, serial: '', mrp: '', rate: '', min: '', unit: 'Pcs', remark: '' });
+const empty = (m: string, y: string) => ({ item: '', design: '', fabricType: '', month: m, year: y, serial: '', mrp: '', rate: '', min: '', unit: 'Pcs', remark: '', fabricCost: '', workCost: '', laceCost: '', margin: '' });
 
 function parseCsv(text: string): string[][] {
   const rows: string[][] = []; let cur: string[] = [], f = '', q = false;
@@ -25,12 +25,13 @@ function parseCsv(text: string): string[][] {
   cur.push(f); if (cur.some(x => x.trim())) rows.push(cur); return rows;
 }
 
-export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDelete: boolean }) {
+export function ItemsView({ canCreate, canDelete, isOwner = false }: { canCreate: boolean; canDelete: boolean; isOwner?: boolean }) {
   const now = new Date(), thisYear = now.getFullYear();
   const [ls] = useLabelSettings();
   const [cats, setCats] = useState<Cat[]>([]); const [recs, setRecs] = useState<Rec[]>([]); const [loaded, setLoaded] = useState(false);
   const [f, setF] = useState(empty(pad(now.getMonth() + 1, 2), String(thisYear))); const [sel, setSel] = useState<Rec | null>(null);
   const [tab, setTab] = useState<'img' | 'label' | 'info'>('img'); const [preset, setPreset] = useState('');
+  const [showCosts, setShowCosts] = useState(false);
   const [msg, setMsg] = useState<{ k: 'success' | 'error'; t: string } | null>(null); const [busy, setBusy] = useState(false);
   const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [per, setPer] = useState(10); const [page, setPage] = useState(1);
   const fileRef = useRef<HTMLInputElement>(null); const formRef = useRef<HTMLDivElement>(null);
@@ -53,11 +54,16 @@ export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDel
   const prevRec: LabelRec | null = sel ? { code: sel.code, itemName: sel.itemName, month: sel.month, year: sel.year, serial: sel.serial, mrp: sel.mrp } : g.ok ? { code: g.code, itemName: nameOf(f.item), month: g.parts.month, year: g.parts.year, serial: g.parts.serial, mrp: Number.isFinite(mrpN) && mrpN > 0 ? mrpN : null } : null;
   const p = getPreset(ls, preset || undefined);
   const prev = useMemo(() => prevRec ? labelHTML(prevRec, ls.label, p, ls.shopName, qrOpts(ls), linkOrigin(ls)) : null, [prevRec?.code, prevRec?.mrp, ls, p]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wholesaleRate = useMemo(() => {
+    const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+    const sum = n(f.fabricCost) + n(f.workCost) + n(f.laceCost) + n(f.margin);
+    return sum > 0 ? sum : null;
+  }, [f.fabricCost, f.workCost, f.laceCost, f.margin]);
 
-  const pick = (r: Rec | null) => { setMsg(null); setSel(r); setF(r ? { item: r.itemCode, design: r.design ?? '', fabricType: r.fabricType ?? '', month: r.month, year: '20' + r.year, serial: r.serial, mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '' } : { ...empty(pad(now.getMonth() + 1, 2), String(thisYear)), item: cats[0]?.code ?? '' }); };
-  const duplicate = (r: Rec) => { setSel(null); setTab('img'); setF({ item: r.itemCode, design: r.design ?? '', fabricType: r.fabricType ?? '', month: r.month, year: '20' + r.year, serial: '', mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '' }); setMsg({ k: 'success', t: `Copied details of ${r.code}. A new serial is filled in; check the rate and press Save Item.` }); formRef.current?.scrollIntoView({ behavior: 'smooth' }); };
+  const pick = (r: Rec | null) => { setMsg(null); setSel(r); setShowCosts(isOwner && !!(r && (r.fabricCost != null || r.workCost != null || r.laceCost != null || r.margin != null))); setF(r ? { item: r.itemCode, design: r.design ?? '', fabricType: r.fabricType ?? '', month: r.month, year: '20' + r.year, serial: r.serial, mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '', fabricCost: isOwner && r.fabricCost != null ? String(r.fabricCost) : '', workCost: isOwner && r.workCost != null ? String(r.workCost) : '', laceCost: isOwner && r.laceCost != null ? String(r.laceCost) : '', margin: isOwner && r.margin != null ? String(r.margin) : '' } : { ...empty(pad(now.getMonth() + 1, 2), String(thisYear)), item: cats[0]?.code ?? '' }); };
+  const duplicate = (r: Rec) => { setSel(null); setTab('img'); setShowCosts(false); setF({ item: r.itemCode, design: r.design ?? '', fabricType: r.fabricType ?? '', month: r.month, year: '20' + r.year, serial: '', mrp: r.mrp ? String(r.mrp) : '', rate: r.rate == null ? '' : String(r.rate), min: r.minStock == null ? '' : String(r.minStock), unit: r.unit ?? 'Pcs', remark: r.remark ?? '', fabricCost: '', workCost: '', laceCost: '', margin: '' }); setMsg({ k: 'success', t: `Copied details of ${r.code}. A new serial is filled in; check the rate and press Save Item.` }); formRef.current?.scrollIntoView({ behavior: 'smooth' }); };
   async function extras(code: string) {
-    const r = await fetch('/api/records?code=' + code, { method: 'PATCH', headers: J, body: JSON.stringify({ minStock: f.min, unit: f.unit, remark: f.remark, design: f.design, fabricType: f.fabricType, mrp: f.mrp }) });
+    const r = await fetch('/api/records?code=' + code, { method: 'PATCH', headers: J, body: JSON.stringify({ minStock: f.min, unit: f.unit, remark: f.remark, design: f.design, fabricType: f.fabricType, mrp: f.mrp, ...(isOwner ? { fabricCost: f.fabricCost, workCost: f.workCost, laceCost: f.laceCost, margin: f.margin } : {}) }) });
     return r.ok ? '' : (await r.json().catch(() => ({}))).error ?? 'Could not save the extra details.';
   }
   async function save() {
@@ -130,6 +136,16 @@ export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDel
             <div className="field"><label htmlFor="imUnit">Unit</label><select id="imUnit" value={f.unit} onChange={e => setF({ ...f, unit: e.target.value })}>{UNITS.map(u => <option key={u}>{u}</option>)}</select></div>
           </div>
           <div className="field" style={{ marginTop: 10 }}><label htmlFor="imRem">Remark / Note <small>(optional)</small></label><input id="imRem" maxLength={190} value={f.remark} onChange={e => setF({ ...f, remark: e.target.value })} /></div>
+          {isOwner && <div style={{ marginTop: 10 }}>
+            <button type="button" className="btn btn-pinkline btn-sm" onClick={() => setShowCosts(x => !x)}>💰 {showCosts ? 'Hide' : 'Add/Edit'} cost details (Owner only)</button>
+            {showCosts && <div className="fields f3" style={{ marginTop: 10 }}>
+              <div className="field"><label htmlFor="imFabCost">Fabric Cost (₹)</label><div className="rupee"><span>₹</span><input id="imFabCost" inputMode="decimal" maxLength={10} value={f.fabricCost} onChange={e => setF({ ...f, fabricCost: e.target.value.replace(/[^\d.]/g, '') })} /></div></div>
+              <div className="field"><label htmlFor="imWorkCost">Work on Fabric (₹)</label><div className="rupee"><span>₹</span><input id="imWorkCost" inputMode="decimal" maxLength={10} value={f.workCost} onChange={e => setF({ ...f, workCost: e.target.value.replace(/[^\d.]/g, '') })} /></div></div>
+              <div className="field"><label htmlFor="imLaceCost">Lace (₹)</label><div className="rupee"><span>₹</span><input id="imLaceCost" inputMode="decimal" maxLength={10} value={f.laceCost} onChange={e => setF({ ...f, laceCost: e.target.value.replace(/[^\d.]/g, '') })} /></div></div>
+              <div className="field"><label htmlFor="imMargin">Margin (₹)</label><div className="rupee"><span>₹</span><input id="imMargin" inputMode="decimal" maxLength={10} value={f.margin} onChange={e => setF({ ...f, margin: e.target.value.replace(/[^\d.]/g, '') })} /></div></div>
+              <div className="field"><label htmlFor="imWholesale">Wholesale Rate (₹) (auto)</label><div className="rupee"><span>₹</span><input id="imWholesale" readOnly tabIndex={-1} value={wholesaleRate ?? ''} /></div></div>
+            </div>}
+          </div>}
           {editing && <p className="hint">Item, month, year, serial and rate are part of the barcode, so they cannot be changed. To change them, make a new item.</p>}
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn btn-rose btn-big" style={{ flex: 1, marginTop: 0 }} disabled={busy || !canCreate || editing || !g.ok} onClick={save}><Icon name="records" size={16} /> Save Item</button>
@@ -150,7 +166,15 @@ export function ItemsView({ canCreate, canDelete }: { canCreate: boolean; canDel
             <div className="field" style={{ maxWidth: 260, marginLeft: 'auto' }}><label htmlFor="imSize">Label Size</label><select id="imSize" value={preset || ls.defaultPreset} onChange={e => setPreset(e.target.value)}>{allPresets(ls).map(x => <option key={x.id} value={x.id}>{presetName(x)}</option>)}</select></div>
             {prev ? <><div className="preview-stage small" style={{ marginTop: 10 }}><div className="preview-zoom" dangerouslySetInnerHTML={{ __html: prev.html }} /></div>{prev.warn.map(w => <div className="warnline" key={w}>{w}</div>)}</> : <p className="sub" style={{ padding: '24px 0' }}>Fill item, month, year, serial and rate to see the label.</p>}
             <button className="btn btn-primary" style={{ marginTop: 10 }} disabled={!sel} onClick={() => sel && printLabels([{ rec: { code: sel.code, itemName: sel.itemName, month: sel.month, year: sel.year, serial: sel.serial, mrp: sel.mrp }, copies: 1 }], ls, preset || undefined)}><Icon name="print" size={16} /> Print Label</button></>}
-          {tab === 'info' && (sel ? <dl className="kv2 kvdl"><dt>Code</dt><dd className="mono">{sel.code}</dd><dt>Created</dt><dd>{new Date(sel.createdAt).toLocaleString('en-IN')}</dd><dt>Unit</dt><dd>{sel.unit ?? '—'}</dd><dt>Min stock</dt><dd>{sel.minStock ?? 'item default'}</dd><dt>Stock now</dt><dd>{sel.stock} {sel.unit ?? 'Pcs'}</dd><dt>Times printed</dt><dd>{sel.printCount}</dd><dt>Remark</dt><dd>{sel.remark ?? '—'}</dd></dl> : <p className="sub" style={{ padding: '30px 0' }}>Pick an item from the list to see its details.</p>)}
+          {tab === 'info' && (sel ? <dl className="kv2 kvdl"><dt>Code</dt><dd className="mono">{sel.code}</dd><dt>Created</dt><dd>{new Date(sel.createdAt).toLocaleString('en-IN')}</dd><dt>Unit</dt><dd>{sel.unit ?? '—'}</dd><dt>Min stock</dt><dd>{sel.minStock ?? 'item default'}</dd><dt>Stock now</dt><dd>{sel.stock} {sel.unit ?? 'Pcs'}</dd><dt>Times printed</dt><dd>{sel.printCount}</dd><dt>Remark</dt><dd>{sel.remark ?? '—'}</dd>
+            {isOwner && (sel.fabricCost != null || sel.workCost != null || sel.laceCost != null || sel.margin != null || sel.wholesaleRate != null) && <>
+              <dt>Fabric Cost</dt><dd>{sel.fabricCost != null ? formatINR(sel.fabricCost) : '—'}</dd>
+              <dt>Work on Fabric</dt><dd>{sel.workCost != null ? formatINR(sel.workCost) : '—'}</dd>
+              <dt>Lace</dt><dd>{sel.laceCost != null ? formatINR(sel.laceCost) : '—'}</dd>
+              <dt>Margin</dt><dd>{sel.margin != null ? formatINR(sel.margin) : '—'}</dd>
+              <dt>Wholesale Rate</dt><dd>{sel.wholesaleRate != null ? formatINR(sel.wholesaleRate) : '—'}</dd>
+            </>}
+          </dl> : <p className="sub" style={{ padding: '30px 0' }}>Pick an item from the list to see its details.</p>)}
         </div>
       </div>
       <div className="card" style={{ marginTop: 16 }}>
